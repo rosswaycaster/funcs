@@ -462,7 +462,7 @@ const cfg = configure({
       ['backend', "'auto' | 'webgpu' | 'wasm'", 'Choose automatic WebGPU with WASM fallback or force a specific backend.']
     ],
     tryMode: 'sync',
-    sampleInput: '{"modelBaseUrl":"/funcs","defaultTier":"light","backend":"auto"}'
+    sampleInput: '{"defaultTier":"light","backend":"auto"}'
   },
   {
     id: 'preload',

@@ -125,7 +125,7 @@ async function runDocSandbox(doc, rawInput) {
         break
       }
       case 'configure': {
-        let cfgObj = { modelBaseUrl: '/funcs', defaultTier: 'light', backend: 'auto' }
+        let cfgObj = { modelBaseUrl: getSiteModelBaseUrl(), defaultTier: 'light', backend: 'auto' }
         if (val.startsWith('{')) cfgObj = JSON.parse(val)
         result = configure(cfgObj)
         break
