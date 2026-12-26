@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install devDependencies
+        run: npm ci
+
+      - name: Build dist/
+        run: npm run build
+
+      - name: TypeScript check and export parity
+        run: npm run test:types
+
+      - name: Run test suite
+        run: npm test
+
+      - name: Verify npm tarball budget and contents
+        run: |
+          node -e '
+            const { execFileSync } = require("node:child_process");
+            const out = execFileSync("npm", ["pack", "--dry-run", "--json"], { encoding: "utf8" });
+            const info = JSON.parse(out)[0];
+            console.log("Packed tarball:", info.filename, info.size, "bytes,", info.files.length, "files");
+            if (info.size >= 140000) {
+              throw new Error(`Tarball size ${info.size} >= 140000 bytes`);
+            }
+            const pkg = require("./package.json");
+            if (Object.keys(pkg.dependencies || {}).length > 0) {
+              throw new Error("package.json dependencies must be empty");
+            }
+            const forbidden = /^(src|wasm|site|examples|cartridges|scripts|release-assets)\/|(\.base\.func|\.fnc2|\.pltc|vocab)/;
+            for (const f of info.files) {
+              if (forbidden.test(f.path)) {
+                throw new Error(`Unexpected file in npm tarball: ${f.path}`);
+              }
+            }
+          '

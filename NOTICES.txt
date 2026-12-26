@@ -1,0 +1,51 @@
+Funcs v0.1 — Third-Party Licenses & Notices (https://funcs.com)
+==================================================================
+
+All runtime code, WASM kernels, base weights, cartridges, fonts, and
+distillation corpora used by Funcs v0.1 are permissively licensed
+(MIT, Apache-2.0, CC-BY-4.0, and OFL-1.1).
+
+1. jhu-clsp/ettin-encoder-{17m,32m,68m} (ModernBERT Encoders)
+   - Artifacts: `light.base.func` (17M INT4), `standard.base.func` (32M INT4-QAT),
+     `pro.base.func` (68M INT4-QAT), `ettin.vocab.json`
+   - Source: https://huggingface.co/jhu-clsp/ettin-encoder-17m
+             https://huggingface.co/jhu-clsp/ettin-encoder-32m
+             https://huggingface.co/jhu-clsp/ettin-encoder-68m
+   - License: MIT
+
+2. sentence-transformers/all-MiniLM-L6-v2
+   - Artifacts: `intent.base.func`, `minilm6.vocab.txt`
+   - Source: https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2
+   - License: Apache License, Version 2.0 (Apache-2.0)
+   - Notice: Pretrained 6-layer 384-d MiniLM WordPiece encoder weights and
+     vocabulary are distributed under the Apache-2.0 License. Cross-attention
+     decision heads co-resident in `intent.base.func` are trained on
+     permissively licensed corpora (`banking77` MIT, `clinc_oos`, `multi_nli`,
+     `snli`, `paws`, and Qwen3-4B Apache-2.0 distilled data).
+
+3. Funcs `#![no_std]` Rust WASM Kernels
+   - Source: `wasm/fnc2-kernel/`, `wasm/learn-kernel/`
+   - Binaries: `assets/fnc2_kernel.wasm`, `assets/plato112_learn.wasm`
+   - License: MIT
+   - Notice: Pure `#![no_std]` Rust WebAssembly SIMD128 inference and bounded
+     fast-weight online learning kernels with zero external crate dependencies
+     and zero host imports.
+
+4. Compiled `.func` Cartridges
+   - Extraction cartridges (`light.base.func` adapters):
+     `cartridges/booking.func`, `cartridges/invoice.func`, `cartridges/support.func` (MIT)
+   - Intent cartridges (`intent.base.func` adapters):
+     `cartridges/editor.func`, `cartridges/commerce.func` (MIT / Apache-2.0)
+   - Notice: Distilled using permissive teachers (`Qwen/Qwen3-4B-Instruct-2507-4bit`,
+     Apache-2.0) and permissive datasets: `mneb/cross-ner` (MIT),
+     `bltlab/open-ner-core-types` (CC-BY-4.0), `paraloq/json_data_extraction`
+     (Apache-2.0), `robdixon/json-extraction` (Apache-2.0),
+     `LiquidAI/structured-extraction` (Apache-2.0), and
+     `knowledgator/GLINER-multi-task-synthetic-data` (Apache-2.0).
+
+5. Google Sans Flex Variable Font
+   - Artifact: `site/brand/fonts/GoogleSansFlex-Latin.ttf` (Latin subset)
+   - License Text: `site/brand/fonts/OFL.txt`
+   - License: SIL Open Font License 1.1 (OFL-1.1)
+   - Notice: Derived Latin variable-weight subset of Google Sans Flex
+     distributed under the terms of the SIL Open Font License 1.1.

@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Playground — funcs</title>
+  <meta name="description" content="Interactive browser playground for funcs: extract structured JSON with UTF-16 spans, test compiled .func cartridges, route commands with intent, and teach .learn() local memory.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="funcs">
+  <meta property="og:title" content="Playground — funcs">
+  <meta property="og:description" content="Interactive browser playground for funcs: test extract, compiled .func cartridges, intent command routing, and .learn() local memory in WebGPU or Rust WASM.">
+  <meta property="og:url" content="https://funcs.com/playground">
+  <meta property="og:image" content="https://funcs.com/site/brand/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Playground — funcs">
+  <meta name="twitter:description" content="Interactive browser playground for funcs: test extract, compiled .func cartridges, intent command routing, and .learn() local memory in WebGPU or Rust WASM.">
+  <meta name="twitter:image" content="https://funcs.com/site/brand/og-image.png">
+  <link rel="icon" type="image/svg+xml" href="/site/brand/icon/favicon.svg">
+  <link rel="stylesheet" href="/site/styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/" aria-label="funcs home">
+        <img src="/site/brand/logo/funcs-logo.svg" alt="funcs" width="114" height="36">
+      </a>
+      <nav class="top-nav" aria-label="Primary navigation">
+        <a href="/playground" aria-current="page">Playground</a>
+        <a href="/docs">Docs</a>
+        <a href="/#how-it-works">How it works</a>
+        <a href="/docs#specs">Specs</a>
+      </nav>
+      <button type="button" class="nav-install" id="nav-install-copy" title="Copy npm install command">
+        <code>npm i funcs</code>
+        <span class="nav-install-label">Copy</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="playground-main">
+    <section class="page-studio-header">
+      <div class="container page-studio-row">
+        <div>
+          <div class="eyebrow-badge">
+            <img src="/site/brand/mark/funcs-mark.svg" alt="" width="20" height="20" aria-hidden="true">
+            <span>INTERACTIVE STUDIO</span>
+          </div>
+          <h1>Test extract and intent locally.</h1>
+          <p>Runs pure JS synchronously on load. WebGPU, Rust WASM, and <code>.func</code> weights download lazily only when you invoke an AI mode.</p>
+        </div>
+        <div class="runtime-pill" id="runtime-pill" data-wasm="lazy" role="status">
+          <span class="runtime-dot" aria-hidden="true"></span>
+          <span id="runtime-pill-text">WASM lazy · 0 MB fetched</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="container" aria-label="Interactive Funcs Playground">
+      <div class="studio-window">
+        <div class="studio-bar">
+          <div class="studio-tabs" role="tablist" aria-label="Playground function">
+            <button type="button" role="tab" id="extract" data-pg-tab="extract" aria-selected="true">[ extract ]</button>
+            <button type="button" role="tab" id="intent" data-pg-tab="intent" aria-selected="false">[ intent ]</button>
+          </div>
+        </div>
+
+        <!-- ===============================================================
+             PANE 1: EXTRACT
+             =============================================================== -->
+        <div class="studio-stage" id="pane-extract">
+          <div class="stage-controls">
+            <div class="control-group">
+              <span class="control-label">Engine</span>
+              <div class="seg-group" id="ext-engine-group" role="group" aria-label="Extraction mode">
+                <button type="button" data-ext-engine="sync" aria-pressed="true">Sync Tier 0 (0 MB)</button>
+                <button type="button" data-ext-engine="zeroshot" aria-pressed="false">General AI (8.3 MB)</button>
+                <button type="button" data-ext-engine="cartridge" aria-pressed="false">Specialized (100 KB)</button>
+              </div>
+            </div>
+            <div class="control-group" id="ext-domain-wrap" hidden>
+              <span class="control-label">Cartridge</span>
+              <div class="seg-group" id="ext-domain-group" role="group" aria-label="Cartridge domain">
+                <button type="button" data-ext-domain="booking" aria-pressed="true">booking.func</button>
+                <button type="button" data-ext-domain="invoice" aria-pressed="false">invoice.func</button>
+                <button type="button" data-ext-domain="support" aria-pressed="false">support.func</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="preset-row" id="ext-presets"></div>
+
+          <div class="input-bar">
+            <textarea id="ext-input" class="stage-textarea" rows="2" aria-label="Text to extract from" spellcheck="false"></textarea>
+            <button type="button" id="ext-run" class="btn-primary">Extract</button>
+          </div>
+
+          <div class="stage-banner" id="ext-banner" role="status"></div>
+
+          <div class="split-output">
+            <div class="output-card">
+              <div class="output-card-head">
+                <span>VERIFIED UTF-16 SPANS</span>
+                <span class="meta-pill" id="ext-slice-check" data-tone="ok">UTF-16 verified</span>
+              </div>
+              <div class="span-surface" id="ext-spans"></div>
+            </div>
+            <div class="output-card">
+              <div class="output-card-head">
+                <span>STRUCTURED OUTPUT</span>
+                <span class="meta-pill" id="ext-status-pill" data-tone="ok">resolved</span>
+              </div>
+              <pre class="json-surface" id="ext-json"></pre>
+            </div>
+          </div>
+
+          <div class="code-card pg-code-card">
+            <div class="code-window-bar">
+              <span>CODE (TYPESCRIPT)</span>
+              <button type="button" id="ext-code-copy">Copy</button>
+            </div>
+            <pre class="code-block" id="ext-code"></pre>
+          </div>
+
+          <details class="teach-drawer" id="ext-teach-drawer" hidden>
+            <summary>
+              <span>Teach a local field correction with <code>.learn()</code></span>
+              <span class="meta-pill" id="ext-mem-badge">0 B / 16 KB</span>
+            </summary>
+            <div class="teach-body">
+              <div class="teach-fields">
+                <label>
+                  <span>Target field</span>
+                  <select id="ext-learn-field"></select>
+                </label>
+                <label>
+                  <span>Exact phrase in text</span>
+                  <input id="ext-learn-span" type="text" spellcheck="false">
+                </label>
+                <label>
+                  <span>Negative field (optional)</span>
+                  <select id="ext-learn-not"></select>
+                </label>
+              </div>
+              <div class="teach-actions">
+                <button type="button" id="ext-learn-run" class="btn-primary btn-sm">Teach locally</button>
+                <button type="button" id="ext-mem-dl" class="btn-subtle btn-sm">Download .mem.func</button>
+                <button type="button" id="ext-mem-reset" class="btn-subtle btn-sm">Reset memory</button>
+                <span class="teach-msg" id="ext-learn-status" role="status"></span>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <!-- ===============================================================
+             PANE 2: INTENT (⌘K COMMAND PALETTE + .learn() MEMORY)
+             =============================================================== -->
+        <div class="studio-stage" id="pane-intent" hidden>
+          <div class="preset-row" id="cmdk-presets"></div>
+
+          <div class="cmdk-layout">
+            <div class="cmdk-dialog">
+              <div class="cmdk-search">
+                <span class="cmdk-kbd">⌘K</span>
+                <input id="cmdk-input" type="text" aria-label="Type a command in plain English" value="Make an exact copy of the selected card frame" spellcheck="false">
+                <button type="button" id="cmdk-run" class="btn-primary btn-sm">Route</button>
+              </div>
+              <ul class="cmdk-list" id="cmdk-list" aria-label="Application commands"></ul>
+              <div class="cmdk-footer" id="cmdk-footer" role="status">
+                Click <strong>Route</strong> or pick a preset to run <code>intent.create()</code> locally with <code>editor.func</code>.
+              </div>
+            </div>
+
+            <div class="cmdk-sidebar">
+              <div class="side-panel">
+                <div class="side-panel-head">
+                  <strong><code>escalateBelow</code> threshold</strong>
+                  <code id="cmdk-tau-label">Off</code>
+                </div>
+                <p class="side-panel-desc">When top confidence drops below threshold, Funcs returns <code>route: "escalate"</code> instead of guessing.</p>
+                <div class="seg-group" id="cmdk-tau-group" role="group" aria-label="Escalate threshold">
+                  <button type="button" data-tau="0" aria-pressed="true">Off</button>
+                  <button type="button" data-tau="0.65" aria-pressed="false">0.65</button>
+                  <button type="button" data-tau="0.85" aria-pressed="false">0.85</button>
+                </div>
+              </div>
+
+              <div class="side-panel">
+                <div class="side-panel-head">
+                  <strong>Local <code>.learn()</code> memory</strong>
+                  <span class="meta-pill" id="learn-storage-badge">0 B / 16 KB</span>
+                </div>
+                <p class="side-panel-desc">Teach custom user slang in ~19 µs. Persists to <code>localStorage</code> and exports as a fixed-size <code>.mem.func</code> file.</p>
+                <div class="stack-inputs">
+                  <input id="learn-phrase" type="text" value="nuke this frame" aria-label="Phrase to teach" spellcheck="false">
+                  <select id="learn-target" aria-label="Target command"></select>
+                  <div class="btn-row">
+                    <button type="button" id="learn-teach" class="btn-primary btn-sm">Teach phrase</button>
+                    <button type="button" id="learn-recall" class="btn-subtle btn-sm">Recall phrase</button>
+                  </div>
+                  <div class="btn-row">
+                    <button type="button" id="learn-mem-dl" class="btn-subtle btn-sm">Download .mem.func</button>
+                    <button type="button" id="learn-reset" class="btn-subtle btn-sm">Reset</button>
+                  </div>
+                </div>
+                <div class="teach-msg" id="learn-status" role="status"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="code-card pg-code-card">
+            <div class="code-window-bar">
+              <span>CODE (TYPESCRIPT)</span>
+              <button type="button" id="cmdk-code-copy">Copy</button>
+            </div>
+            <pre class="code-block" id="cmdk-code"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="/site/brand/logo/funcs-logo-on-dark.svg" alt="funcs" width="108" height="34">
+        <span class="footer-meta">MIT License · 0 runtime dependencies · Browser WebGPU / WASM &amp; Node &gt;= 24</span>
+      </div>
+      <div class="footer-links">
+        <a href="/">Home</a>
+        <a href="/playground">Playground</a>
+        <a href="/docs">Docs</a>
+        <a href="/docs#specs">Specs</a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="/site/pages/playground.mjs"></script>
+</body>
+</html>

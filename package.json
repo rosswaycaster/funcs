@@ -1,0 +1,55 @@
+{
+  "name": "funcs",
+  "version": "0.1.0",
+  "private": false,
+  "license": "MIT",
+  "homepage": "https://funcs.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rosswaycaster/funcs.git"
+  },
+  "description": "Local AI functions for JavaScript and TypeScript: structured extraction and intent routing via WebGPU, Rust WASM, and compiled .func cartridges with zero runtime dependencies.",
+  "type": "module",
+  "bin": {
+    "funcs": "./bin/funcs.mjs"
+  },
+  "types": "./types/index.d.ts",
+  "dependencies": {},
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  },
+  "files": [
+    "bin/funcs.mjs",
+    "dist/",
+    "types/",
+    "assets/fnc2_kernel.wasm",
+    "assets/plato112_learn.wasm",
+    "models.manifest.json",
+    "README.md",
+    "LICENSE",
+    "NOTICES.txt"
+  ],
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "import": "./dist/index.mjs"
+    },
+    "./core": {
+      "types": "./types/core.d.ts",
+      "import": "./dist/core.mjs"
+    }
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node scripts/build-dist.mjs",
+    "prepack": "npm run build",
+    "pull:models": "node scripts/pull-models.mjs",
+    "stage:release": "node scripts/stage-release-assets.mjs",
+    "test:types": "node scripts/check-types.mjs",
+    "test": "node scripts/test.mjs",
+    "serve:site": "node scripts/serve-site.mjs",
+    "test:site": "node scripts/test-site.mjs"
+  }
+}

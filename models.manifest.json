@@ -1,0 +1,197 @@
+{
+  "version": "0.1.0",
+  "mirrors": [
+    "https://huggingface.co/funcs-com/funcs-v0.1/resolve/main/",
+    "https://github.com/rosswaycaster/funcs/releases/download/v0.1.0/"
+  ],
+  "cdnBaseUrl": "https://huggingface.co/funcs-com/funcs-v0.1/resolve/main/",
+  "mirrorBaseUrl": "https://github.com/rosswaycaster/funcs/releases/download/v0.1.0/",
+  "vocabs": {
+    "ettin": {
+      "file": "ettin.vocab.json",
+      "rawBytes": 1877618,
+      "gzip9Bytes": 584209,
+      "sha256": "4d878e31a69de633c35f514907a4bb2c490d8d437d47d4ce76b34bf20d55aeb2",
+      "license": "MIT"
+    },
+    "minilm6": {
+      "file": "minilm6.vocab.txt",
+      "rawBytes": 231508,
+      "gzip9Bytes": 110507,
+      "sha256": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3",
+      "license": "Apache-2.0"
+    }
+  },
+  "models": {
+    "light": {
+      "tier": "light",
+      "file": "light.base.func",
+      "vocab": "ettin",
+      "vocabFile": "ettin.vocab.json",
+      "rawBytes": 9381812,
+      "gzip9Bytes": 8259519,
+      "sha256": "07d0198cf8d3c454c9670b2bf41b215f23d0efe61b07f0b1e64bc2abf9df38b3",
+      "license": "MIT",
+      "backbone": "jhu-clsp/ettin-encoder-17m",
+      "quantization": "INT4",
+      "calibration": {
+        "model": "ettin17m_v8",
+        "cal_temperature": 1.2,
+        "cal_none_bias": 0.0,
+        "field_thresh": 0.32,
+        "pres_temperature": 1.0,
+        "pres_bias": 0.0,
+        "presence_thresh": 0.55,
+        "scope_asserted_thresh": 0.45,
+        "per_type_thresholds": {
+          "string": 0.32,
+          "money": 0.3,
+          "duration": 0.3,
+          "percent": 0.3,
+          "number": 0.32,
+          "date": 0.3,
+          "email": 0.28,
+          "url": 0.28,
+          "boolean": 0.32,
+          "enum": 0.32
+        }
+      }
+    },
+    "standard": {
+      "tier": "standard",
+      "file": "standard.base.func",
+      "vocab": "ettin",
+      "vocabFile": "ettin.vocab.json",
+      "rawBytes": 17510644,
+      "gzip9Bytes": 15336938,
+      "sha256": "788e6ce4da29f26d03647df7aa344f3ffb6fb031002af44f3b2046f6993c1495",
+      "license": "MIT",
+      "backbone": "jhu-clsp/ettin-encoder-32m",
+      "quantization": "INT4-QAT",
+      "calibration": {
+        "model": "ettin32m_v8_qat3",
+        "cal_temperature": 1.2,
+        "cal_none_bias": 0.0,
+        "field_thresh": 0.34,
+        "pres_temperature": 1.0,
+        "pres_bias": 0.0,
+        "presence_thresh": 0.45,
+        "scope_asserted_thresh": 0.48,
+        "per_type_thresholds": {
+          "string": 0.34,
+          "money": 0.34,
+          "duration": 0.34,
+          "percent": 0.34,
+          "number": 0.34,
+          "date": 0.34,
+          "email": 0.3,
+          "url": 0.3,
+          "boolean": 0.34,
+          "enum": 0.34
+        }
+      }
+    },
+    "pro": {
+      "tier": "pro",
+      "file": "pro.base.func",
+      "vocab": "ettin",
+      "vocabFile": "ettin.vocab.json",
+      "rawBytes": 36916916,
+      "gzip9Bytes": 32086423,
+      "sha256": "30a63be1fb23518c317f3e0bb8c53054952b3ad7e9209de381ea7bf8a7f21a2d",
+      "license": "MIT",
+      "backbone": "jhu-clsp/ettin-encoder-68m",
+      "quantization": "INT4-QAT",
+      "calibration": {
+        "model": "ettin68m_v8_qat",
+        "cal_temperature": 1.2,
+        "cal_none_bias": 0.2,
+        "field_thresh": 0.34,
+        "pres_temperature": 1.0,
+        "pres_bias": 0.0,
+        "presence_thresh": 0.45,
+        "scope_asserted_thresh": 0.48,
+        "per_type_thresholds": {
+          "string": 0.34,
+          "money": 0.34,
+          "duration": 0.34,
+          "percent": 0.34,
+          "number": 0.34,
+          "date": 0.34,
+          "email": 0.3,
+          "url": 0.3,
+          "boolean": 0.34,
+          "enum": 0.34
+        }
+      }
+    },
+    "intent": {
+      "tier": "intent",
+      "file": "intent.base.func",
+      "vocab": "minilm6",
+      "vocabFile": "minilm6.vocab.txt",
+      "rawBytes": 17675864,
+      "gzip9Bytes": 15801472,
+      "sha256": "3379add479643b6d45f049e6fd3327c51fbe98750c85b91c11ab16a7b182b3a4",
+      "license": "Apache-2.0",
+      "backbone": "sentence-transformers/all-MiniLM-L6-v2",
+      "quantization": "INT4",
+      "calibration": null
+    }
+  },
+  "cartridges": {
+    "booking": {
+      "name": "booking",
+      "file": "booking.func",
+      "base": "light",
+      "format": "cartridge-v2",
+      "rawBytes": 100352,
+      "gzip9Bytes": 92947,
+      "sha256": "84e47abea06ab84320dcb81fa3215b517539fd02d625e08295bf221a172b9187",
+      "license": "MIT",
+      "blindF1": 0.8589
+    },
+    "invoice": {
+      "name": "invoice",
+      "file": "invoice.func",
+      "base": "light",
+      "format": "cartridge-v2",
+      "rawBytes": 101520,
+      "gzip9Bytes": 94085,
+      "sha256": "b042b5c062dda4603cf6ee62cede49fa820b166cdcb3f7243fd63404c07ad9d8",
+      "license": "MIT",
+      "blindF1": 0.7486
+    },
+    "support": {
+      "name": "support",
+      "file": "support.func",
+      "base": "light",
+      "format": "cartridge-v2",
+      "rawBytes": 99760,
+      "gzip9Bytes": 92654,
+      "sha256": "66f0a97f0dfc2154787882f2fdaef64c42af51804f5456035ff8609dff66f139",
+      "license": "MIT",
+      "blindF1": 0.7404
+    },
+    "editor": {
+      "name": "editor",
+      "file": "editor.func",
+      "base": "intent",
+      "format": "cartridge-v1",
+      "rawBytes": 48480,
+      "gzip9Bytes": 46419,
+      "sha256": "2f06041731b8cd8e3dbfb4e21c3664bf234215604f59ffaba5955be8f972ebec",
+      "license": "MIT / Apache-2.0"
+    },
+    "commerce": {
+      "name": "commerce",
+      "file": "commerce.func",
+      "base": "intent",
+      "format": "cartridge-v1",
+      "rawBytes": 99360,
+      "gzip9Bytes": 94117,
+      "sha256": "9acf874f676d449be72a8a01104ebc0fa939abf43a9467a42bdec628b0f16408",
+      "license": "MIT / Apache-2.0"
+    }
+  }
+}

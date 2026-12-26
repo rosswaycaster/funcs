@@ -1,0 +1,19 @@
+.DS_Store
+TODO.md
+*.log
+node_modules/
+dist/
+release-assets/
+.local-models/
+site/funcs/
+wasm/*/target/
+.venv/
+__pycache__/
+.env*
+
+# Multi-MB base weights, raw intermediate formats, and vocabularies (never commit)
+*.base.func
+*.fnc2
+*.pltc
+*.vocab.*
+!cartridges/*.func

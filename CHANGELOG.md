@@ -1,0 +1,14 @@
+# Changelog
+
+All notable changes to `funcs` are documented in this file.
+
+## v0.1.0 — 2026-12-26
+
+Initial public v0.1 release of **Funcs (`funcs.com`)**.
+
+### Highlights
+- **Focused root API (`'funcs'`):** `extract` (`extract()`, `extract.async()`, `extract.create()`), `intent` (`intent()`, `intent.create()`), `configure()`, and `preload()`.
+- **Deterministic utilities (`'funcs/core'`):** `resolve`, `targets`, `quantities`, `normalizeQuantity`, `split`, `splitClauses`, `direction`, `pipe`, and `compose`.
+- **Zero runtime dependencies:** `< 140 KB` packed npm tarball, zero `onnxruntime-web`, browser WebGPU compute shaders + `#![no_std]` Rust WASM SIMD128 fallback (`0` host imports) + Node `>= 24`.
+- **3-file `.func` format:** Quantized `*.base.func` encoders (`light`, `standard`, `pro`, `intent`), `< 105 KB` hot-swappable `*.func` domain cartridges (`booking`, `invoice`, `support`, `editor`, `commerce`), and `4–16 KB` `.mem.func` `.learn()` persistence.
+- **2-mirror delivery & CLI:** Automatic SHA-256 + CRC32 verified delivery from Hugging Face Hub (`funcs-com/funcs-v0.1`, Browser + Node CORS CDN) with Node/CLI failover to GitHub Releases (`v0.1.0`), plus `npx funcs pull | inspect | verify`.
