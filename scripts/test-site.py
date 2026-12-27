@@ -261,7 +261,7 @@ def assert_common_view_invariants(page, route: str, width: int, height: int, req
         assert page.locator('[data-pg-tab="compiler"]').count() == 0, 'Removed compiler tab must not exist'
     elif route == '/docs':
         assert page.locator('#docs-sidebar-list .doc-nav-btn').count() == 13, (
-            'Expected strictly 13 .doc-nav-btn entries (4 primary + 9 funcs/core)'
+            'Expected strictly 13 .doc-nav-btn entries (4 primary + 9 @rosswaycaster/funcs/core)'
         )
 
     assert_meta_and_font(page, route)
@@ -351,6 +351,8 @@ def run_desktop_landing_interactions(page, base_url: str, screenshot_dir: str | 
     hero_json_text = page.locator('#hero-json').text_content() or ''
     assert 'resolved' in hero_json_text and 'nadia@northstar.io' in hero_json_text
     hero_code_text = page.locator('#hero-code').text_content() or ''
+    assert "from '@rosswaycaster/funcs'" in hero_code_text
+    assert page.locator('#install-copy-btn code').inner_text() == 'npm install @rosswaycaster/funcs'
     assert 'extract' in hero_code_text and 'contact' in hero_code_text
 
     if screenshot_dir:
@@ -572,7 +574,7 @@ def run_desktop_docs_interactions(page, base_url: str, screenshot_dir: str | Non
     page.locator('#docs-search').fill('')
     assert page.locator('#docs-sidebar-list .doc-nav-btn').count() == total_btns
 
-    # Verify primary + secondary funcs/core sandboxes work cleanly
+    # Verify primary + secondary @rosswaycaster/funcs/core sandboxes work cleanly
     for fn_name, expected_sub in [
         ('extract', 'resolved'),
         ('configure', 'modelBaseUrl'),
@@ -603,8 +605,8 @@ def run_desktop_docs_interactions(page, base_url: str, screenshot_dir: str | Non
     cli_text = page.locator('#cli').inner_text()
     specs_text = page.locator('#specs').inner_text()
     combined = f'{cli_text}\n{specs_text}'
-    assert 'npx funcs pull' in cli_text, 'Missing npx funcs pull in #cli'
-    assert 'npm install' in combined, 'Missing npm install in #cli/#specs'
+    assert 'npx @rosswaycaster/funcs pull' in cli_text, 'Missing npx @rosswaycaster/funcs pull in #cli'
+    assert 'npm install @rosswaycaster/funcs' in cli_text, 'Missing scoped npm install in #cli'
     assert 'github.com/rosswaycaster/funcs' in combined, 'Missing GitHub Releases mirror in #cli/#specs'
     assert 'huggingface.co/funcs-com/' in combined, 'Missing Hugging Face mirror in #cli/#specs'
     check_forbidden_terms(combined, '/docs #cli/#specs')

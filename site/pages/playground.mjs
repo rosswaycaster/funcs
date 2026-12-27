@@ -79,7 +79,7 @@ function updateExtractCode() {
   const text = ($('ext-input')?.value || '').trim()
   let code
   if (extEngine === 'sync') {
-    code = `import { extract } from 'funcs'
+    code = `import { extract } from '@rosswaycaster/funcs'
 
 const result = extract(${JSON.stringify(text)}, {
   contact: { type: 'email', required: true },
@@ -91,7 +91,7 @@ const result = extract(${JSON.stringify(text)}, {
 
 console.log(result.status, result.fields, result.spans)`
   } else if (extEngine === 'zeroshot') {
-    code = `import { extract } from 'funcs'
+    code = `import { extract } from '@rosswaycaster/funcs'
 
 const result = await extract.async(${JSON.stringify(text)}, ${extDomain.id}Schema, {
   tier: 'light' // 8.3 MB gz base encoder
@@ -99,7 +99,7 @@ const result = await extract.async(${JSON.stringify(text)}, ${extDomain.id}Schem
 
 console.log(result.status, result.fields, result.spans)`
   } else {
-    code = `import { extract } from 'funcs'
+    code = `import { extract } from '@rosswaycaster/funcs'
 
 const extractor = await extract.create(${extDomain.id}Schema, {
   tier: 'light',
@@ -340,7 +340,7 @@ function initExtractPane() {
 function updateIntentCode() {
   const query = ($('cmdk-input')?.value || '').trim()
   const tauLine = cmdkTau > 0 ? `,\n  escalateBelow: ${cmdkTau}` : ''
-  const code = `import { intent } from 'funcs'
+  const code = `import { intent } from '@rosswaycaster/funcs'
 
 const palette = await intent.create(commands, {
   cartridge: '/cartridges/editor.func'${tauLine}

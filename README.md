@@ -4,8 +4,10 @@ Local AI functions for JavaScript and TypeScript: structured extraction (`extrac
 
 ## Install
 
+Use [`@rosswaycaster/funcs`](https://www.npmjs.com/package/@rosswaycaster/funcs) for now. We’ve asked npm Support to review the unscoped name `funcs`.
+
 ```sh
-npm install funcs
+npm install @rosswaycaster/funcs
 ```
 
 - **Zero runtime dependencies** (`"dependencies": {}`), zero `onnxruntime-web`, zero API keys.
@@ -14,7 +16,7 @@ npm install funcs
 ## Quick Start
 
 ```ts
-import { extract, intent } from 'funcs'
+import { extract, intent } from '@rosswaycaster/funcs'
 
 // 1. Structured extraction (sync Tier 0 < 1 ms, async zero-shot, or ~100 KB cartridge)
 const quick = extract('Contact nadia@northstar.io, budget 250 USD, due 2026-07-12', {
@@ -47,14 +49,14 @@ All results return an explicit status envelope (`resolved | partial | unknown | 
 
 ## Public API
 
-Root exports from `'funcs'`:
+Root exports from `'@rosswaycaster/funcs'`:
 
 - **`extract(text, schema, options?)`** — Synchronous deterministic extractor (`< 1 ms`, `0 MB` downloaded), plus **`extract.async()`** and **`extract.create()`** for neural WebGPU/WASM extraction with `.learn()`, `.swapCartridge()`, and `.mem.func` persistence.
 - **`intent(text, options, config?)`** & **`intent.create(commands, config?)`** — Command and intent routing over 1–32 commands with `disabled` action blocking, mid-sentence retraction handling, `escalateBelow` abstention, and `~19 µs` live `.learn()` updates.
 - **`configure(options)`** — Configure `modelBaseUrl`, `modelDir`, `cacheDir`, `mirrors`, `defaultTier`, and `backend`.
 - **`preload(target?, options?)`** — Pre-download, SHA-256 + CRC32 verify, and cache `'light' | 'standard' | 'pro' | 'intent' | 'all'` with `onProgress` and `AbortSignal`.
 
-Quiet deterministic utilities are also available from `'funcs/core'`: `resolve`, `targets`, `quantities`, `normalizeQuantity`, `split`, `splitClauses`, `direction`, `pipe`, and `compose`.
+Quiet deterministic utilities are also available from `'@rosswaycaster/funcs/core'`: `resolve`, `targets`, `quantities`, `normalizeQuantity`, `split`, `splitClauses`, `direction`, `pipe`, and `compose`.
 
 ## The 3-File `.func` Convention
 
@@ -78,13 +80,13 @@ Funcs verifies **SHA-256 + CRC32** on every download attempt and automatically f
 For self-hosted or air-gapped deployments, pull weights once with the built-in CLI:
 
 ```sh
-npx funcs pull light intent --out ./public/funcs --cartridges
-npx funcs inspect ./public/funcs/booking.func
-npx funcs verify ./public/funcs
+npx @rosswaycaster/funcs pull light intent --out ./public/funcs --cartridges
+npx @rosswaycaster/funcs inspect ./public/funcs/booking.func
+npx @rosswaycaster/funcs verify ./public/funcs
 ```
 
 ```ts
-import { configure, preload } from 'funcs'
+import { configure, preload } from '@rosswaycaster/funcs'
 
 configure({ modelBaseUrl: '/funcs' })     // Browser same-origin
 configure({ modelDir: './public/funcs' }) // Node air-gapped
@@ -93,7 +95,7 @@ await preload('light', { onProgress: ({ percent, phase }) => {} })
 
 ## Measured Performance & Honest Limits
 
-- **Sync Tier 0 (`extract` & `funcs/core`):** `< 1 ms` warm, `0` WASM/network loads.
+- **Sync Tier 0 (`extract` & `@rosswaycaster/funcs/core`):** `< 1 ms` warm, `0` WASM/network loads.
 - **Neural Extraction (`extract`):** `light` (`8.3 MB` gz, `~13 ms` WASM), `standard` (`15.3 MB` gz), `pro` (`32.1 MB` gz, `~20 ms` WebGPU). Specialized `~100 KB` cartridges (`booking.func` reaches `0.86` blind F1) improve domain accuracy and swap in `< 1 ms` with `0 B` linear memory growth.
 - **Intent Routing (`intent`):** Uses `intent.base.func` (`15.8 MB` gz, Apache-2.0) in v0.1 with `~19 µs` `.learn()` updates.
 - **When to escalate:** Open-ended prose generation, multi-document reasoning, or rare zero-shot schemas belong on a server LLM; pass `escalateBelow` (e.g. `0.75`) so low-confidence inputs return `route: 'escalate'` cleanly.

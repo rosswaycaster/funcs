@@ -4,18 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Docs &amp; Specs — funcs</title>
-  <meta name="description" content="Complete API reference for funcs and funcs/core, 3-file .func delivery format, 2-mirror weight preservation, CLI tools, and footprint/latency specifications for v0.1.">
+  <meta name="description" content="Complete API reference for @rosswaycaster/funcs and its core utilities, 3-file .func delivery format, 2-mirror weight preservation, CLI tools, and footprint/latency specifications for v0.1.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="funcs">
   <meta property="og:title" content="Docs &amp; Specs — funcs">
-  <meta property="og:description" content="API reference for extract, intent, configure, preload, and funcs/core, plus the 3-file .func convention, 2-mirror preservation, CLI tools, and honest tradeoffs.">
+  <meta property="og:description" content="API reference for extract, intent, configure, preload, and @rosswaycaster/funcs/core, plus the 3-file .func convention, 2-mirror preservation, CLI tools, and honest tradeoffs.">
   <meta property="og:url" content="https://funcs.com/docs">
   <meta property="og:image" content="https://funcs.com/site/brand/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Docs &amp; Specs — funcs">
-  <meta name="twitter:description" content="API reference for extract, intent, configure, preload, and funcs/core, plus the 3-file .func convention, 2-mirror preservation, CLI tools, and honest tradeoffs.">
+  <meta name="twitter:description" content="API reference for extract, intent, configure, preload, and @rosswaycaster/funcs/core, plus the 3-file .func convention, 2-mirror preservation, CLI tools, and honest tradeoffs.">
   <meta name="twitter:image" content="https://funcs.com/site/brand/og-image.png">
   <link rel="icon" type="image/svg+xml" href="/site/brand/icon/favicon.svg">
   <link rel="stylesheet" href="/site/styles.css">
@@ -32,8 +32,8 @@
         <a href="/#how-it-works">How it works</a>
         <a href="/docs#specs">Specs</a>
       </nav>
-      <button type="button" class="nav-install" id="nav-install-copy" title="Copy npm install command">
-        <code>npm i funcs</code>
+      <button type="button" class="nav-install" id="nav-install-copy" title="Copy npm install @rosswaycaster/funcs" aria-label="Copy npm install @rosswaycaster/funcs">
+        <code>npm i @rosswaycaster/funcs</code>
         <span class="nav-install-label">Copy</span>
       </button>
     </div>
@@ -48,7 +48,7 @@
             <span>DOCUMENTATION &amp; SPECIFICATIONS</span>
           </div>
           <h1>API Reference, CLI &amp; Specs</h1>
-          <p>Every public export in <code>funcs</code> and <code>funcs/core</code>, plus the 3-file <code>.func</code> convention, 2-mirror weight preservation, and honest tradeoffs.</p>
+          <p>Import from <code>@rosswaycaster/funcs</code> for the main API and <code>@rosswaycaster/funcs/core</code> for utilities.</p>
         </div>
         <div class="cta-strip-actions">
           <a class="btn-subtle btn-sm" href="#api">API Reference</a>
@@ -125,6 +125,7 @@
             <span>DELIVERY, MIRRORS &amp; CLI</span>
           </div>
           <h2>The 3-file <code>.func</code> convention &amp; 2-mirror preservation.</h2>
+          <p>Run <code>npm install @rosswaycaster/funcs</code> to get started. We’ve asked npm Support to review the unscoped name <code>funcs</code>.</p>
           <p>Lazy mirror resolution with per-attempt SHA-256 + CRC32 verification and persistent Browser Cache Storage / IndexedDB or Node <code>~/.cache/funcs/v0.1</code>.</p>
         </div>
 
@@ -177,7 +178,7 @@
               <tr>
                 <td>Mirror</td>
                 <td>GitHub Releases (<code>v0.1.0</code>)</td>
-                <td><code>https://github.com/rosswaycaster/funcs/releases/download/v0.1.0/</code> — permanent repo archive; automatically skipped in browsers due to CORS redirect, automatic failover in Node &amp; CLI (<code>npx funcs pull</code>).</td>
+                <td><code>https://github.com/rosswaycaster/funcs/releases/download/v0.1.0/</code> — permanent repo archive; automatically skipped in browsers due to CORS redirect, automatic failover in Node &amp; CLI (<code>npx @rosswaycaster/funcs pull</code>).</td>
               </tr>
             </tbody>
           </table>

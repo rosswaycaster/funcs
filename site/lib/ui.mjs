@@ -189,10 +189,10 @@ export function getSiteModelBaseUrl() {
 export function wireInstallCopyButtons() {
   const navBtn = $('nav-install-copy')
   if (navBtn) {
-    navBtn.addEventListener('click', () => copyText('npm install funcs', navBtn))
+    navBtn.addEventListener('click', () => copyText('npm install @rosswaycaster/funcs', navBtn))
   }
   const heroBtn = $('install-copy-btn')
   if (heroBtn) {
-    heroBtn.addEventListener('click', () => copyText('npm install funcs', heroBtn))
+    heroBtn.addEventListener('click', () => copyText('npm install @rosswaycaster/funcs', heroBtn))
   }
 }
