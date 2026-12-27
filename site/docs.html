@@ -4,237 +4,200 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Docs &amp; Specs — funcs</title>
-  <meta name="description" content="Complete API reference for @rosswaycaster/funcs and its core utilities, 3-file .func delivery format, 2-mirror weight preservation, CLI tools, and footprint/latency specifications for v0.1.">
+  <meta name="description" content="API reference and working examples for Funcs. Explore extract, intent, configuration, model downloads, and the command line.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="funcs">
   <meta property="og:title" content="Docs &amp; Specs — funcs">
-  <meta property="og:description" content="API reference for extract, intent, configure, preload, and @rosswaycaster/funcs/core, plus the 3-file .func convention, 2-mirror preservation, CLI tools, and honest tradeoffs.">
+  <meta property="og:description" content="API reference and working examples for Funcs. Explore extract, intent, configuration, model downloads, and the command line.">
   <meta property="og:url" content="https://funcs.com/docs">
   <meta property="og:image" content="https://funcs.com/site/brand/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Docs &amp; Specs — funcs">
-  <meta name="twitter:description" content="API reference for extract, intent, configure, preload, and @rosswaycaster/funcs/core, plus the 3-file .func convention, 2-mirror preservation, CLI tools, and honest tradeoffs.">
+  <meta name="twitter:description" content="API reference and working examples for Funcs. Explore extract, intent, configuration, model downloads, and the command line.">
   <meta name="twitter:image" content="https://funcs.com/site/brand/og-image.png">
   <link rel="icon" type="image/svg+xml" href="/site/brand/icon/favicon.svg">
+  <link rel="preload" href="/site/brand/fonts/GoogleSansFlex-Latin.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="/site/styles.css">
+  <link rel="stylesheet" href="/site/docs.css">
 </head>
 <body>
+  <a class="skip" href="#top">Skip to content</a>
   <header class="site-header">
     <div class="container header-inner">
-      <a class="brand" href="/" aria-label="funcs home">
+      <a class="brand" href="/" aria-label="Funcs home">
         <img src="/site/brand/logo/funcs-logo.svg" alt="funcs" width="114" height="36">
       </a>
-      <nav class="top-nav" aria-label="Primary navigation">
+      <nav class="top-nav" aria-label="Primary">
+        <a class="how-link" href="/#how-it-works">How it works</a>
         <a href="/playground">Playground</a>
         <a href="/docs" aria-current="page">Docs</a>
-        <a href="/#how-it-works">How it works</a>
-        <a href="/docs#specs">Specs</a>
+        <a class="github-link" href="https://github.com/rosswaycaster/funcs" aria-label="Funcs on GitHub">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 .7a11.6 11.6 0 0 0-3.67 22.6c.58.1.79-.25.79-.56v-2.15c-3.23.7-3.91-1.37-3.91-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.73.08-.71.08-.71 1.16.08 1.78 1.19 1.78 1.19 1.03 1.78 2.72 1.27 3.39.97.1-.75.4-1.27.74-1.56-2.58-.29-5.29-1.29-5.29-5.73 0-1.27.45-2.3 1.19-3.11-.12-.3-.52-1.48.12-3.08 0 0 .97-.31 3.19 1.19a11.1 11.1 0 0 1 5.8 0c2.21-1.5 3.19-1.19 3.19-1.19.64 1.6.24 2.78.12 3.08.74.81 1.19 1.84 1.19 3.11 0 4.45-2.72 5.43-5.31 5.72.42.36.79 1.06.79 2.15v3.19c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"/>
+          </svg>
+          <span>GitHub ↗</span>
+        </a>
       </nav>
-      <button type="button" class="nav-install" id="nav-install-copy" title="Copy npm install @rosswaycaster/funcs" aria-label="Copy npm install @rosswaycaster/funcs">
-        <code>npm i @rosswaycaster/funcs</code>
-        <span class="nav-install-label">Copy</span>
-      </button>
     </div>
   </header>
 
-  <main class="docs-page-main">
-    <section class="page-studio-header">
-      <div class="container page-studio-row">
-        <div>
-          <div class="eyebrow-badge">
-            <img src="/site/brand/mark/funcs-mark.svg" alt="" width="20" height="20" aria-hidden="true">
-            <span>DOCUMENTATION &amp; SPECIFICATIONS</span>
-          </div>
-          <h1>API Reference, CLI &amp; Specs</h1>
-          <p>Import from <code>@rosswaycaster/funcs</code> for the main API and <code>@rosswaycaster/funcs/core</code> for utilities.</p>
-        </div>
-        <div class="cta-strip-actions">
-          <a class="btn-subtle btn-sm" href="#api">API Reference</a>
-          <a class="btn-subtle btn-sm" href="#cli">CLI &amp; .func Format</a>
-          <a class="btn-subtle btn-sm" href="#specs">Specs &amp; Tradeoffs</a>
-        </div>
+  <main id="top" class="docs-page-main">
+    <div class="container">
+      <div class="docs-heading" id="api">
+        <h1 class="page-title">API reference</h1>
+        <nav aria-label="On this page">
+          <a href="#cli">CLI &amp; models <span aria-hidden="true">↓</span></a>
+          <a href="#specs">Specs <span aria-hidden="true">↓</span></a>
+        </nav>
       </div>
-    </section>
-
-    <!-- ===================================================================
-         1. INTERACTIVE API REFERENCE (#api)
-         =================================================================== -->
-    <section class="container" id="api" aria-label="API Reference">
       <div class="docs-shell">
-        <aside class="docs-sidebar" aria-label="API exports">
-          <input id="docs-search" class="docs-search" type="search" placeholder="Filter exports…" aria-label="Filter API exports" spellcheck="false">
-          <div class="docs-sidebar-list" id="docs-sidebar-list"></div>
+        <aside class="docs-sidebar" aria-label="Function index">
+          <button id="docs-toggle" type="button" aria-controls="docs-index" aria-expanded="false">
+            Browse functions
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+              <path d="m4 7 5 5 5-5"/>
+            </svg>
+          </button>
+          <div id="docs-index">
+            <label class="docs-search">
+              <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                <circle cx="8.5" cy="8.5" r="5.75"/><path d="m13 13 4.5 4.5"/>
+              </svg>
+              <input id="docs-search" type="search" placeholder="Find a function" aria-label="Filter functions" autocomplete="off" spellcheck="false">
+            </label>
+            <nav id="docs-sidebar-list" aria-label="Functions"></nav>
+          </div>
         </aside>
 
         <article class="docs-content" id="docs-content">
           <div class="doc-header">
-            <div class="doc-header-top">
-              <h2 id="doc-title">extract</h2>
-              <span class="meta-pill" id="doc-badge">Sync + Lazy AI</span>
+            <h2 id="doc-title" tabindex="-1">extract</h2>
+            <span id="doc-badge"></span>
+          </div>
+          <p id="doc-tagline"></p>
+
+          <div class="doc-example-wrap">
+            <div class="code-card">
+              <div class="code-window-bar">
+                <span class="doc-file"><img src="/site/brand/mark/funcs-mark.svg" alt="" width="18" height="18"><span id="doc-filename">extract.js</span></span>
+                <button type="button" id="doc-copy" aria-label="Copy example">Copy</button>
+              </div>
+              <pre class="code-block" id="doc-example"></pre>
             </div>
-            <p id="doc-tagline"></p>
+            <form class="doc-try" id="doc-try-box">
+              <div class="doc-try-heading">
+                <label for="doc-try-input">Try it</label>
+                <span id="doc-try-mode-pill"></span>
+              </div>
+              <div class="doc-try-bar">
+                <textarea id="doc-try-input" rows="1" aria-label="Quick test input" autocomplete="off" spellcheck="false"></textarea>
+                <select id="doc-kind" aria-label="Quantity kind" hidden>
+                  <option>duration</option>
+                  <option>money</option>
+                  <option>percent</option>
+                  <option>number</option>
+                </select>
+                <button type="submit" id="doc-try-run" class="btn-primary btn-sm">Run</button>
+              </div>
+              <pre id="doc-try-result" tabindex="0" aria-label="Result" aria-live="polite"></pre>
+            </form>
           </div>
 
-          <div class="code-card">
-            <div class="code-window-bar">
-              <span>TypeScript signature</span>
-            </div>
-            <pre class="code-block" id="doc-sig"></pre>
-          </div>
-
-          <div class="code-card">
-            <div class="code-window-bar">
-              <span>Example</span>
-              <button type="button" id="doc-copy">Copy</button>
-            </div>
-            <pre class="code-block" id="doc-example"></pre>
-          </div>
-
-          <div class="doc-options-wrap">
-            <h3>Parameters &amp; Options</h3>
-            <table class="spec-table">
-              <tbody id="doc-options-tbody"></tbody>
-            </table>
-          </div>
-
-          <div class="doc-try" id="doc-try-box">
-            <div class="studio-subhead">
-              <span>INTERACTIVE SANDBOX</span>
-              <span class="meta-pill" id="doc-try-mode-pill">Sync JS</span>
-            </div>
-            <div class="doc-try-bar">
-              <input id="doc-try-input" type="text" aria-label="Quick test input" spellcheck="false">
-              <button type="button" id="doc-try-run" class="btn-primary btn-sm">Run</button>
-            </div>
-            <pre class="json-surface doc-try-out" id="doc-try-result"></pre>
-          </div>
+          <h3>TypeScript</h3>
+          <pre id="doc-sig"></pre>
+          <h3>Parameters and options</h3>
+          <table class="doc-table" aria-label="Parameters and options">
+            <tbody id="doc-options-tbody"></tbody>
+          </table>
         </article>
       </div>
-    </section>
+    </div>
 
-    <!-- ===================================================================
-         2. 3-FILE .func FORMAT, 2-MIRROR PRESERVATION & CLI (#cli)
-         =================================================================== -->
-    <section class="section section-surface" id="cli" style="margin-top: 64px;">
+    <section class="doc-section" id="cli">
       <div class="container">
-        <div class="section-head">
-          <div class="eyebrow-badge">
-            <img src="/site/brand/mark/funcs-mark.svg" alt="" width="20" height="20" aria-hidden="true">
-            <span>DELIVERY, MIRRORS &amp; CLI</span>
-          </div>
-          <h2>The 3-file <code>.func</code> convention &amp; 2-mirror preservation.</h2>
-          <p>Run <code>npm install @rosswaycaster/funcs</code> to get started. We’ve asked npm Support to review the unscoped name <code>funcs</code>.</p>
-          <p>Lazy mirror resolution with per-attempt SHA-256 + CRC32 verification and persistent Browser Cache Storage / IndexedDB or Node <code>~/.cache/funcs/v0.1</code>.</p>
+        <div class="docs-heading">
+          <h2>CLI &amp; models</h2>
+          <a href="#api">API reference <span aria-hidden="true">↑</span></a>
         </div>
-
-        <div class="spec-card" style="margin-bottom: 20px;">
-          <h3>Binary artifact layout</h3>
-          <table class="spec-table">
-            <thead>
-              <tr>
-                <th>Artifact</th>
-                <th>Size</th>
-                <th>Role &amp; Lifecycle</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><code>*.base.func</code></td>
-                <td><code>8.3–32.1 MB</code> gz</td>
-                <td>Immutable INT4 quantized base encoder (<code>light</code> 8.3 MB, <code>standard</code> 15.3 MB, <code>pro</code> 32.1 MB, <code>intent</code> 15.8 MB). Cached once and shared across all tasks.</td>
-              </tr>
-              <tr>
-                <td><code>*.func</code></td>
-                <td><code>46–94 KB</code> gz (<code>48–101 KB</code> raw)</td>
-                <td>Compiled task cartridge (e.g. <code>booking.func</code>, <code>invoice.func</code>, <code>support.func</code>, <code>editor.func</code>, <code>commerce.func</code>). Hot-swapped via <code>.swapCartridge()</code> in <code>&lt; 1 ms</code>.</td>
-              </tr>
-              <tr>
-                <td><code>*.mem.func</code></td>
-                <td><code>4–16 KB</code> fixed size</td>
-                <td>Portable per-user or per-tenant <code>.learn()</code> correction memory exported via <code>exportMemory()</code> and restored with <code>loadMemory()</code>.</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="spec-card" style="margin-bottom: 20px;">
-          <h3>2-mirror permanent weight preservation</h3>
-          <table class="spec-table">
-            <thead>
-              <tr>
-                <th>Role</th>
-                <th>Mirror</th>
-                <th>Base URL &amp; Runtime Behavior</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>Primary CDN</td>
-                <td>Hugging Face Hub</td>
-                <td><code>https://huggingface.co/funcs-com/funcs-v0.1/resolve/main/</code> — free global CDN with full CORS (<code>Access-Control-Allow-Origin: *</code>), SHA-256 + CRC32 verified in Browser &amp; Node.</td>
-              </tr>
-              <tr>
-                <td>Mirror</td>
-                <td>GitHub Releases (<code>v0.1.0</code>)</td>
-                <td><code>https://github.com/rosswaycaster/funcs/releases/download/v0.1.0/</code> — permanent repo archive; automatically skipped in browsers due to CORS redirect, automatic failover in Node &amp; CLI (<code>npx @rosswaycaster/funcs pull</code>).</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="compare-grid" style="margin-bottom: 0;">
-          <div class="code-card">
-            <div class="code-window-bar">
-              <span>CLI — pull, inspect, verify</span>
-              <button type="button" id="cli-pull-copy">Copy</button>
+        <div class="doc-columns">
+          <div>
+            <h3>Download model files</h3>
+            <p>Run <code>npm install @rosswaycaster/funcs</code>, then download the models to your app’s public folder. We’ve asked npm Support to review the unscoped name <code>funcs</code>.</p>
+            <div class="code-card">
+              <div class="code-window-bar">
+                <span>Terminal</span>
+                <button type="button" id="cli-pull-copy" aria-label="Copy CLI commands">Copy</button>
+              </div>
+              <pre class="code-block" id="cli-pull-code"></pre>
             </div>
-            <pre class="code-block" id="cli-pull-code"></pre>
           </div>
-          <div class="code-card">
-            <div class="code-window-bar">
-              <span>SDK — configure() &amp; preload()</span>
-              <button type="button" id="cli-config-copy">Copy</button>
+          <div>
+            <h3>Load from your app</h3>
+            <p>Point the browser at the same folder and preload a model. In Node.js, set <code>modelDir</code> to its local path.</p>
+            <div class="code-card">
+              <div class="code-window-bar">
+                <span>setup.js</span>
+                <button type="button" id="cli-config-copy" aria-label="Copy configuration">Copy</button>
+              </div>
+              <pre class="code-block" id="cli-config-code"></pre>
             </div>
-            <pre class="code-block" id="cli-config-code"></pre>
           </div>
         </div>
+        <h3>File formats</h3>
+        <table class="doc-table" aria-label="Model file formats">
+          <tbody>
+            <tr>
+              <th scope="row"><code>*.base.func</code></th>
+              <td>Base model. Funcs downloads and caches the model on first use. Synchronous extraction skips this download.</td>
+            </tr>
+            <tr>
+              <th scope="row"><code>*.func</code></th>
+              <td>Task cartridge. Add domain knowledge for bookings, invoices, support tickets or commands. Use <code>swapCartridge()</code> to change tasks on a loaded extractor.</td>
+            </tr>
+            <tr>
+              <th scope="row"><code>*.mem.func</code></th>
+              <td>Per-user corrections. Save the bytes from <code>exportMemory()</code> after calling <code>learn()</code> and restore them with <code>loadMemory()</code>.</td>
+            </tr>
+          </tbody>
+        </table>
+        <h3>Default model sources</h3>
+        <p>Funcs checks downloaded models with SHA-256 and CRC32. Browsers use Hugging Face. Node.js and the CLI can fall back to GitHub Releases.</p>
+        <table class="doc-table" aria-label="Model sources">
+          <tbody>
+            <tr>
+              <th scope="row">Hugging Face</th>
+              <td><code>https://huggingface.co/funcs-com/funcs-v0.1/resolve/main/</code></td>
+            </tr>
+            <tr>
+              <th scope="row">GitHub Releases</th>
+              <td><code>https://github.com/rosswaycaster/funcs/releases/download/v0.1.0/</code></td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </section>
 
-    <!-- ===================================================================
-         3. FOOTPRINT, LATENCY & HONEST TRADEOFFS (#specs)
-         =================================================================== -->
-    <section class="section" id="specs">
+    <section class="doc-section" id="specs">
       <div class="container">
-        <div class="section-head">
-          <div class="eyebrow-badge">
-            <img src="/site/brand/mark/funcs-mark.svg" alt="" width="20" height="20" aria-hidden="true">
-            <span>SPECIFICATIONS</span>
-          </div>
-          <h2>Predictable footprint. Honest tradeoffs.</h2>
-          <p>Exact package metrics and clear guidance on when to run locally vs. escalate via <code>escalateBelow</code>.</p>
+        <div class="docs-heading">
+          <h2>Specs</h2>
+          <a href="#api">API reference <span aria-hidden="true">↑</span></a>
         </div>
-
-        <div class="specs-grid">
-          <div class="spec-card">
-            <h3>Footprint &amp; speed</h3>
-            <table class="spec-table">
-              <tbody id="specs-footprint-tbody"></tbody>
-            </table>
+        <p>Model sizes are compressed. Timings are warm runs and vary by device, model and input length.</p>
+        <table class="doc-table" aria-label="Package size, runtimes and performance">
+          <tbody id="specs-footprint-tbody"></tbody>
+        </table>
+        <div class="doc-columns">
+          <div>
+            <h3>Where Funcs works well</h3>
+            <ul id="specs-good-fit"></ul>
           </div>
-
-          <div class="spec-card">
-            <h3>When to use Funcs vs. a cloud LLM</h3>
-            <div class="tradeoff-block">
-              <h4>Great fit for Funcs</h4>
-              <ul id="specs-good-fit"></ul>
-            </div>
-            <div class="tradeoff-block">
-              <h4>Escalate to a cloud LLM (via <code>escalateBelow</code>)</h4>
-              <ul id="specs-escalate"></ul>
-            </div>
+          <div>
+            <h3>When to escalate</h3>
+            <ul id="specs-escalate"></ul>
+            <p>Set <code>escalateBelow</code> to flag low-confidence results. Your app decides whether to ask the user or call another model.</p>
           </div>
         </div>
       </div>
@@ -243,16 +206,15 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <div class="footer-brand">
-        <img src="/site/brand/logo/funcs-logo-on-dark.svg" alt="funcs" width="108" height="34">
-        <span class="footer-meta">MIT License · 0 runtime dependencies · Browser WebGPU / WASM &amp; Node &gt;= 24</span>
-      </div>
-      <div class="footer-links">
-        <a href="/">Home</a>
+      <a href="/" aria-label="Funcs home"><img src="/site/brand/logo/funcs-logo-on-dark.svg" alt="funcs" width="103" height="32"></a>
+      <a class="license" href="https://github.com/rosswaycaster/funcs/blob/main/LICENSE">MIT License</a>
+      <nav aria-label="Footer">
+        <a href="/#how-it-works">How it works</a>
         <a href="/playground">Playground</a>
         <a href="/docs">Docs</a>
         <a href="/docs#specs">Specs</a>
-      </div>
+        <a href="https://github.com/rosswaycaster/funcs">GitHub ↗</a>
+      </nav>
     </div>
   </footer>
 

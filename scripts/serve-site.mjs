@@ -2,15 +2,17 @@
 // Binds strictly to 127.0.0.1 and serves only allowlisted workspace prefixes.
 
 import { createServer } from 'node:http'
-import { readFileSync, existsSync, statSync } from 'node:fs'
+import { readFileSync, existsSync, statSync, watch } from 'node:fs'
 import { extname, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)))
+const dev = process.argv.includes('--dev')
 const ALLOW_PREFIXES = [
   { prefix: '/site/', dir: resolve(ROOT, 'site') },
   { prefix: '/cartridges/', dir: resolve(ROOT, 'cartridges') },
-  { prefix: '/dist/', dir: resolve(ROOT, 'dist') },
+  // The site imports /dist/*.mjs. In dev, read the original ESM directly.
+  { prefix: '/dist/', dir: resolve(ROOT, dev ? 'src' : 'dist') },
   { prefix: '/src/', dir: resolve(ROOT, 'src') },
   { prefix: '/types/', dir: resolve(ROOT, 'types') },
   { prefix: '/assets/', dir: resolve(ROOT, 'assets') }
@@ -126,8 +128,34 @@ function resolveAllowlistedFile(urlPathname) {
   return { status: 404 }
 }
 
-const portEnv = process.env.PORT !== undefined ? Number(process.env.PORT) : 4199
+const portEnv = Number(process.env.PORT ?? (dev ? 4317 : 4199))
 const port = Number.isInteger(portEnv) && portEnv >= 0 && portEnv <= 65535 ? portEnv : 0
+
+const clients = new Set()
+let revision = Date.now()
+
+function watchSources() {
+  let pending
+  for (const dir of ['site', 'src', 'assets', 'cartridges']) {
+    watch(resolve(ROOT, dir), { recursive: true }, (_, filename) => {
+      if (filename && !MIME_TYPES[extname(filename).toLowerCase()]) return
+      clearTimeout(pending)
+      pending = setTimeout(() => {
+        revision++
+        for (const client of clients) client.write(`data: ${revision}\n\n`)
+      }, 100)
+    })
+  }
+}
+
+function injectReload(html) {
+  return html.replace('</body>', `<script>
+    const changes = new EventSource('/__dev/reload')
+    changes.onmessage = event => {
+      if (event.data !== '${revision}') location.reload()
+    }
+  </script></body>`)
+}
 
 let expectedHost = null
 
@@ -151,6 +179,13 @@ const server = createServer((req, res) => {
   }
 
   const parsed = new URL(req.url || '/', 'http://127.0.0.1')
+  if (dev && parsed.pathname === '/__dev/reload' && req.method === 'GET') {
+    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' })
+    res.write(`data: ${revision}\n\n`)
+    clients.add(res)
+    res.on('close', () => clients.delete(res))
+    return
+  }
   if (parsed.pathname === '/favicon.ico') {
     return send(204, '', 'image/x-icon')
   }
@@ -160,23 +195,28 @@ const server = createServer((req, res) => {
     return send(resolved.status, resolved.status === 403 ? 'Forbidden' : 'Not Found')
   }
 
-  const data = readFileSync(resolved.path)
   const mime = contentTypeFor(resolved.path)
-  res.writeHead(200, {
-    'Content-Type': mime,
-    'Cache-Control': 'no-store',
-    'X-Content-Type-Options': 'nosniff',
-    'X-Frame-Options': 'DENY'
-  })
-  if (req.method === 'HEAD') return res.end()
-  return res.end(data)
+  if (dev && mime.startsWith('text/html')) {
+    return send(200, injectReload(readFileSync(resolved.path, 'utf8')), mime)
+  }
+  return send(200, readFileSync(resolved.path), mime)
 })
 
-server.listen(port, '127.0.0.1', () => {
+server.on('error', error => {
+  if (error.code !== 'EADDRINUSE' || !dev || process.env.PORT !== undefined) throw error
+  console.warn(`Port ${port} is busy. Using a free port for this session.`)
+  server.listen(0, '127.0.0.1')
+})
+server.once('listening', () => {
   const addr = server.address()
   expectedHost = `127.0.0.1:${addr.port}`
+  if (dev) {
+    watchSources()
+    console.log(`Funcs dev · live reload · ${ROOT}`)
+  }
   console.log(`http://${expectedHost}/`)
 })
+server.listen(port, '127.0.0.1')
 
 for (const signal of ['SIGINT', 'SIGTERM']) {
   process.on(signal, () => {

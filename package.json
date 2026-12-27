@@ -43,6 +43,7 @@
     "node": ">=24"
   },
   "scripts": {
+    "dev": "node scripts/serve-site.mjs --dev",
     "build": "node scripts/build-dist.mjs",
     "prepack": "npm run build",
     "pull:models": "node scripts/pull-models.mjs",

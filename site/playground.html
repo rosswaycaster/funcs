@@ -4,235 +4,205 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Playground — funcs</title>
-  <meta name="description" content="Interactive browser playground for funcs: extract structured JSON with UTF-16 spans, test compiled .func cartridges, route commands with intent, and teach .learn() local memory.">
+  <meta name="description" content="Try Funcs in your browser. Edit sample text, inspect extracted fields, match commands, and teach the model new phrases.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="funcs">
   <meta property="og:title" content="Playground — funcs">
-  <meta property="og:description" content="Interactive browser playground for funcs: test extract, compiled .func cartridges, intent command routing, and .learn() local memory in WebGPU or Rust WASM.">
+  <meta property="og:description" content="Try Funcs in your browser. Edit sample text, inspect extracted fields, match commands, and teach the model new phrases.">
   <meta property="og:url" content="https://funcs.com/playground">
   <meta property="og:image" content="https://funcs.com/site/brand/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Playground — funcs">
-  <meta name="twitter:description" content="Interactive browser playground for funcs: test extract, compiled .func cartridges, intent command routing, and .learn() local memory in WebGPU or Rust WASM.">
+  <meta name="twitter:description" content="Try Funcs in your browser. Edit sample text, inspect extracted fields, match commands, and teach the model new phrases.">
   <meta name="twitter:image" content="https://funcs.com/site/brand/og-image.png">
   <link rel="icon" type="image/svg+xml" href="/site/brand/icon/favicon.svg">
+  <link rel="preload" href="/site/brand/fonts/GoogleSansFlex-Latin.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="/site/styles.css">
+  <link rel="stylesheet" href="/site/playground.css">
 </head>
 <body>
+  <a class="skip" href="#top">Skip to content</a>
   <header class="site-header">
     <div class="container header-inner">
-      <a class="brand" href="/" aria-label="funcs home">
+      <a class="brand" href="/" aria-label="Funcs home">
         <img src="/site/brand/logo/funcs-logo.svg" alt="funcs" width="114" height="36">
       </a>
-      <nav class="top-nav" aria-label="Primary navigation">
+      <nav class="top-nav" aria-label="Primary">
+        <a class="how-link" href="/#how-it-works">How it works</a>
         <a href="/playground" aria-current="page">Playground</a>
         <a href="/docs">Docs</a>
-        <a href="/#how-it-works">How it works</a>
-        <a href="/docs#specs">Specs</a>
+        <a class="github-link" href="https://github.com/rosswaycaster/funcs" aria-label="Funcs on GitHub">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 .7a11.6 11.6 0 0 0-3.67 22.6c.58.1.79-.25.79-.56v-2.15c-3.23.7-3.91-1.37-3.91-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.73.08-.71.08-.71 1.16.08 1.78 1.19 1.78 1.19 1.03 1.78 2.72 1.27 3.39.97.1-.75.4-1.27.74-1.56-2.58-.29-5.29-1.29-5.29-5.73 0-1.27.45-2.3 1.19-3.11-.12-.3-.52-1.48.12-3.08 0 0 .97-.31 3.19 1.19a11.1 11.1 0 0 1 5.8 0c2.21-1.5 3.19-1.19 3.19-1.19.64 1.6.24 2.78.12 3.08.74.81 1.19 1.84 1.19 3.11 0 4.45-2.72 5.43-5.31 5.72.42.36.79 1.06.79 2.15v3.19c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"/>
+          </svg>
+          <span>GitHub ↗</span>
+        </a>
       </nav>
-      <button type="button" class="nav-install" id="nav-install-copy" title="Copy npm install @rosswaycaster/funcs" aria-label="Copy npm install @rosswaycaster/funcs">
-        <code>npm i @rosswaycaster/funcs</code>
-        <span class="nav-install-label">Copy</span>
-      </button>
     </div>
   </header>
 
-  <main class="playground-main">
-    <section class="page-studio-header">
-      <div class="container page-studio-row">
-        <div>
-          <div class="eyebrow-badge">
-            <img src="/site/brand/mark/funcs-mark.svg" alt="" width="20" height="20" aria-hidden="true">
-            <span>INTERACTIVE STUDIO</span>
-          </div>
-          <h1>Test extract and intent locally.</h1>
-          <p>Runs pure JS synchronously on load. WebGPU, Rust WASM, and <code>.func</code> weights download lazily only when you invoke an AI mode.</p>
+  <main id="top" class="container playground-main">
+    <div class="pg-heading">
+      <h1 class="page-title">Playground</h1>
+      <p class="page-description">Edit an example or paste your own text. Everything runs in your browser.</p>
+    </div>
+    <div class="pg-studio">
+      <div class="pg-bar">
+        <div class="function-tabs" role="tablist" aria-label="Function">
+          <button type="button" role="tab" id="extract" data-pg-tab="extract" aria-controls="pane-extract" aria-selected="true">extract()</button>
+          <button type="button" role="tab" id="intent" data-pg-tab="intent" aria-controls="pane-intent" aria-selected="false" tabindex="-1">intent()</button>
         </div>
-        <div class="runtime-pill" id="runtime-pill" data-wasm="lazy" role="status">
-          <span class="runtime-dot" aria-hidden="true"></span>
-          <span id="runtime-pill-text">WASM lazy · 0 MB fetched</span>
-        </div>
-      </div>
-    </section>
-
-    <section class="container" aria-label="Interactive Funcs Playground">
-      <div class="studio-window">
-        <div class="studio-bar">
-          <div class="studio-tabs" role="tablist" aria-label="Playground function">
-            <button type="button" role="tab" id="extract" data-pg-tab="extract" aria-selected="true">[ extract ]</button>
-            <button type="button" role="tab" id="intent" data-pg-tab="intent" aria-selected="false">[ intent ]</button>
-          </div>
-        </div>
-
-        <!-- ===============================================================
-             PANE 1: EXTRACT
-             =============================================================== -->
-        <div class="studio-stage" id="pane-extract">
-          <div class="stage-controls">
-            <div class="control-group">
-              <span class="control-label">Engine</span>
-              <div class="seg-group" id="ext-engine-group" role="group" aria-label="Extraction mode">
-                <button type="button" data-ext-engine="sync" aria-pressed="true">Sync Tier 0 (0 MB)</button>
-                <button type="button" data-ext-engine="zeroshot" aria-pressed="false">General AI (8.3 MB)</button>
-                <button type="button" data-ext-engine="cartridge" aria-pressed="false">Specialized (100 KB)</button>
-              </div>
-            </div>
-            <div class="control-group" id="ext-domain-wrap" hidden>
-              <span class="control-label">Cartridge</span>
-              <div class="seg-group" id="ext-domain-group" role="group" aria-label="Cartridge domain">
-                <button type="button" data-ext-domain="booking" aria-pressed="true">booking.func</button>
-                <button type="button" data-ext-domain="invoice" aria-pressed="false">invoice.func</button>
-                <button type="button" data-ext-domain="support" aria-pressed="false">support.func</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="preset-row" id="ext-presets"></div>
-
-          <div class="input-bar">
-            <textarea id="ext-input" class="stage-textarea" rows="2" aria-label="Text to extract from" spellcheck="false"></textarea>
-            <button type="button" id="ext-run" class="btn-primary">Extract</button>
-          </div>
-
-          <div class="stage-banner" id="ext-banner" role="status"></div>
-
-          <div class="split-output">
-            <div class="output-card">
-              <div class="output-card-head">
-                <span>VERIFIED UTF-16 SPANS</span>
-                <span class="meta-pill" id="ext-slice-check" data-tone="ok">UTF-16 verified</span>
-              </div>
-              <div class="span-surface" id="ext-spans"></div>
-            </div>
-            <div class="output-card">
-              <div class="output-card-head">
-                <span>STRUCTURED OUTPUT</span>
-                <span class="meta-pill" id="ext-status-pill" data-tone="ok">resolved</span>
-              </div>
-              <pre class="json-surface" id="ext-json"></pre>
-            </div>
-          </div>
-
-          <div class="code-card pg-code-card">
-            <div class="code-window-bar">
-              <span>CODE (TYPESCRIPT)</span>
-              <button type="button" id="ext-code-copy">Copy</button>
-            </div>
-            <pre class="code-block" id="ext-code"></pre>
-          </div>
-
-          <details class="teach-drawer" id="ext-teach-drawer" hidden>
-            <summary>
-              <span>Teach a local field correction with <code>.learn()</code></span>
-              <span class="meta-pill" id="ext-mem-badge">0 B / 16 KB</span>
-            </summary>
-            <div class="teach-body">
-              <div class="teach-fields">
-                <label>
-                  <span>Target field</span>
-                  <select id="ext-learn-field"></select>
-                </label>
-                <label>
-                  <span>Exact phrase in text</span>
-                  <input id="ext-learn-span" type="text" spellcheck="false">
-                </label>
-                <label>
-                  <span>Negative field (optional)</span>
-                  <select id="ext-learn-not"></select>
-                </label>
-              </div>
-              <div class="teach-actions">
-                <button type="button" id="ext-learn-run" class="btn-primary btn-sm">Teach locally</button>
-                <button type="button" id="ext-mem-dl" class="btn-subtle btn-sm">Download .mem.func</button>
-                <button type="button" id="ext-mem-reset" class="btn-subtle btn-sm">Reset memory</button>
-                <span class="teach-msg" id="ext-learn-status" role="status"></span>
-              </div>
-            </div>
-          </details>
-        </div>
-
-        <!-- ===============================================================
-             PANE 2: INTENT (⌘K COMMAND PALETTE + .learn() MEMORY)
-             =============================================================== -->
-        <div class="studio-stage" id="pane-intent" hidden>
-          <div class="preset-row" id="cmdk-presets"></div>
-
-          <div class="cmdk-layout">
-            <div class="cmdk-dialog">
-              <div class="cmdk-search">
-                <span class="cmdk-kbd">⌘K</span>
-                <input id="cmdk-input" type="text" aria-label="Type a command in plain English" value="Make an exact copy of the selected card frame" spellcheck="false">
-                <button type="button" id="cmdk-run" class="btn-primary btn-sm">Route</button>
-              </div>
-              <ul class="cmdk-list" id="cmdk-list" aria-label="Application commands"></ul>
-              <div class="cmdk-footer" id="cmdk-footer" role="status">
-                Click <strong>Route</strong> or pick a preset to run <code>intent.create()</code> locally with <code>editor.func</code>.
-              </div>
-            </div>
-
-            <div class="cmdk-sidebar">
-              <div class="side-panel">
-                <div class="side-panel-head">
-                  <strong><code>escalateBelow</code> threshold</strong>
-                  <code id="cmdk-tau-label">Off</code>
-                </div>
-                <p class="side-panel-desc">When top confidence drops below threshold, Funcs returns <code>route: "escalate"</code> instead of guessing.</p>
-                <div class="seg-group" id="cmdk-tau-group" role="group" aria-label="Escalate threshold">
-                  <button type="button" data-tau="0" aria-pressed="true">Off</button>
-                  <button type="button" data-tau="0.65" aria-pressed="false">0.65</button>
-                  <button type="button" data-tau="0.85" aria-pressed="false">0.85</button>
-                </div>
-              </div>
-
-              <div class="side-panel">
-                <div class="side-panel-head">
-                  <strong>Local <code>.learn()</code> memory</strong>
-                  <span class="meta-pill" id="learn-storage-badge">0 B / 16 KB</span>
-                </div>
-                <p class="side-panel-desc">Teach custom user slang in ~19 µs. Persists to <code>localStorage</code> and exports as a fixed-size <code>.mem.func</code> file.</p>
-                <div class="stack-inputs">
-                  <input id="learn-phrase" type="text" value="nuke this frame" aria-label="Phrase to teach" spellcheck="false">
-                  <select id="learn-target" aria-label="Target command"></select>
-                  <div class="btn-row">
-                    <button type="button" id="learn-teach" class="btn-primary btn-sm">Teach phrase</button>
-                    <button type="button" id="learn-recall" class="btn-subtle btn-sm">Recall phrase</button>
-                  </div>
-                  <div class="btn-row">
-                    <button type="button" id="learn-mem-dl" class="btn-subtle btn-sm">Download .mem.func</button>
-                    <button type="button" id="learn-reset" class="btn-subtle btn-sm">Reset</button>
-                  </div>
-                </div>
-                <div class="teach-msg" id="learn-status" role="status"></div>
-              </div>
-            </div>
-          </div>
-
-          <div class="code-card pg-code-card">
-            <div class="code-window-bar">
-              <span>CODE (TYPESCRIPT)</span>
-              <button type="button" id="cmdk-code-copy">Copy</button>
-            </div>
-            <pre class="code-block" id="cmdk-code"></pre>
-          </div>
+        <div class="pg-runtime" id="runtime-pill" data-wasm="lazy">
+          <img src="/site/brand/mark/funcs-mark.svg" alt="" width="20" height="20">
+          <span id="runtime-pill-text">Local runtime</span>
         </div>
       </div>
-    </section>
+
+      <section class="pg-panel" id="pane-extract" role="tabpanel" aria-labelledby="extract">
+        <div class="pg-toolbar">
+          <div class="pg-group">
+            <span>Engine</span>
+            <div class="seg-group" id="ext-engine-group" role="group" aria-label="Extraction engine">
+              <button type="button" data-ext-engine="sync" aria-pressed="true">Sync</button>
+              <button type="button" data-ext-engine="zeroshot" aria-pressed="false">General AI</button>
+              <button type="button" data-ext-engine="cartridge" aria-pressed="false">Cartridge</button>
+            </div>
+          </div>
+          <div class="pg-group" id="ext-domain-wrap" hidden>
+            <span>Schema</span>
+            <div class="seg-group" id="ext-domain-group" role="group" aria-label="Domain schema">
+              <button type="button" data-ext-domain="booking" aria-pressed="true">Booking</button>
+              <button type="button" data-ext-domain="invoice" aria-pressed="false">Invoice</button>
+              <button type="button" data-ext-domain="support" aria-pressed="false">Support</button>
+            </div>
+          </div>
+          <span class="pg-detail" id="ext-cost">AI modes load an 8.3 MB model on first use.</span>
+        </div>
+
+        <div class="pg-split">
+          <div class="pg-source">
+            <div class="pg-row">
+              <label for="ext-input">Input</label>
+              <select id="ext-presets" aria-label="Extraction example"></select>
+            </div>
+            <textarea id="ext-input" rows="3" placeholder="Enter a note to extract fields…" spellcheck="false"></textarea>
+            <div class="pg-row">
+              <span id="ext-banner" class="pg-detail" role="status"></span>
+              <button type="button" id="ext-run" class="btn-primary btn-sm">Extract</button>
+            </div>
+            <div class="pg-spans">
+              <div class="pg-row">
+                <strong>Source spans</strong>
+                <span class="pg-detail" id="ext-slice-check"></span>
+              </div>
+              <div id="ext-spans"></div>
+            </div>
+          </div>
+
+          <div class="code-card pg-output">
+            <div class="code-window-bar">
+              <span>Output <span id="ext-status-pill"></span></span>
+              <button type="button" id="ext-json-copy" aria-label="Copy JSON">Copy JSON</button>
+            </div>
+            <pre class="code-block" id="ext-json" tabindex="0" aria-label="JSON output"></pre>
+          </div>
+        </div>
+
+        <details class="pg-teach" id="ext-teach-drawer" hidden>
+          <summary>
+            <strong>Teach a field correction</strong>
+            <span id="ext-mem-badge" class="pg-detail">0 B / 16 KB</span>
+          </summary>
+          <div class="pg-fields">
+            <label>Target field<select id="ext-learn-field"></select></label>
+            <label>Exact phrase in text<input id="ext-learn-span" type="text" spellcheck="false"></label>
+            <label>Exclude field (optional)<select id="ext-learn-not"></select></label>
+          </div>
+          <div class="pg-actions">
+            <button type="button" id="ext-learn-run" class="btn-primary btn-sm">Teach locally</button>
+            <button type="button" id="ext-mem-dl" class="btn-subtle btn-sm">Download .mem.func</button>
+            <button type="button" id="ext-mem-reset" class="btn-subtle btn-sm">Reset memory</button>
+          </div>
+          <div class="pg-detail" id="ext-learn-status" role="status"></div>
+        </details>
+      </section>
+
+      <section class="pg-panel" id="pane-intent" role="tabpanel" aria-labelledby="intent" hidden>
+        <div class="pg-presets" id="cmdk-presets" role="group" aria-label="Command examples"></div>
+        <div class="pg-split">
+          <div>
+            <label for="cmdk-input">Command</label>
+            <textarea id="cmdk-input" rows="2" placeholder="Describe an editor action…" spellcheck="false"></textarea>
+            <div class="pg-row">
+              <div id="cmdk-footer" role="status">The first run loads a 15.8 MB model.</div>
+              <button type="button" id="cmdk-run" class="btn-primary btn-sm">Route</button>
+            </div>
+            <div class="pg-commands">
+              <strong>Try an editor command</strong>
+              <ul id="cmdk-list" aria-label="Editor commands"></ul>
+            </div>
+          </div>
+          <div class="pg-settings">
+            <strong>Confidence threshold</strong>
+            <p>Below this score, <code>intent()</code> returns <code>escalate</code> so your app can ask for help.</p>
+            <div class="seg-group" id="cmdk-tau-group" role="group" aria-label="Confidence threshold">
+              <button type="button" data-tau="0" aria-pressed="true">Off</button>
+              <button type="button" data-tau="0.65" aria-pressed="false">0.65</button>
+              <button type="button" data-tau="0.85" aria-pressed="false">0.85</button>
+            </div>
+            <div class="pg-row pg-memory">
+              <strong>Teach a phrase</strong>
+              <span class="pg-detail" id="learn-storage-badge">0 B / 16 KB</span>
+            </div>
+            <p>Map a phrase to a command. Corrections stay in this browser until you reset them.</p>
+            <div class="pg-fields">
+              <label>Phrase<input id="learn-phrase" type="text" value="nuke this frame" spellcheck="false"></label>
+              <label>Command<select id="learn-target"></select></label>
+            </div>
+            <div class="pg-actions">
+              <button type="button" id="learn-teach" class="btn-primary btn-sm">Teach phrase</button>
+              <button type="button" id="learn-recall" class="btn-subtle btn-sm">Recall phrase</button>
+            </div>
+            <div class="pg-detail" id="learn-status" role="status"></div>
+            <div class="pg-actions">
+              <button type="button" id="learn-mem-dl" class="pg-link">Download .mem.func</button>
+              <button type="button" id="learn-reset" class="pg-link">Reset memory</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="pg-code">
+      <div class="pg-row">
+        <h2>Use it in JavaScript</h2>
+        <a id="pg-docs" href="/docs?fn=extract">API reference →</a>
+      </div>
+      <div class="code-card">
+        <div class="code-window-bar">
+          <span id="pg-filename">extract.js</span>
+          <button type="button" id="ext-code-copy">Copy</button>
+          <button type="button" id="cmdk-code-copy" hidden>Copy</button>
+        </div>
+        <pre class="code-block" id="ext-code" tabindex="0" aria-label="Extraction example code"></pre>
+        <pre class="code-block" id="cmdk-code" tabindex="0" aria-label="Intent example code" hidden></pre>
+      </div>
+    </div>
   </main>
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <div class="footer-brand">
-        <img src="/site/brand/logo/funcs-logo-on-dark.svg" alt="funcs" width="108" height="34">
-        <span class="footer-meta">MIT License · 0 runtime dependencies · Browser WebGPU / WASM &amp; Node &gt;= 24</span>
-      </div>
-      <div class="footer-links">
-        <a href="/">Home</a>
+      <a href="/" aria-label="Funcs home"><img src="/site/brand/logo/funcs-logo-on-dark.svg" alt="funcs" width="103" height="32"></a>
+      <a class="license" href="https://github.com/rosswaycaster/funcs/blob/main/LICENSE">MIT License</a>
+      <nav aria-label="Footer">
+        <a href="/#how-it-works">How it works</a>
         <a href="/playground">Playground</a>
         <a href="/docs">Docs</a>
         <a href="/docs#specs">Specs</a>
-      </div>
+        <a href="https://github.com/rosswaycaster/funcs">GitHub ↗</a>
+      </nav>
     </div>
   </footer>
 

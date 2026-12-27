@@ -19,6 +19,14 @@ npm run test:types
 npm test
 ```
 
+### Website development
+
+Run `npm run dev` from this checkout and open the URL it prints (normally
+`http://127.0.0.1:4317/`). The server reads the JavaScript modules from `src/`
+and reloads open pages when you save changes to the site, source, assets or
+cartridges. No build is needed. To preview the packaged modules instead, run
+`npm run build` followed by `npm run serve:site` (port 4199).
+
 ### Pulling local model weights for tests & the site
 
 ```sh

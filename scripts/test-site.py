@@ -349,16 +349,44 @@ def run_desktop_landing_interactions(page, base_url: str, screenshot_dir: str | 
 
     assert page.locator('#hero-spans mark.span-hit').count() >= 4
     hero_json_text = page.locator('#hero-json').text_content() or ''
-    assert 'resolved' in hero_json_text and 'nadia@northstar.io' in hero_json_text
+    assert page.locator('#hero-status-pill').inner_text() == 'resolved'
+    assert 'nadia@northstar.io' in hero_json_text
     hero_code_text = page.locator('#hero-code').text_content() or ''
     assert "from '@rosswaycaster/funcs'" in hero_code_text
     assert page.locator('#install-copy-btn code').inner_text() == 'npm install @rosswaycaster/funcs'
     assert 'extract' in hero_code_text and 'contact' in hero_code_text
+    call = page.locator('#hero-call')
+    assert call.is_visible() and call.text_content() in hero_code_text
+    assert 'required: true' in call.inner_text()
 
     if screenshot_dir:
         page.screenshot(path=str(Path(screenshot_dir) / 'desktop_home.png'))
 
-    # Switch to [ intent ] tab & trigger lazy execution
+    note = page.locator('#hero-input')
+    original = note.input_value()
+    page.locator('#hero-json .budget').press('Enter')
+    assert note.evaluate('el => el.value.slice(el.selectionStart, el.selectionEnd)') == '$250'
+    page.keyboard.type('$720')
+    assert '"budget": 720' in page.locator('#hero-json').text_content()
+    assert '$720' in page.locator('#hero-spans').text_content()
+    page.locator('#hero-show-code').click()
+    assert '$720' in page.locator('#hero-code').inner_text()
+    page.locator('#hero-close-code').click()
+    note.fill(original.replace('$250', 'pending'))
+    assert 'budget' in call.locator('.missing-field').inner_text()
+    assert 'budget' in page.locator('#hero-question').inner_text()
+    assert page.locator('#hero-status-pill').inner_text() == 'partial'
+    note.fill(original)
+    assert not call.locator('.missing-field').count()
+    note.fill('')
+    assert page.locator('#hero-status-pill').inner_text() == 'unknown'
+    page.locator('#hero-reset').click()
+    assert note.input_value() == original
+    page.locator('#hero-next').click()
+    edited = note.input_value()
+    assert edited and edited != original
+
+    # Intent loads on demand, then matches edits without a second click.
     page.locator('[data-hero-tab="intent"]').click()
     assert page.locator('#hero-intent-run').is_visible()
     assert 'intent' in (page.locator('#hero-code').text_content() or '')
@@ -368,12 +396,24 @@ def run_desktop_landing_interactions(page, base_url: str, screenshot_dir: str | 
         timeout=30000,
     )
 
-    # Toggle Code view & back to Live
-    page.locator('[data-hero-view="code"]').click()
+    note.fill('Flatten all visible layers down into one bitmap image')
+    page.wait_for_function(
+        "document.getElementById('hero-json').textContent.includes('Flatten Image')"
+    )
+    assert page.locator('#hero-status-pill').inner_text() == 'unavailable'
+    page.locator('[data-hero-tab="extract"]').click()
+    assert note.input_value() == edited
+    page.locator('[data-hero-tab="intent"]').click()
+    assert note.input_value().startswith('Flatten')
+
+    # The complete example includes the same call shown in the live panel.
+    assert call.is_visible() and 'intent.create' in call.inner_text()
+    assert call.inner_text() in page.locator('#hero-code').text_content()
+    page.locator('#hero-show-code').click()
     assert page.locator('#hero-full-code').is_visible()
     assert 'intent.create' in (page.locator('#hero-full-code-pre').text_content() or '')
 
-    page.locator('[data-hero-view="live"]').click()
+    page.locator('#hero-close-code').click()
     assert not page.locator('#hero-full-code').is_visible()
     assert page.locator('#hero-live-panel').is_visible()
     assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')

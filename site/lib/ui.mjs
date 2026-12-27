@@ -20,6 +20,7 @@ export function highlightCode(source) {
     out += escapeHtml(src.slice(last, match.index))
     const [full, comment, str, kw, num] = match
     if (comment) out += `<span class="tok-com">${escapeHtml(comment)}</span>`
+    else if (str && src[tokenRe.lastIndex] === ':') out += escapeHtml(str)
     else if (str) out += `<span class="tok-str">${escapeHtml(str)}</span>`
     else if (kw) out += `<span class="tok-kw">${escapeHtml(kw)}</span>`
     else if (num) out += `<span class="tok-num">${escapeHtml(num)}</span>`
@@ -36,22 +37,38 @@ export function setCodeBlock(el, source) {
   el.innerHTML = highlightCode(source)
 }
 
+const copyFeedback = new WeakMap()
+
 export async function copyText(text, btn) {
+  let copied = false
   try {
     await navigator.clipboard.writeText(text)
+    copied = true
   } catch {
     const ta = document.createElement('textarea')
     ta.value = text
+    ta.style.cssText = 'position:fixed;top:0;opacity:0'
     document.body.append(ta)
     ta.select()
-    document.execCommand('copy')
-    ta.remove()
+    try {
+      copied = document.execCommand('copy')
+    } catch {
+      // Some browsers disable both clipboard APIs.
+    } finally {
+      ta.remove()
+      btn?.focus({ preventScroll: true })
+    }
   }
   if (!btn) return
-  const labelTarget = btn.querySelector('.install-copy-label, .nav-install-label') || btn
-  const prev = labelTarget.textContent
-  labelTarget.textContent = 'Copied'
-  setTimeout(() => { labelTarget.textContent = prev }, 1200)
+  const label = btn.querySelector('.install-copy-label') || btn
+  const feedback = copyFeedback.get(btn) || { original: label.textContent }
+  clearTimeout(feedback.timer)
+  label.textContent = copied ? 'Copied' : 'Copy failed'
+  feedback.timer = setTimeout(() => {
+    label.textContent = feedback.original
+    copyFeedback.delete(btn)
+  }, 1500)
+  copyFeedback.set(btn, feedback)
 }
 
 export function bytesToBase64(bytes) {
@@ -118,7 +135,7 @@ export function renderSpanHighlights(text, spansObj) {
     if (sliced !== sp.text) exact = false
     const toneClass = `span-tone-${idx % 4}`
     html += escapeHtml(source.slice(pos, sp.start))
-    html += `<mark class="span-hit ${toneClass}" title="${escapeHtml(sp.path)} [${sp.start}..${sp.end}]">${escapeHtml(sliced)}<span class="span-key">${escapeHtml(sp.path)}</span></mark>`
+    html += `<mark data-start="${sp.start}" data-end="${sp.end}" class="span-hit ${toneClass}" title="${escapeHtml(sp.path)} [${sp.start}..${sp.end}]">${escapeHtml(sliced)}<span class="span-key">${escapeHtml(sp.path)}</span></mark>`
     pos = sp.end
   })
   html += escapeHtml(source.slice(pos))
@@ -184,15 +201,4 @@ export function getSiteModelBaseUrl() {
   return isLocalSiteHost()
     ? '/funcs/'
     : 'https://huggingface.co/funcs-com/funcs-v0.1/resolve/main/'
-}
-
-export function wireInstallCopyButtons() {
-  const navBtn = $('nav-install-copy')
-  if (navBtn) {
-    navBtn.addEventListener('click', () => copyText('npm install @rosswaycaster/funcs', navBtn))
-  }
-  const heroBtn = $('install-copy-btn')
-  if (heroBtn) {
-    heroBtn.addEventListener('click', () => copyText('npm install @rosswaycaster/funcs', heroBtn))
-  }
 }

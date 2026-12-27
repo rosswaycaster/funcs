@@ -1,84 +1,6 @@
 // Verified product fixtures, playground presets, and API reference for funcs.com.
 // Zero external network URLs; zero internal research jargon; single unified funcs.com brand.
 
-export const HERO_DEMOS = {
-  extract: {
-    id: 'extract',
-    label: 'extract',
-    inputLabel: 'INPUT NOTE',
-    input: 'Contact nadia@northstar.io, budget 250 USD, timeout 2h30m, due 2026-07-12, priority: high',
-    schema: {
-      contact: { type: 'email', required: true },
-      budget: { type: 'money', unit: 'USD', required: true },
-      timeout: { type: 'duration', unit: 's' },
-      dueDate: { type: 'date', required: true },
-      priority: { type: 'enum', values: ['low', 'medium', 'high'] }
-    },
-    filename: 'hero-extract.ts',
-    codeSnippet: `import { extract } from '@rosswaycaster/funcs'
-
-const result = extract(note, {
-  contact: { type: 'email', required: true },
-  budget: {
-    type: 'money',
-    unit: 'USD',
-    required: true
-  },
-  timeout: { type: 'duration', unit: 's' },
-  dueDate: { type: 'date', required: true },
-  priority: {
-    type: 'enum',
-    values: ['low', 'medium', 'high']
-  }
-})`,
-    fullCode: `import { extract } from '@rosswaycaster/funcs'
-
-const note = 'Contact nadia@northstar.io, budget 250 USD, timeout 2h30m, due 2026-07-12, priority: high'
-
-const result = extract(note, {
-  contact: { type: 'email', required: true },
-  budget: { type: 'money', unit: 'USD', required: true },
-  timeout: { type: 'duration', unit: 's' },
-  dueDate: { type: 'date', required: true },
-  priority: { type: 'enum', values: ['low', 'medium', 'high'] }
-})
-
-console.log(result.status) // 'resolved'
-console.log(result.fields) // { contact, budget: 250, timeout: 9000, dueDate, priority }
-console.log(result.spans)  // exact UTF-16 character offsets in note`
-  },
-  intent: {
-    id: 'intent',
-    label: 'intent',
-    inputLabel: 'COMMAND INPUT',
-    input: 'Make an exact copy of the selected card frame',
-    filename: 'hero-intent.ts',
-    codeSnippet: `import { intent } from '@rosswaycaster/funcs'
-
-const palette = await intent.create(commands, {
-  cartridge: '/cartridges/editor.func',
-  escalateBelow: 0.7
-})
-
-const match = await palette.run(query)`,
-    fullCode: `import { intent } from '@rosswaycaster/funcs'
-
-const commands = [
-  { id: 'duplicate_selection', label: 'Duplicate Selection' },
-  { id: 'flatten_image', label: 'Flatten Image', disabled: true },
-  { id: 'delete_selection', label: 'Delete Selection' }
-]
-
-const palette = await intent.create(commands, {
-  cartridge: '/cartridges/editor.func',
-  escalateBelow: 0.7
-})
-
-const match = await palette.run('Make an exact copy of the selected card frame')
-console.log(match.status, match.value) // 'resolved', 'Duplicate Selection'`
-  }
-}
-
 export const SYNC_EXTRACT_SCHEMA = {
   contact: { type: 'email', required: true },
   budget: { type: 'money', unit: 'USD', required: true },
@@ -94,7 +16,7 @@ export const SYNC_EXTRACT_PRESETS = [
   },
   {
     label: 'Slack request',
-    text: 'Send details to dev@acme.io — cap spend at 1,200 USD, SLA 45m, ship by 2026-08-15, priority medium.'
+    text: 'Send details to dev@acme.io — cap spend at 1,200 USD, SLA 45 minutes, ship by 2026-08-15, priority medium.'
   },
   {
     label: 'Negated & uncertain (refuses safely)',
@@ -262,20 +184,20 @@ export const CARTRIDGE_DOMAINS = [
 
 // 14 Command Palette actions (matched to /funcs/editor.func)
 export const PALETTE_COMMANDS = [
-  { id: 'duplicate_selection', label: 'Duplicate Selection', shortcut: '⌘D', description: 'Clone the selected frame or layer', disabled: false },
-  { id: 'group_layers', label: 'Group Layers', shortcut: '⌘G', description: 'Combine selected layers into a group', disabled: false },
-  { id: 'ungroup_selection', label: 'Ungroup Selection', shortcut: '⇧⌘G', description: 'Dissolve a grouped folder into separate layers', disabled: false },
-  { id: 'align_left', label: 'Align Left', shortcut: '⌥A', description: 'Snap selected objects to their left edge', disabled: false },
-  { id: 'distribute_horizontally', label: 'Distribute Horizontally', shortcut: '⌃⌥H', description: 'Space three or more objects evenly', disabled: false },
-  { id: 'bring_to_front', label: 'Bring to Front', shortcut: ']', description: 'Move selected element to the top', disabled: false },
-  { id: 'send_to_back', label: 'Send to Back', shortcut: '[', description: 'Push selected element to the bottom', disabled: false },
-  { id: 'export_png', label: 'Export as PNG', shortcut: '⇧⌘E', description: 'Download the selected frame as PNG', disabled: false },
-  { id: 'export_svg', label: 'Export as SVG', shortcut: '', description: 'Download the selected graphic as SVG', disabled: false },
-  { id: 'flatten_image', label: 'Flatten Image', shortcut: '', description: 'Merge all visible layers into one bitmap', disabled: true },
-  { id: 'flip_horizontal', label: 'Flip Horizontal', shortcut: '⇧H', description: 'Mirror the selected artwork left-to-right', disabled: false },
-  { id: 'rotate_90_cw', label: 'Rotate 90° Clockwise', shortcut: '', description: 'Turn the selected layer 90 degrees clockwise', disabled: false },
-  { id: 'lock_layer', label: 'Lock Layer', shortcut: '⇧⌘L', description: 'Freeze the selected layer against edits', disabled: false },
-  { id: 'delete_selection', label: 'Delete Selection', shortcut: '⌫', description: 'Remove selected elements from the canvas', disabled: false }
+  { id: 'duplicate_selection', label: 'Duplicate Selection', description: 'Clone the selected frame or layer', disabled: false },
+  { id: 'group_layers', label: 'Group Layers', description: 'Combine selected layers into a group', disabled: false },
+  { id: 'ungroup_selection', label: 'Ungroup Selection', description: 'Dissolve a grouped folder into separate layers', disabled: false },
+  { id: 'align_left', label: 'Align Left', description: 'Snap selected objects to their left edge', disabled: false },
+  { id: 'distribute_horizontally', label: 'Distribute Horizontally', description: 'Space three or more objects evenly', disabled: false },
+  { id: 'bring_to_front', label: 'Bring to Front', description: 'Move selected element to the top', disabled: false },
+  { id: 'send_to_back', label: 'Send to Back', description: 'Push selected element to the bottom', disabled: false },
+  { id: 'export_png', label: 'Export as PNG', description: 'Download the selected frame as PNG', disabled: false },
+  { id: 'export_svg', label: 'Export as SVG', description: 'Download the selected graphic as SVG', disabled: false },
+  { id: 'flatten_image', label: 'Flatten Image', description: 'Merge all visible layers into one bitmap', disabled: true },
+  { id: 'flip_horizontal', label: 'Flip Horizontal', description: 'Mirror the selected artwork left-to-right', disabled: false },
+  { id: 'rotate_90_cw', label: 'Rotate 90° Clockwise', description: 'Turn the selected layer 90 degrees clockwise', disabled: false },
+  { id: 'lock_layer', label: 'Lock Layer', description: 'Freeze the selected layer against edits', disabled: false },
+  { id: 'delete_selection', label: 'Delete Selection', description: 'Remove selected elements from the canvas', disabled: false }
 ]
 
 export const INTENT_PRESETS = [
@@ -294,80 +216,109 @@ export const ITEMS = [
   { id: 'enterprise', name: 'Enterprise', tier: 'Custom', type: 'plan', price: 200 }
 ]
 
-export const COMPARE_BEFORE = `// Cloud LLM wrapper for a single form parser
-const res = await fetch('/api/parse-order', {
-  method: 'POST',
-  body: JSON.stringify({ text })
-})
-// Backend: API key, prompt string, JSON.parse retry loop
-// ~800 ms network wait · per-token bill · can invent values`
+// Generate examples from the same inputs, schema and commands as the demo.
+export function extractCall(schema) {
+  const fields = Object.entries(schema).map(([name, options]) => {
+    const props = Object.entries(options).map(([k, v]) => `${k}: ${JSON.stringify(v)}`)
+    return `  ${name}: { ${props.join(', ')} }`
+  })
+  return `const result = extract(text, {
+${fields.join(',\n')}
+})`
+}
 
-export const COMPARE_AFTER = `import { extract } from '@rosswaycaster/funcs'
+export function extractExample(text, schema) {
+  return `import { extract } from '@rosswaycaster/funcs'
 
-const booking = await extract.create(orderSchema, {
-  cartridge: '/cartridges/booking.func' // optional 100 KB boost
+const text = ${JSON.stringify(text)}
+${extractCall(schema)}
+
+console.log(result.status, result.fields, result.spans)`
+}
+
+export function intentCall(threshold, learn) {
+  const thresholdLine = threshold ? `,\n  escalateBelow: ${threshold}` : ''
+  const learnLine = learn ? `
+// Optional: teach a phrase before routing
+// await palette.learn(${JSON.stringify(learn.phrase)}, '${learn.target}')
+` : ''
+  return `const palette = await intent.create(commands, {
+  cartridge: '/cartridges/editor.func'${thresholdLine}
 })
-const result = await booking.run(text)
-// Local WebGPU / WASM · ~12–65 ms · $0 · exact UTF-16 spans`
+${learnLine}
+const match = await palette.run(query)`
+}
+
+export function intentExample(query, threshold, learn) {
+  const commands = PALETTE_COMMANDS.map(({ id, label, disabled }) =>
+    `    { id: '${id}', label: ${JSON.stringify(label)}${disabled ? ', disabled: true' : ''} }`)
+  return `import { intent } from '@rosswaycaster/funcs'
+
+const query = ${JSON.stringify(query)}
+const commands = getCommands()
+// Serve editor.func at /cartridges/editor.func
+${intentCall(threshold, learn)}
+console.log(match.status, match.value, match.confidence)
+
+function getCommands() {
+  return [
+${commands.join(',\n')}
+  ]
+}`
+}
+
 
 export const SETUP_SNIPPETS = {
-  zeroConfig: `import { extract, intent } from '@rosswaycaster/funcs'
+  extract: `import { extract } from '@rosswaycaster/funcs'
 
-// Base models download lazily from verified mirrors and cache locally
-const res = await extract.async(emailText, invoiceSchema, {
-  tier: 'light',       // 'light' (8.3 MB) | 'standard' (15.3 MB) | 'pro' (32.1 MB)
-  escalateBelow: 0.75  // hand uncertain cases to your cloud LLM
-})`,
-
-  selfHost: `# 1. Install the < 140 KB zero-dependency library
-npm install @rosswaycaster/funcs
-
-# 2. Pull SHA-256 verified weights into your own public/ or models/ folder
-npx @rosswaycaster/funcs pull light --out ./public/funcs
-npx @rosswaycaster/funcs verify ./public/funcs
-
-# 3. Point Funcs at your own origin — zero external requests ever
-import { configure, preload } from '@rosswaycaster/funcs'
-
-configure({ modelBaseUrl: '/funcs' })       // Browser
-configure({ modelDir: './models/funcs' })   // Node 24+
-await preload('light', { onProgress: ({ percent }) => updateBar(percent) })`,
-
-  userMemory: `import { intent } from '@rosswaycaster/funcs'
-
-const palette = await intent.create(commands, {
-  cartridge: '/cartridges/editor.func',
-  memory: savedUserBytes // load user's 16 KB .mem.func from DB or localStorage
+const note = 'Email pat@example.com. Budget: $250.'
+const result = extract(note, {
+  contact: { type: 'email', required: true },
+  budget: { type: 'money', unit: 'USD' }
 })
 
-// User teaches personal slang — updates in ~19 µs, fixed size forever
-await palette.learn('nuke this frame', 'delete_selection')
+console.log(result.fields)
+// { contact: 'pat@example.com', budget: 250 }`,
 
-// Export compact Uint8Array (4–16 KB) to save per user or tenant
-const memBytes = palette.exportMemory()`
+  intent: `import { intent } from '@rosswaycaster/funcs'
+
+const commands = [
+  'Duplicate Selection',
+  'Group Layers',
+  'Delete Selection'
+]
+
+const match = await intent('Group these layers', commands)
+console.log(match.status, match.value)`,
+
+  memory: `import { intent } from '@rosswaycaster/funcs'
+
+const palette = await intent.create([
+  'Duplicate Selection', 'Delete Selection'
+])
+
+await palette.learn('one more like this', 'Duplicate Selection')
+const match = await palette.run('one more like this')
+console.log(match.value)
+const memory = palette.exportMemory()`,
+
+  selfHost: `# Download and verify the models for your site
+npx @rosswaycaster/funcs pull light intent --out ./public/funcs --cartridges
+npx @rosswaycaster/funcs verify ./public/funcs
+
+# Inspect a task cartridge
+npx @rosswaycaster/funcs inspect ./public/funcs/booking.func`
 }
 
 export const CLI_SNIPPETS = {
-  pullAndVerify: `# Download SHA-256 verified weights (Hugging Face Hub -> GitHub Releases failover)
-npx @rosswaycaster/funcs pull light intent --out ./public/funcs --cartridges
-
-# Inspect any .base.func, .func, or .mem.func binary header and CRC32
-npx @rosswaycaster/funcs inspect ./public/funcs/booking.func
-
-# Verify all downloaded weights and manifests in a directory
-npx @rosswaycaster/funcs verify ./public/funcs`,
-
+  pullAndVerify: SETUP_SNIPPETS.selfHost,
   configureAndPreload: `import { configure, preload } from '@rosswaycaster/funcs'
 
-configure({
-  modelBaseUrl: '/funcs',
-  defaultTier: 'light',
-  backend: 'auto' // WebGPU with automatic Rust WASM SIMD128 fallback
-})
+configure({ modelBaseUrl: '/funcs' })
 
 await preload('light', {
-  onProgress: ({ percent, phase }) => {
-    console.log(\`\${phase}: \${percent}%\`)
+  onProgress: ({ phase, percent }) => {
+    console.log(phase, percent)
   }
 })`
 }
@@ -378,79 +329,74 @@ export const API_DOCS = [
     id: 'extract',
     name: 'extract',
     category: 'Primary API',
-    badge: 'Sync + Lazy AI',
-    tagline: 'Pull typed JSON and exact UTF-16 character spans from messy text.',
+    badge: 'Sync + async',
+    tagline: 'Read typed fields from text. Each span points back to the original value with UTF-16 offsets.',
     signature: `extract(text: string, schema: ExtractSchema, options?: ExtractOptions): ExtractResult
 extract.async(text: string, schema: ExtractSchema, options?: ExtractAsyncOptions): Promise<ExtractResult>
 extract.create(schema: ExtractSchema, options?: ExtractAsyncOptions): Promise<ExtractorInstance>`,
     example: `import { extract } from '@rosswaycaster/funcs'
 
-// 1. Synchronous Tier 0 (< 1 ms, 0 MB downloaded)
-const syncRes = extract(note, schema)
-
-// 2. Compiled domain cartridge (~100 KB, .learn() + .swapCartridge())
-const extractor = await extract.create(bookingSchema, {
-  tier: 'light',
-  cartridge: '/cartridges/booking.func',
-  escalateBelow: 0.75
+const text = 'Contact nadia@northstar.io, budget $250, due 2026-07-12'
+const result = extract(text, {
+  contact: { type: 'email' },
+  budget: { type: 'money', unit: 'USD' },
+  dueDate: { type: 'date' }
 })
-const res = await extractor.run(emailText)`,
+
+console.log(result.fields)`,
     options: [
-      ['tier', "'light' | 'standard' | 'pro'", 'Base model size tier for async extraction (8.3 MB, 15.3 MB, or 32.1 MB gz).'],
-      ['cartridge', 'BinarySource', 'Optional ~100 KB domain-tuned .func URL, path, or Uint8Array.'],
+      ['text', 'string', 'Source text. Use text.slice(start, end) to recover a span.'],
+      ['schema', 'ExtractSchema', 'Map each field name to a type and optional constraints such as required, unit or values.'],
+      ['options', 'ExtractOptions | ExtractAsyncOptions', 'Use extract() for synchronous parsing, extract.async() for a single model call or extract.create() to reuse a model across calls to run(). The options below apply to model calls.'],
+      ['tier', "'light' | 'standard' | 'pro'", 'Choose the extraction model size.'],
+      ['cartridge', 'BinarySource', 'Task cartridge as a URL, file path, Uint8Array or ArrayBuffer.'],
       ['memory', 'BinarySource', 'Optional 4–16 KB .mem.func per-user correction memory.'],
-      ['escalateBelow', 'number', 'Confidence threshold below which route becomes "escalate".'],
-      ['backend', "'auto' | 'webgpu' | 'wasm'", 'Select WebGPU with WASM SIMD128 fallback or force a backend.']
+      ['escalateBelow', 'number', 'Flag low-confidence results for your app to handle.'],
+      ['backend', "'auto' | 'webgpu' | 'wasm'", 'Use automatic WebGPU detection with a WebAssembly fallback or choose a backend.']
     ],
     tryMode: 'sync',
-    sampleInput: 'Contact nadia@northstar.io, budget 250 USD, timeout 2h30m, due 2026-07-12, priority: high'
+    sampleInput: 'Contact nadia@northstar.io, budget $250, due 2026-07-12'
   },
   {
     id: 'intent',
     name: 'intent',
     category: 'Primary API',
-    badge: 'Lazy AI',
-    tagline: 'Route natural language to app commands, block disabled actions, and learn slang locally.',
-    signature: `intent(text: string, options: CommandInput[], config?: SemanticConfig): Promise<SemanticResult>
-intent.create(commands: CommandInput[], config?: SemanticConfig): Promise<IntentPaletteInstance>`,
+    badge: 'Async',
+    tagline: 'Match a request to an available command. Check the status before acting on the result.',
+    signature: `intent(text: string, commands: CommandInput[], config?: IntentOptions): Promise<IntentResult>
+intent.create(commands: CommandInput[], config?: IntentOptions): Promise<IntentPaletteInstance>`,
     example: `import { intent } from '@rosswaycaster/funcs'
 
-const palette = await intent.create([
+const commands = [
   { id: 'duplicate', label: 'Duplicate Selection' },
   { id: 'flatten', label: 'Flatten Image', disabled: true },
   { id: 'delete', label: 'Delete Selection' }
-], { cartridge: '/cartridges/editor.func', escalateBelow: 0.7 })
+]
 
-const match = await palette.run('copy this card')
-await palette.learn('nuke this frame', 'delete')`,
+const match = await intent('Duplicate this layer', commands)
+console.log(match.status, match.id)`,
     options: [
-      ['commands', 'CommandInput[]', 'Array of 1–32 strings or { id, label, disabled, description } command descriptors.'],
-      ['cartridge', 'BinarySource', 'Optional compiled .func cartridge such as /cartridges/editor.func.'],
+      ['text', 'string', 'The request to match against your commands.'],
+      ['commands', 'CommandInput[]', 'One to 32 distinct strings or objects with a label and optional id, disabled and description properties.'],
+      ['config', 'IntentOptions', 'Pass the options below to intent() or build a reusable palette with intent.create(). Call palette.run(text) to match a command or palette.learn(text, id) to teach a phrase.'],
+      ['cartridge', 'BinarySource', 'Optional task cartridge such as editor.func.'],
       ['memory', 'BinarySource', 'Optional .mem.func file restoring learned phrases.'],
       ['disabled', 'number[]', 'Zero-based indices of commands currently disabled in UI state.'],
       ['escalateBelow', 'number', 'Returns status/route "escalate" when top confidence is below threshold.']
     ],
     tryMode: 'lazy',
-    sampleInput: 'Make an exact copy of the selected card frame'
+    sampleInput: 'Duplicate this layer'
   },
   {
     id: 'configure',
     name: 'configure',
     category: 'Primary API',
     badge: 'Sync',
-    tagline: 'Configure self-hosted URLs, air-gapped directories, cache location, mirror order, and compute backend.',
-    signature: `configure(options?: {
-  modelBaseUrl?: string | null
-  modelDir?: string | null
-  cacheDir?: string | null
-  mirrors?: string[]
-  defaultTier?: 'light' | 'standard' | 'pro'
-  backend?: 'auto' | 'webgpu' | 'wasm'
-}): Required<ModelConfig>`,
+    tagline: 'Set model locations, caching and compute defaults before your first model call.',
+    signature: `configure(options?: ModelConfig): Required<ModelConfig>`,
     example: `import { configure } from '@rosswaycaster/funcs'
 
 const cfg = configure({
-  modelBaseUrl: '/funcs',
   defaultTier: 'light',
   backend: 'auto'
 })`,
@@ -459,6 +405,7 @@ const cfg = configure({
       ['modelDir', 'string | null', 'Local directory path for air-gapped Node >= 24 environments.'],
       ['cacheDir', 'string | null', 'Override Node disk cache path (defaults to ~/.cache/funcs/v0.1 or FUNCS_CACHE_DIR).'],
       ['mirrors', 'string[]', 'Ordered failover mirror URLs (default: Hugging Face Hub → GitHub Releases v0.1.0).'],
+      ['defaultTier', "'light' | 'standard' | 'pro'", 'Default model for asynchronous extraction.'],
       ['backend', "'auto' | 'webgpu' | 'wasm'", 'Choose automatic WebGPU with WASM fallback or force a specific backend.']
     ],
     tryMode: 'sync',
@@ -468,11 +415,11 @@ const cfg = configure({
     id: 'preload',
     name: 'preload',
     category: 'Primary API',
-    badge: 'Lazy AI',
-    tagline: 'Pre-download, SHA-256 + CRC32 verify, and cache model tiers with progress and AbortSignal support.',
+    badge: 'Async',
+    tagline: 'Download, verify and cache models before the first request.',
     signature: `preload(
-  target?: 'light' | 'standard' | 'pro' | 'intent' | 'all',
-  options?: { onProgress?: (event: ProgressEvent) => void; signal?: AbortSignal }
+  target?: PreloadTarget,
+  options?: PreloadOptions
 ): Promise<Record<string, PreloadedModelAssets>>`,
     example: `import { preload } from '@rosswaycaster/funcs'
 
@@ -480,8 +427,8 @@ await preload('light', {
   onProgress: ({ percent, phase }) => console.log(phase, percent)
 })`,
     options: [
-      ['target', 'PreloadTarget', 'Model tier or bundle to warm ("light", "standard", "pro", "intent", or "all").'],
-      ['onProgress', '(e: ProgressEvent) => void', 'Callback with loaded, total, percent, phase, and file.'],
+      ['target', 'PreloadTarget', 'Choose light, standard, pro, intent or all.'],
+      ['onProgress', '(e: ProgressEvent) => void', 'Receive the loaded bytes, total, percent, phase and optional filename.'],
       ['signal', 'AbortSignal', 'Optional AbortController signal to cancel downloads cleanly.']
     ],
     tryMode: 'none',
@@ -491,13 +438,20 @@ await preload('light', {
     id: 'resolve',
     name: 'resolve',
     category: 'Core utilities',
-    badge: 'Core · Sync',
-    tagline: 'Resolve a natural-language reference ("the pro plan", "it") to a single item ID.',
+    badge: 'Sync',
+    tagline: 'Find the ID of one item by name or by a reference to the current selection.',
     signature: `resolve(text: string, items: FuncItem[], selection?: FuncSelection): ResolveResult`,
     example: `import { resolve } from '@rosswaycaster/funcs/core'
 
-const hit = resolve('the pro plan', ITEMS)
-// { status: 'resolved', id: 'pro', ... }`,
+const plans = [
+  { id: 'basic', name: 'Basic', type: 'plan' },
+  { id: 'pro', name: 'Pro', type: 'plan' },
+  { id: 'team', name: 'Team', type: 'plan' },
+  { id: 'enterprise', name: 'Enterprise', type: 'plan' }
+]
+
+const hit = resolve('the pro plan', plans)
+console.log(hit.id) // 'pro'`,
     options: [
       ['text', 'string', 'User instruction or reference phrase.'],
       ['items', 'FuncItem[]', 'Candidate objects with id, name, and optional type.'],
@@ -510,13 +464,20 @@ const hit = resolve('the pro plan', ITEMS)
     id: 'targets',
     name: 'targets',
     category: 'Core utilities',
-    badge: 'Core · Sync',
-    tagline: 'Resolve multi-target selectors and exclusions ("every plan except Basic").',
+    badge: 'Sync',
+    tagline: 'Select multiple items by name or type, with support for exclusions.',
     signature: `targets(text: string, items: FuncItem[], selection?: FuncSelection): TargetsResult`,
     example: `import { targets } from '@rosswaycaster/funcs/core'
 
-const res = targets('every plan except Basic', ITEMS)
-// { status: 'resolved', ids: ['pro', 'team', 'enterprise'], excluded: ['basic'] }`,
+const plans = [
+  { id: 'basic', name: 'Basic', type: 'plan' },
+  { id: 'pro', name: 'Pro', type: 'plan' },
+  { id: 'team', name: 'Team', type: 'plan' },
+  { id: 'enterprise', name: 'Enterprise', type: 'plan' }
+]
+
+const result = targets('every plan except Basic', plans)
+console.log(result.ids) // ['pro', 'team', 'enterprise']`,
     options: [
       ['text', 'string', 'Target phrase including quantifiers and "except / excluding" clauses.'],
       ['items', 'FuncItem[]', 'Candidate records to filter.'],
@@ -529,12 +490,13 @@ const res = targets('every plan except Basic', ITEMS)
     id: 'quantities',
     name: 'quantities',
     category: 'Core utilities',
-    badge: 'Core · Sync',
-    tagline: 'Extract all money, duration, percent, and numeric quantities with UTF-16 spans.',
+    badge: 'Sync',
+    tagline: 'Find amounts, durations, percentages and numbers with their original text and offsets.',
     signature: `quantities(text: string): QuantitiesResult`,
     example: `import { quantities } from '@rosswaycaster/funcs/core'
 
-const q = quantities('Budget $250, timeout 2h30m, discount 15%')`,
+const result = quantities('Budget 250 USD, timeout 2h30m, discount 15%')
+console.log(result.items)`,
     options: [
       ['text', 'string', 'Input text containing monetary, duration, percent, or scalar quantities.']
     ],
@@ -545,9 +507,9 @@ const q = quantities('Budget $250, timeout 2h30m, discount 15%')`,
     id: 'normalizeQuantity',
     name: 'normalizeQuantity',
     category: 'Core utilities',
-    badge: 'Core · Sync',
-    tagline: 'Parse and normalize a single quantity of a specific kind (money, duration, percent, number).',
-    signature: `normalizeQuantity(text: string, kind: 'money' | 'duration' | 'percent' | 'number'): NormalizeQuantityResult`,
+    badge: 'Sync',
+    tagline: 'Convert a single amount, duration, percentage or number to a standard value and unit.',
+    signature: `normalizeQuantity(text: string, kind: QuantityKind): NormalizeQuantityResult`,
     example: `import { normalizeQuantity } from '@rosswaycaster/funcs/core'
 
 const dur = normalizeQuantity('2h30m', 'duration')
@@ -563,12 +525,13 @@ const dur = normalizeQuantity('2h30m', 'duration')
     id: 'split',
     name: 'split',
     category: 'Core utilities',
-    badge: 'Core · Sync',
-    tagline: 'Split compound English instructions into clean top-level clauses.',
+    badge: 'Sync',
+    tagline: 'Split a multi-step instruction into an array of strings.',
     signature: `split(text: string): string[]`,
     example: `import { split } from '@rosswaycaster/funcs/core'
 
-split('move Pro up 24px, then hide Basic')`,
+const steps = split('move Pro up 24px, then hide Basic')
+// ['move Pro up 24px', 'hide Basic']`,
     options: [
       ['text', 'string', 'Compound sentence or multi-step command string.']
     ],
@@ -579,12 +542,13 @@ split('move Pro up 24px, then hide Basic')`,
     id: 'splitClauses',
     name: 'splitClauses',
     category: 'Core utilities',
-    badge: 'Core · Sync',
-    tagline: 'Return a structured FuncResult envelope containing split instruction clauses.',
+    badge: 'Sync',
+    tagline: 'Split an instruction into clauses and return them with a status and any issues.',
     signature: `splitClauses(text: string): SplitClausesResult`,
     example: `import { splitClauses } from '@rosswaycaster/funcs/core'
 
-const res = splitClauses('rename header to Overview and lock sidebar')`,
+const result = splitClauses('rename header to Overview and lock sidebar')
+console.log(result.status, result.clauses)`,
     options: [
       ['text', 'string', 'Compound instruction string to segment into clauses.']
     ],
@@ -595,13 +559,13 @@ const res = splitClauses('rename header to Overview and lock sidebar')`,
     id: 'direction',
     name: 'direction',
     category: 'Core utilities',
-    badge: 'Core · Sync',
-    tagline: 'Extract spatial direction, distance/angle amount, and relative degree ("slightly left").',
+    badge: 'Sync',
+    tagline: 'Read a direction and its distance, angle or relative degree from a command.',
     signature: `direction(text: string): DirectionResult`,
     example: `import { direction } from '@rosswaycaster/funcs/core'
 
 const d = direction('nudge left by 16px')
-// { status: 'resolved', direction: 'left', amount: { value: 16, unit: 'px' } }`,
+console.log(d.direction, d.amount) // 'left', { value: 16, unit: 'px' }`,
     options: [
       ['text', 'string', 'Spatial or rotation phrase (supports polarity & negation guards).']
     ],
@@ -612,66 +576,63 @@ const d = direction('nudge left by 16px')
     id: 'pipe',
     name: 'pipe',
     category: 'Core utilities',
-    badge: 'Core · Sync',
-    tagline: 'Compose synchronous FuncResult steps left-to-right, short-circuiting on non-resolved states.',
-    signature: `pipe<T = FuncResult>(...steps: Array<(input: any) => any>): (initial: unknown) => T`,
-    example: `import { extract } from '@rosswaycaster/funcs'
-import { pipe, quantities, targets } from '@rosswaycaster/funcs/core'
+    badge: 'Sync',
+    tagline: 'Run functions from left to right. Stop on unknown, unavailable or escalate and carry partial results forward.',
+    signature: `pipe<T = FuncResult>(...steps: Array<StepFn<any, any>>): (initial: unknown) => T`,
+    example: `import { pipe, splitClauses } from '@rosswaycaster/funcs/core'
 
-const workflow = pipe(
-  text => targets(text, ITEMS),
-  res => ({ ...res, count: res.ids.length })
+const countSteps = pipe(
+  splitClauses,
+  result => ({ ...result, count: result.clauses.length })
 )
-const out = workflow('every plan except Basic')`,
+
+console.log(countSteps('hide Basic and move Pro').count)`,
     options: [
-      ['steps', 'StepFn[]', 'Synchronous functions returning FuncResult objects (e.g. extract, quantities, resolve, targets).']
+      ['steps', 'StepFn[]', 'Synchronous functions in execution order. Each receives the previous result.']
     ],
     tryMode: 'sync',
-    sampleInput: 'every plan except Basic'
+    sampleInput: 'hide Basic and move Pro'
   },
   {
     id: 'compose',
     name: 'compose',
     category: 'Core utilities',
-    badge: 'Core · Sync',
-    tagline: 'Compose synchronous FuncResult steps right-to-left with uncertainty propagation.',
-    signature: `compose<T = FuncResult>(...steps: Array<(input: any) => any>): (initial: unknown) => T`,
-    example: `import { extract } from '@rosswaycaster/funcs'
-import { compose, quantities, resolve } from '@rosswaycaster/funcs/core'
+    badge: 'Sync',
+    tagline: 'Run functions from right to left. Stop on unknown, unavailable or escalate and carry partial results forward.',
+    signature: `compose<T = FuncResult>(...steps: Array<StepFn<any, any>>): (initial: unknown) => T`,
+    example: `import { compose, splitClauses } from '@rosswaycaster/funcs/core'
 
-const workflow = compose(
-  res => ({ ...res, summary: res.id ?? res.fields }),
-  text => resolve(text, ITEMS)
+const firstStep = compose(
+  result => ({ ...result, first: result.clauses[0] }),
+  splitClauses
 )
-const out = workflow('the pro plan')`,
+
+console.log(firstStep('hide Basic and move Pro').first)`,
     options: [
-      ['steps', 'StepFn[]', 'Synchronous functions executed right-to-left (e.g. extract, quantities, resolve, targets).']
+      ['steps', 'StepFn[]', 'Synchronous functions in reverse execution order. The last one receives the input.']
     ],
     tryMode: 'sync',
-    sampleInput: 'the pro plan'
+    sampleInput: 'hide Basic and move Pro'
   }
 ]
 
 export const SPECS_DATA = {
   footprint: [
-    ['npm install size', '< 140 KB packed · 0 runtime dependencies · MIT'],
-    ['Extract base models', 'light 8.3 MB · standard 15.3 MB · pro 32.1 MB (gz, MIT)'],
-    ['Intent base model', 'intent.base.func 15.8 MB (gz, Apache-2.0)'],
-    ['Compiled cartridges', '48–101 KB raw (46–94 KB gz) per domain · < 1 ms hot-swap'],
-    ['User learning memory', '4–16 KB fixed size .mem.func · ~19 µs .learn() update'],
-    ['Warm latency', '< 1 ms sync · 12–20 ms WebGPU · 11–70 ms WASM SIMD128'],
-    ['Weight preservation', '2-mirror delivery: Hugging Face Hub (Browser + Node CDN) · GitHub Releases v0.1.0 (Node / CLI failover)'],
-    ['Supported runtimes', 'Chrome / Safari / Firefox (WebGPU + WASM) & Node >= 24']
+    ['npm package', 'Under 140 KB packed · No runtime dependencies · MIT'],
+    ['Runtimes', 'Chrome, Safari and Firefox with WebGPU or WebAssembly · Node.js 24 and later'],
+    ['Extraction models', 'light 8.3 MB · standard 15.3 MB · pro 32.1 MB · MIT'],
+    ['Intent model', '15.8 MB · Apache-2.0'],
+    ['Cartridges', '48–101 KB per task, 46–94 KB compressed · Under 1 ms to swap'],
+    ['User memory', '4–16 KB per user · About 19 µs to update'],
+    ['Warm latency', 'Under 1 ms for synchronous calls · 12–20 ms on WebGPU · 11–70 ms on WebAssembly']
   ],
   goodFit: [
-    'Form autofill, email/invoice parsing, and support ticket triage with known schemas and exact UTF-16 spans.',
-    '⌘K command palettes that handle paraphrases, retractions, disabled actions, and live .learn() customization.',
-    'Deterministic entity resolution, quantity normalization, and clause splitting via @rosswaycaster/funcs/core.',
-    'Offline-first, privacy-sensitive, or high-frequency client workflows where API round-trips hurt UX.'
+    'Fill a form from an email or extract line items from an invoice.',
+    'Route a request to one of your app’s commands.',
+    'Match records, normalize quantities or split instructions without downloading a model.'
   ],
   escalateToLlm: [
-    'Open-ended prose generation, multi-paragraph summarization, or conversational chat.',
-    'Cross-document reasoning or rare, deeply nested zero-shot schemas.',
-    'Pass escalateBelow: 0.75 to handle confident cases locally in milliseconds and route only low-confidence edge cases to your cloud LLM.'
+    'The task requires original text, a summary or a conversation.',
+    'The answer depends on reasoning across documents or a complex, unfamiliar schema.'
   ]
 }
