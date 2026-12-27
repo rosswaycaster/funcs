@@ -390,17 +390,52 @@ def run_desktop_landing_interactions(page, base_url: str, screenshot_dir: str | 
     page.locator('[data-hero-tab="intent"]').click()
     assert page.locator('#hero-intent-run').is_visible()
     assert 'intent' in (page.locator('#hero-code').text_content() or '')
+    switches = page.get_by_role('switch')
+    assert switches.count() == 4
+    flatten = page.get_by_role('switch', name='Flatten Image')
+    assert flatten.get_attribute('aria-checked') == 'false'
+    page.locator('#command-expand').click()
+    assert switches.count() == 14
+    page.locator('#command-expand').click()
+    assert switches.count() == 4
     page.locator('#hero-intent-run').click()
     page.wait_for_function(
         "document.getElementById('hero-json').textContent.includes('Duplicate Selection')",
         timeout=30000,
     )
 
-    note.fill('Flatten all visible layers down into one bitmap image')
+    # Switching off the matched command must block the same request.
+    request = note.input_value()
+    duplicate = page.get_by_role('switch', name='Duplicate Selection')
+    duplicate.press('Space')
+    page.wait_for_selector('#command-list li[data-outcome="blocked"]')
+    assert note.input_value() == request
+    assert page.locator('#hero-status-pill').inner_text() == 'unavailable'
+    assert 'disabled: [0, 2]' in call.inner_text()
+    assert call.inner_text() in page.locator('#hero-code').text_content()
+    duplicate.click()
+    page.wait_for_selector('#command-list li[data-outcome="matched"]')
+    assert page.locator('#hero-status-pill').inner_text() == 'resolved'
+
+    page.locator('#command-list .command-example').filter(has_text='Flatten Image').click()
     page.wait_for_function(
         "document.getElementById('hero-json').textContent.includes('Flatten Image')"
     )
     assert page.locator('#hero-status-pill').inner_text() == 'unavailable'
+    flatten.click()
+    page.wait_for_selector('#command-list li[data-outcome="matched"]')
+    assert 'disabled: []' in call.inner_text()
+    assert page.locator('#hero-status-pill').inner_text() == 'resolved'
+
+    # Each example request should resolve to its own row when enabled.
+    page.locator('#command-expand').click()
+    for row in page.locator('#command-list li').all():
+        row.locator('.command-example').click()
+        page.wait_for_selector('#command-list li[data-outcome="matched"]', timeout=5000)
+        assert row.get_attribute('data-outcome') == 'matched', row.inner_text()
+    page.locator('#command-expand').click()
+    note.fill('Flatten this image')
+    page.wait_for_function("document.getElementById('hero-json').textContent.includes('Flatten Image')")
     page.locator('[data-hero-tab="extract"]').click()
     assert note.input_value() == edited
     page.locator('[data-hero-tab="intent"]').click()

@@ -236,28 +236,31 @@ ${extractCall(schema)}
 console.log(result.status, result.fields, result.spans)`
 }
 
-export function intentCall(threshold, learn) {
-  const thresholdLine = threshold ? `,\n  escalateBelow: ${threshold}` : ''
+export function intentCall(threshold, { cartridge, learn, disabled } = {}) {
+  const options = disabled ? `, { disabled: [${disabled.join(', ')}] }` : ''
+  const config = [
+    cartridge && `cartridge: '${cartridge}'`,
+    threshold && `escalateBelow: ${threshold}`
+  ].filter(Boolean).join(',\n  ')
   const learnLine = learn ? `
 // Optional: teach a phrase before routing
 // await palette.learn(${JSON.stringify(learn.phrase)}, '${learn.target}')
 ` : ''
   return `const palette = await intent.create(commands, {
-  cartridge: '/cartridges/editor.func'${thresholdLine}
+  ${config}
 })
 ${learnLine}
-const match = await palette.run(query)`
+const match = await palette.run(query${options})`
 }
 
-export function intentExample(query, threshold, learn) {
-  const commands = PALETTE_COMMANDS.map(({ id, label, disabled }) =>
+export function intentExample(query, threshold, options = {}) {
+  const commands = (options.commands ?? PALETTE_COMMANDS).map(({ id, label, disabled }) =>
     `    { id: '${id}', label: ${JSON.stringify(label)}${disabled ? ', disabled: true' : ''} }`)
   return `import { intent } from '@rosswaycaster/funcs'
 
 const query = ${JSON.stringify(query)}
 const commands = getCommands()
-// Serve editor.func at /cartridges/editor.func
-${intentCall(threshold, learn)}
+${options.cartridge ? `// Serve editor.func at ${options.cartridge}\n` : ''}${intentCall(threshold, options)}
 console.log(match.status, match.value, match.confidence)
 
 function getCommands() {

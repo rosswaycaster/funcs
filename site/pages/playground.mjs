@@ -365,10 +365,11 @@ function initExtractPane() {
 // =========================================================================
 function updateIntentCode() {
   const query = $('cmdk-input').value.trim()
-  const code = intentExample(query, cmdkTau, {
+  const learn = {
     phrase: $('learn-phrase').value.trim(),
     target: $('learn-target').value
-  })
+  }
+  const code = intentExample(query, cmdkTau, { cartridge: '/cartridges/editor.func', learn })
   setCodeBlock($('cmdk-code'), code)
 }
 

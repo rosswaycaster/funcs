@@ -21,6 +21,28 @@ const callLines = extractCall(schema).split('\n').map(line => {
   return { field, html }
 })
 
+// The list, live palette and copyable example share the same command indices.
+const featuredCount = 4
+const menu = [
+  ['duplicate_selection', 'Duplicate my selection'],
+  ['export_png', 'Export the selection as PNG'],
+  ['flatten_image', 'Flatten all visible layers down into one bitmap image'],
+  ['flip_horizontal', 'Flip this horizontally'],
+  ['group_layers', 'Group the layers'],
+  ['ungroup_selection', 'Ungroup the selection'],
+  ['align_left', 'Align these to the left'],
+  ['distribute_horizontally', 'Distribute horizontally with even spacing'],
+  ['bring_to_front', 'Bring this to the front'],
+  ['send_to_back', 'Send this to the back'],
+  ['export_svg', 'Export this as SVG'],
+  ['rotate_90_cw', 'Rotate it 90° clockwise'],
+  ['lock_layer', 'Lock this layer'],
+  ['delete_selection', 'Delete the selected items']
+].map(([id, example]) => {
+  const { label, disabled } = PALETTE_COMMANDS.find(command => command.id === id)
+  return { id, label, disabled, example }
+})
+
 const examples = {
   extract: [
     'Book a 2h30m session for nadia@northstar.io by 2027-07-12. Budget: $250. Priority: high.',
@@ -28,12 +50,7 @@ const examples = {
     'I need this by 2027-01-18. Contact alex@example.com. Budget still pending.',
     'Budget is 640 USD for 3h. Email team@cove.io by 2027-09-30. Priority: low.'
   ],
-  intent: [
-    'Make an exact copy of the selected card frame',
-    'Export the selected frame as PNG',
-    'Flatten all visible layers down into one bitmap image',
-    'Turn the badge 90 degrees clockwise, wait no, mirror it left to right instead'
-  ]
+  intent: menu.slice(0, featuredCount).map(command => command.example)
 }
 const drafts = { extract: examples.extract[0], intent: examples.intent[0] }
 const indices = { extract: 0, intent: 0 }
@@ -48,6 +65,55 @@ let palette
 let loading = false
 let timer
 let revision = 0
+
+// Pass availability per call so even the initially disabled command can be enabled.
+const commands = menu.map(({ id, label }) => ({ id, label }))
+const disabled = new Set()
+const expand = $('command-expand')
+const commandRows = menu.map(({ label, example }, index) => {
+  const row = document.createElement('li')
+  row.innerHTML = `<button type="button" class="command-example" title="Try an example request">
+    <span aria-hidden="true">${index}</span>${escapeHtml(label)}</button>
+    <button type="button" role="switch" aria-label="${escapeHtml(label)}"></button>`
+  row.querySelector('.command-example').addEventListener('click', () => {
+    input.value = example
+    input.scrollTop = 0
+    refresh()
+  })
+  const toggle = row.querySelector('[role="switch"]')
+  toggle.addEventListener('click', () => {
+    if (disabled.has(index)) disabled.delete(index)
+    else disabled.add(index)
+    refresh()
+  })
+  $('command-list').append(row)
+  return { row, toggle }
+})
+
+function resetCommands() {
+  disabled.clear()
+  menu.forEach((command, index) => {
+    if (command.disabled) disabled.add(index)
+  })
+}
+
+function renderCommands() {
+  const expanded = expand.getAttribute('aria-expanded') === 'true'
+  expand.textContent = expanded ? 'Show fewer' : `Show all ${menu.length}`
+  $('command-count').textContent = `${disabled.size} disabled`
+  commandRows.forEach(({ row, toggle }, index) => {
+    const enabled = !disabled.has(index)
+    row.hidden = !expanded && index >= featuredCount && !row.dataset.outcome && !row.contains(document.activeElement)
+    toggle.setAttribute('aria-checked', String(enabled))
+    toggle.textContent = enabled ? 'Enabled' : 'Disabled'
+  })
+}
+
+expand.addEventListener('click', () => {
+  expand.setAttribute('aria-expanded', String(expand.getAttribute('aria-expanded') !== 'true'))
+  renderCommands()
+})
+resetCommands()
 
 // Keep native caret, selection, undo and paste. Only the non-interactive
 // underlay is rebuilt, using the exact offsets returned by extract().
@@ -91,24 +157,28 @@ function promptIntent(message, state) {
   status.textContent = state
   status.dataset.tone = state === 'error' ? 'warn' : ''
   $('intent-hint').textContent = message
-  $('intent-start').hidden = false
+  $('intent-start').hidden = state === 'matching'
   output.hidden = true
   output.textContent = ''
   run.disabled = loading || !input.value.trim()
-  run.hidden = state === 'matching'
   run.textContent = loading ? 'Loading…' : state === 'error' ? 'Retry' : 'Run intent'
 }
 
-async function matchIntent(id) {
+async function matchIntent(id, options) {
   try {
-    const match = await palette.run(input.value)
+    const match = await palette.run(input.value, { disabled: options.disabled })
     if (id !== revision) return
     $('intent-start').hidden = true
     output.hidden = false
     status.textContent = match.status
     status.dataset.tone = match.status === 'resolved' ? 'ok' : 'warn'
     const { value, route, confidence, question } = match
-    const blocked = PALETTE_COMMANDS[match.blocked]?.label
+    const blocked = commands[match.blocked]?.label
+    const selected = commandRows[match.blocked ?? match.index]
+    if (selected) {
+      selected.row.dataset.outcome = blocked ? 'blocked' : 'matched'
+      selected.row.hidden = false
+    }
     setCodeBlock(output, JSON.stringify({
       value, id: match.id, route, confidence, blocked, question: question || undefined
     }, null, 2))
@@ -124,9 +194,7 @@ run.addEventListener('click', async () => {
     loading = true
     refresh()
     try {
-      palette = await intent.create(PALETTE_COMMANDS, {
-        cartridge: '/cartridges/editor.func', escalateBelow: threshold
-      })
+      palette = await intent.create(commands, { escalateBelow: threshold })
     } catch {
       loading = false
       if (active === 'intent') promptIntent('Couldn’t load the model. Check your connection and retry.', 'error')
@@ -142,11 +210,11 @@ function refresh() {
   drafts[active] = text
   const id = ++revision
   clearTimeout(timer)
-  $('hero-reset').hidden = text === examples[active][indices[active]]
-  setCodeBlock($('hero-code'), active === 'extract'
-    ? extractExample(text, schema)
-    : intentExample(text, threshold))
+  const changed = active === 'intent' && menu.some((cmd, i) => cmd.disabled !== disabled.has(i))
+  $('hero-reset').hidden = !changed && text === examples[active][indices[active]]
+  $('intent-options').hidden = active !== 'intent'
   if (active === 'extract') {
+    setCodeBlock($('hero-code'), extractExample(text, schema))
     $('intent-start').hidden = true
     output.hidden = false
     showFields(text)
@@ -154,13 +222,17 @@ function refresh() {
   }
 
   highlights.replaceChildren()
-  setCodeBlock($('hero-call'), intentCall(threshold))
+  for (const { row } of commandRows) delete row.dataset.outcome
+  renderCommands()
+  const options = { commands, disabled: [...disabled].sort((a, b) => a - b) }
+  setCodeBlock($('hero-code'), intentExample(text, threshold, options))
+  setCodeBlock($('hero-call'), intentCall(threshold, options))
   $('hero-question').textContent = ''
   if (loading) return promptIntent('Loading the intent model on this device…', 'loading')
   if (!text.trim()) return promptIntent('Type a request to match it to an editor command.', '')
-  if (!palette) return promptIntent('Match your request to 14 editor commands. The first run downloads a 15.8 MB model.', '')
+  if (!palette) return promptIntent('Downloads 15.8 MB once, then matches as you edit.', '')
   promptIntent('Matching your request…', 'matching')
-  timer = setTimeout(() => matchIntent(id), 180)
+  timer = setTimeout(() => matchIntent(id, options), 180)
 }
 
 function selectFunction(tab) {
@@ -216,7 +288,10 @@ function resetExample() {
   input.scrollTop = 0
   refresh()
 }
-$('hero-reset').addEventListener('click', resetExample)
+$('hero-reset').addEventListener('click', () => {
+  if (active === 'intent') resetCommands()
+  resetExample()
+})
 $('hero-next').addEventListener('click', () => {
   indices[active] = (indices[active] + 1) % examples[active].length
   resetExample()

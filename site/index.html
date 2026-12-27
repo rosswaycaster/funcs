@@ -91,7 +91,19 @@
                   <div id="hero-spans" aria-hidden="true"></div>
                   <textarea id="hero-input" rows="3" maxlength="1000" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
                 </div>
+                <div id="intent-start" hidden>
+                  <button type="button" id="hero-intent-run" class="btn-primary" aria-describedby="intent-hint">Run intent</button>
+                  <p id="intent-hint" role="status"></p>
+                </div>
               </div>
+              <section id="intent-options" aria-label="Editor commands" hidden>
+                <div class="command-heading">
+                  <strong>Commands</strong>
+                  <span id="command-count"></span>
+                  <button type="button" id="command-expand" aria-expanded="false" aria-controls="command-list"></button>
+                </div>
+                <ol id="command-list" start="0"></ol>
+              </section>
               <pre class="demo-call" aria-label="JavaScript"><code id="hero-call"></code></pre>
               <div class="output">
                 <div class="output-bar">
@@ -100,10 +112,6 @@
                 </div>
                 <pre id="hero-json" tabindex="0" aria-label="Result"></pre>
                 <div id="hero-question" aria-live="polite"></div>
-                <div id="intent-start" hidden>
-                  <p id="intent-hint"></p>
-                  <button type="button" id="hero-intent-run">Run intent</button>
-                </div>
               </div>
             </div>
             <dialog id="hero-full-code" aria-labelledby="hero-full-code-name">
