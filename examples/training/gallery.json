@@ -1,0 +1,41 @@
+{
+  "schema": {
+    "title": {"type":"string","description":"title of the artwork"},
+    "artist": {"type":"string","description":"name of the artist"},
+    "year": {"type":"number","description":"year of creation"}
+  },
+  "examples": [
+    {"input":"Night Orchard by Ada Chen, painted in 1978.", "output":{"title":"Night Orchard","artist":"Ada Chen","year":1978}},
+    {"input":"Blue Horizon by Leon Marks (2003).", "output":{"title":"Blue Horizon","artist":"Leon Marks","year":2003}},
+    {"input":"Ivy Kim painted Grey Harbour in 1994.", "output":{"title":"Grey Harbour","artist":"Ivy Kim","year":1994}},
+    {"input":"In 1980 Nina Voss created River Light.", "output":{"title":"River Light","artist":"Nina Voss","year":1980}},
+    {"input":"Our newest work is Glass Wings by Mateo Silva.", "output":{"title":"Glass Wings","artist":"Mateo Silva"}},
+    {"input":"The last room features The Crossing by John Lee from 1951.", "output":{"title":"The Crossing","artist":"John Lee","year":1951}},
+    {"input":"On display: Hollow by Anya Bell, 2014, oil on wood.", "output":{"title":"Hollow","artist":"Anya Bell","year":2014}},
+    {"input":"A sculpture by Rosa Young called Two Steps dates to 1945.", "output":{"title":"Two Steps","artist":"Rosa Young","year":1945}},
+    {"input":"Eli Ward, Sunlight, 1963.", "output":{"title":"Sunlight","artist":"Eli Ward","year":1963}},
+    {"input":"Fields of Gold was completed in 1990 by Mae Park.", "output":{"title":"Fields of Gold","artist":"Mae Park","year":1990}},
+    {"input":"Found an unsigned painting titled Spring Thaw from 1896.", "output":{"title":"Spring Thaw","year":1896}},
+    {"input":"The gallery was renovated in 2001.", "output":{}}
+  ],
+  "test": [
+    {"input":"Salt Meadow by Noor Hill, painted in 1988.", "output":{"title":"Salt Meadow","artist":"Noor Hill","year":1988}},
+    {"input":"Sofia Vega painted Echoes in 1972.", "output":{"title":"Echoes","artist":"Sofia Vega","year":1972}},
+    {"input":"On display: Cold Front by Omar Davis, 2017, marble.", "output":{"title":"Cold Front","artist":"Omar Davis","year":2017}},
+    {"input":"The museum just acquired a 1958 print by June Carter called Bell Tower.", "output":{"title":"Bell Tower","artist":"June Carter","year":1958}},
+    {"input":"Tess Hall, Fire and Ice, 1937.", "output":{"title":"Fire and Ice","artist":"Tess Hall","year":1937}},
+    {"input":"We hung Rosa Mora’s 2009 piece Hidden Trail upstairs.", "output":{"title":"Hidden Trail","artist":"Rosa Mora","year":2009}},
+    {"input":"Shadows was completed in 1921 by Leo Watts.", "output":{"title":"Shadows","artist":"Leo Watts","year":1921}},
+    {"input":"Please catalogue Golden Hour by Zoë Marsh.", "output":{"title":"Golden Hour","artist":"Zoë Marsh"}},
+    {"input":"The unsigned canvas Snow Melt dates back to 1870.", "output":{"title":"Snow Melt","year":1870}},
+    {"input":"Lighthouse by Mia Grant is from 1999, not 2002.", "output":{"title":"Lighthouse","artist":"Mia Grant","year":1999}},
+    {"input":"The east wing will reopen in 2028.", "output":{}},
+    {"input":"Please ask the curator for a frame.", "output":{}},
+    {"input":"Although purchased in 2008, the etching Black Sail was made in 1960. Its creator was Nina West.", "output":{"title":"Black Sail","year":1960,"artist":"Nina West"}},
+    {"input":"Credit line reads: Dusk (1997) — Pilar Moreno. Donated by Jay Reed.", "output":{"title":"Dusk","artist":"Pilar Moreno","year":1997}},
+    {"input":"Our label got the date wrong. Wind Farm by Lia Drake is actually from 1938.", "output":{"title":"Wind Farm","artist":"Lia Drake","year":1938}},
+    {"input":"For the catalogue, use Morning in June as the title. No signature visible.", "output":{"title":"Morning in June"}},
+    {"input":"Acquired in 2019. Artist unknown. The work is called Wet Stone.", "output":{"title":"Wet Stone"}},
+    {"input":"The curator Dana Miles is giving a talk about art in 1920.", "output":{}}
+  ]
+}

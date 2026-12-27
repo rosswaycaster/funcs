@@ -142,10 +142,13 @@ function readLocation() {
 }
 
 function initCliAndSpecs() {
-  setCodeBlock($('cli-pull-code'), CLI_SNIPPETS.pullAndVerify)
-  setCodeBlock($('cli-config-code'), CLI_SNIPPETS.configureAndPreload)
-  $('cli-pull-copy').addEventListener('click', e => copyText(CLI_SNIPPETS.pullAndVerify, e.currentTarget))
-  $('cli-config-copy').addEventListener('click', e => copyText(CLI_SNIPPETS.configureAndPreload, e.currentTarget))
+  for (const [id, source] of Object.entries({
+    pull: CLI_SNIPPETS.pullAndVerify, config: CLI_SNIPPETS.configureAndPreload,
+    train: CLI_SNIPPETS.train, task: CLI_SNIPPETS.task, use: CLI_SNIPPETS.use
+  })) {
+    setCodeBlock($('cli-' + id + '-code'), source)
+    $('cli-' + id + '-copy').addEventListener('click', e => copyText(source, e.currentTarget))
+  }
   $('specs-footprint-tbody').innerHTML = SPECS_DATA.footprint.map(([label, value]) =>
     `<tr><th scope="row">${escapeHtml(label)}</th><td>${escapeHtml(value)}</td></tr>`
   ).join('')

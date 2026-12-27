@@ -1,0 +1,41 @@
+{
+  "schema": {
+    "origin": {"type":"string","description":"coffee growing region or country"},
+    "process": {"type":"enum","values":["washed","natural","honey"]},
+    "grams": {"type":"number","description":"weight of beans in grams"}
+  },
+  "examples": [
+    {"input":"Roasted 250 grams of washed Ethiopia.", "output":{"origin":"Ethiopia","process":"washed","grams":250}},
+    {"input":"Natural Brazil, 400 g for the sampler.", "output":{"origin":"Brazil","process":"natural","grams":400}},
+    {"input":"A honey lot from Costa Rica weighing 100 grams.", "output":{"origin":"Costa Rica","process":"honey","grams":100}},
+    {"input":"The new lot from Kenya is washed. I used 180 g.", "output":{"origin":"Kenya","process":"washed","grams":180}},
+    {"input":"We cupped natural Guatemala today.", "output":{"origin":"Guatemala","process":"natural"}},
+    {"input":"300 grams of beans from El Salvador, honey process.", "output":{"origin":"El Salvador","process":"honey","grams":300}},
+    {"input":"Panama | washed | 225 g", "output":{"origin":"Panama","process":"washed","grams":225}},
+    {"input":"From Peru we have a natural coffee, 150 grams.", "output":{"origin":"Peru","process":"natural","grams":150}},
+    {"input":"I put 500 g of honey Honduras in the drum.", "output":{"origin":"Honduras","process":"honey","grams":500}},
+    {"input":"Testing 50 grams from Sumatra.", "output":{"origin":"Sumatra","grams":50}},
+    {"input":"Sample roast: Rwanda washed at 200 g.", "output":{"origin":"Rwanda","process":"washed","grams":200}},
+    {"input":"Roaster was cleaned 4 days ago.", "output":{}}
+  ],
+  "test": [
+    {"input":"Roasted 320 grams of washed Colombia.", "output":{"origin":"Colombia","process":"washed","grams":320}},
+    {"input":"Natural Yemen, 240 g for the tasting.", "output":{"origin":"Yemen","process":"natural","grams":240}},
+    {"input":"A honey lot from Nicaragua weighing 140 grams.", "output":{"origin":"Nicaragua","process":"honey","grams":140}},
+    {"input":"Bolivia | natural | 215 g", "output":{"origin":"Bolivia","process":"natural","grams":215}},
+    {"input":"Cupping table has a washed sample grown in East Timor.", "output":{"origin":"East Timor","process":"washed"}},
+    {"input":"Went with 125 grams from Burundi this morning.", "output":{"origin":"Burundi","grams":125}},
+    {"input":"The 450 g batch is a honey coffee out of Papua New Guinea.", "output":{"origin":"Papua New Guinea","process":"honey","grams":450}},
+    {"input":"From Mexico we have a washed coffee, 350 grams.", "output":{"origin":"Mexico","process":"washed","grams":350}},
+    {"input":"After 5 test roasts, load 190 g of natural Uganda.", "output":{"origin":"Uganda","process":"natural","grams":190}},
+    {"input":"The Laos beans are honey processed, not washed. Use 275 g.", "output":{"origin":"Laos","process":"honey","grams":275}},
+    {"input":"We washed the filters yesterday.", "output":{}},
+    {"input":"Please repair drum number 8 before lunch.", "output":{}},
+    {"input":"Bag says 1000 g. I only roasted 235 g of this washed Ecuador microlot.", "output":{"origin":"Ecuador","grams":235,"process":"washed"}},
+    {"input":"Do not roast the natural beans. The sample we ran was washed Zimbabwe, 110 grams.", "output":{"origin":"Zimbabwe","process":"washed","grams":110}},
+    {"input":"Two bags arrived from Thailand. I pulled 375 g for the drum, and we still don't know the process.", "output":{"origin":"Thailand","grams":375}},
+    {"input":"Tanzania • honey • batch 23 • roast mass 285g", "output":{"origin":"Tanzania","process":"honey","grams":285}},
+    {"input":"I lost the sack label. All I know is that it was a natural process.", "output":{"process":"natural"}},
+    {"input":"Use the 90 g calibration weight on the scale. Put honey in my tea.", "output":{}}
+  ]
+}

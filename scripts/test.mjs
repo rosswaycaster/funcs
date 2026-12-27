@@ -504,7 +504,8 @@ test('1a. Clean human-readable source, zero dropped modules, and zero node:/ORT/
 
 test('1b. npm run build -> dist/, vercel.json validity, & npm pack --dry-run --json (< 140 KB, clean allowlist)', () => {
   const pkg = JSON.parse(readText('package.json'))
-  assert.equal(pkg.name, 'funcs')
+  assert.equal(pkg.name, '@rosswaycaster/funcs')
+  assert.equal(pkg.version, JSON.parse(readText('models.manifest.json')).version)
   assert.equal(pkg.private, false)
   assert.deepEqual(pkg.dependencies ?? {}, {}, 'dependencies must be {}')
   assert.equal(pkg.bin?.funcs, './bin/funcs.mjs')
@@ -542,6 +543,11 @@ test('1b. npm run build -> dist/, vercel.json validity, & npm pack --dry-run --j
   const packedPaths = new Set((info.files || []).map(f => f.path))
   for (const reqPath of [
     'bin/funcs.mjs',
+    'bin/train/cli.mjs',
+    'dist/train-adapter.mjs',
+    'dist/train.mjs',
+    'dist/train-task.mjs',
+    'bin/train/starter.json',
     'assets/fnc2_kernel.wasm',
     'assets/plato112_learn.wasm',
     'models.manifest.json',
@@ -630,8 +636,8 @@ test('2a. Lazy import speed (< 200 ms), 0 WASM loads, and sync extract() < 1 ms 
     import { performance } from 'node:perf_hooks';
 
     const t0 = performance.now();
-    const api = await import('funcs');
-    const core = await import('funcs/core');
+    const api = await import('@rosswaycaster/funcs');
+    const core = await import('@rosswaycaster/funcs/core');
     const importMs = performance.now() - t0;
 
     assert.deepEqual(Object.keys(api).sort(), ['configure', 'extract', 'intent', 'preload']);
@@ -682,8 +688,8 @@ test('2a. Lazy import speed (< 200 ms), 0 WASM loads, and sync extract() < 1 ms 
 })
 
 test('2b. Sync extract() UTF-16 spans, uncertainty/negation guards, prototype-pollution guards, & funcs/core helpers', async () => {
-  const { extract } = await import('funcs')
-  const core = await import('funcs/core')
+  const { extract } = await import('@rosswaycaster/funcs')
+  const core = await import('@rosswaycaster/funcs/core')
 
   // Prototype-pollution & input validation guards
   for (const badKey of ['__proto__', 'constructor', 'prototype']) {
@@ -949,7 +955,7 @@ test('3c. Real WASM kernel verifyGolden() <= 1e-4 & 500-call 0 B linear memory g
         WebAssembly.instantiateStreaming = async (src, imp) => trackInst(await origStreaming(src, imp));
       }
 
-      const api = await import('funcs');
+      const api = await import('@rosswaycaster/funcs');
       const { createFnc2Engine } = await import('./dist/fnc2.mjs');
 
       const lightBytes = new Uint8Array(fs.readFileSync(path.join(${JSON.stringify(tmpModels)}, 'light.base.func')));
@@ -1022,7 +1028,7 @@ test('3c. Real WASM kernel verifyGolden() <= 1e-4 & 500-call 0 B linear memory g
 
 test('4a. 2-mirror failover (HF <-> GH), browser GitHub Release skip, fromCache, corrupt eviction, & air-gapped modelDir/modelBaseUrl', { skip: ALLOW_CI_MODEL_SKIP }, async () => {
   const models = await import('../dist/models.mjs')
-  const { configure } = await import('funcs')
+  const { configure } = await import('@rosswaycaster/funcs')
   const srcDir = requireLocalModelDir()
 
   const lightBytes = new Uint8Array(fs.readFileSync(path.join(srcDir, 'light.base.func')))
@@ -1031,7 +1037,7 @@ test('4a. 2-mirror failover (HF <-> GH), browser GitHub Release skip, fromCache,
   const manifestJson = JSON.parse(manifestText)
 
   assert.equal(manifestJson.mirrors?.length, 2, 'models.manifest.json must declare 2 ordered mirrors (Hugging Face + GitHub Releases)')
-  assert.ok(manifestJson.mirrors.some(u => u.includes('huggingface.co/funcs-com/')), 'Manifest mirrors must include Hugging Face')
+  assert.ok(manifestJson.mirrors.some(u => u.includes('huggingface.co/rosswaycaster/')), 'Manifest mirrors must include Hugging Face')
   assert.ok(manifestJson.mirrors.some(u => u.includes('github.com/rosswaycaster/funcs/releases/')), 'Manifest mirrors must include GitHub Releases')
   assert.equal(manifestJson.models.light.sha256, sha256Hex(lightBytes))
 
@@ -1204,7 +1210,7 @@ test('4b. Browser and Web Worker contexts automatically skip GitHub Releases mir
       modelBaseUrl: null,
       mirrors: [
         'https://github.com/rosswaycaster/funcs/releases/download/v0.1.0/',
-        'https://huggingface.co/funcs-com/funcs-v0.1/resolve/main/'
+        'https://huggingface.co/rosswaycaster/funcs-v0.1/resolve/main/'
       ]
     });
     try { await models.preload('light'); } catch {}
@@ -1216,7 +1222,7 @@ test('4b. Browser and Web Worker contexts automatically skip GitHub Releases mir
       modelBaseUrl: 'https://selfhosted.example.com/funcs/',
       mirrors: [
         'https://github.com/rosswaycaster/funcs/releases/download/v0.1.0/',
-        'https://huggingface.co/funcs-com/funcs-v0.1/resolve/main/'
+        'https://huggingface.co/rosswaycaster/funcs-v0.1/resolve/main/'
       ]
     });
     try { await models.preload('light'); } catch {}
@@ -1235,8 +1241,30 @@ test('4b. Browser and Web Worker contexts automatically skip GitHub Releases mir
 // 5. extract.create() & intent.create() End-to-End Tests
 // ---------------------------------------------------------------------------
 
+test('Benchmark cartridges match their model dimensions and task schemas', async () => {
+  const { parsePltcV2 } = await import('../dist/pltc-v2.mjs')
+  const manifest = JSON.parse(readText('models.manifest.json'))
+  for (const entry of Object.values(manifest.cartridges)) {
+    const bytes = readBytes('cartridges/' + entry.file)
+    assert.equal(bytes.length, entry.rawBytes)
+    assert.equal(sha256Hex(bytes), entry.sha256, entry.file)
+    assert.equal(entry.file, path.basename(entry.file))
+    if (entry.file === entry.name + '.func') {
+      assert.deepEqual(bytes, readBytes('cartridges/' + entry.base + '-' + entry.file))
+    }
+  }
+  for (const [tier, dimension] of [['light', 256], ['standard', 384], ['pro', 512]]) {
+    for (const [task, fields] of [['booking', 12], ['invoice', 14], ['support', 11]]) {
+      const file = `cartridges/${tier}-${task}.func`
+      const { header } = parsePltcV2(readBytes(file))
+      assert.equal(header.dimS, dimension, file)
+      assert.equal(header.numFields, fields, file)
+    }
+  }
+})
+
 test('5a. extract.create(): booking/invoice/support, UTF-16 spans, .learn(), swapCartridge < 2 ms, v1/webgpu reject', { skip: ALLOW_CI_MODEL_SKIP }, async () => {
-  const api = await import('funcs')
+  const api = await import('@rosswaycaster/funcs')
   const { getConfig } = await import('../dist/models.mjs')
 
   const bookingCart = readBytes('cartridges/booking.func')
@@ -1370,7 +1398,7 @@ test('5a. extract.create(): booking/invoice/support, UTF-16 spans, .learn(), swa
 })
 
 test('5b. intent() & intent.create(): editor & commerce, disabled union, escalateBelow, retraction, negation, exclusions, .learn(), v2 reject', { skip: ALLOW_CI_MODEL_SKIP }, async () => {
-  const api = await import('funcs')
+  const api = await import('@rosswaycaster/funcs')
   const { getConfig } = await import('../dist/models.mjs')
 
   const editorCart = readBytes('cartridges/editor.func')
@@ -1495,6 +1523,95 @@ test('5b. intent() & intent.create(): editor & commerce, disabled union, escalat
 // 6. CLI (`bin/funcs.mjs pull | inspect | verify`)
 // ---------------------------------------------------------------------------
 
+test('CLI trainer validates labels, preserves splits, and keeps augmentation local', async () => {
+  const { prepareTask } = await import('../dist/train-task.mjs')
+  const starter = JSON.parse(readText('bin/train/starter.json'))
+  const task = prepareTask(starter, true)
+  assert.ok(task.augmented > 0)
+  assert.equal(task.train.length, starter.examples.length + task.augmented)
+  assert.equal(task.test.length, starter.test.length)
+  for (const row of task.train) {
+    assert.ok(!starter.test.some(t => t.input === row.input))
+    for (const span of row.labels) assert.equal(row.input.slice(span.start, span.end), span.text)
+  }
+  const implicit = prepareTask({ ...starter, test: undefined })
+  assert.equal(implicit.train.length, 4)
+  assert.equal(implicit.test.length, 2)
+  assert.throws(() => prepareTask({ ...starter, test: [starter.examples[0]] }), /duplicates/)
+  assert.throws(() => prepareTask({ ...starter, test: [] }), /must contain/)
+  const examples = structuredClone(starter.examples)
+  examples[0].input += ' Cedar Loop.'
+  assert.throws(() => prepareTask({ ...starter, examples }), /more than once/)
+  examples[0].spans = { trail: [18, 28] }
+  assert.equal(prepareTask({ ...starter, examples }).train[0].labels[0].text, 'Cedar Loop')
+  examples[0].output.trail = 'Never mentioned'
+  assert.throws(() => prepareTask({ ...starter, examples }), /does not normalize/)
+  const money = structuredClone(starter)
+  money.schema.price = { type: 'money', unit: 'USD' }
+  money.examples[0].input += ' Budget $450k.'
+  money.examples[0].output.price = 450000
+  assert.equal(prepareTask(money).train[0].labels.at(-1).text, '$450k')
+})
+
+test('CLI trains reusable cartridges offline and never trains on test labels', { skip: ALLOW_CI_MODEL_SKIP }, async () => {
+  const { pathToFileURL } = await import('node:url')
+  const modelDir = requireLocalModelDir()
+  const tiers = ['standard', 'pro'].every(t => fs.existsSync(path.join(modelDir, t + '.base.func')))
+    ? ['light', 'standard', 'pro'] : ['light']
+  await withTempDirAsync(async cwd => {
+    const run = (...args) => spawnSync(process.execPath, [path.join(ROOT, 'bin/funcs.mjs'), ...args],
+      { cwd, encoding: 'utf8', env: { ...process.env, FUNCS_CACHE_DIR: cwd } })
+    assert.equal(run('train', 'init').status, 0)
+    assert.notEqual(run('train', 'init').status, 0)
+    const result = run('train', 'task.json', '--model-dir', modelDir, '--tier', tiers.length > 1 ? 'all' : 'light', '--json')
+    assert.equal(result.status, 0, result.stderr)
+    const { out, models } = JSON.parse(result.stdout)
+    assert.deepEqual(Object.keys(models), tiers)
+    assert.equal(run('verify', out).status, 0)
+    assert.match(run('train', 'task.json').stderr, /already exists/)
+    const entry = path.join(out, 'task.mjs')
+    const { schema, options } = await import(pathToFileURL(entry))
+    assert.throws(() => options('intent'), /Available tiers/)
+    for (const tier of tiers) {
+      const bytes = fs.readFileSync(options(tier).cartridge)
+      assert.equal(bytes.length, models[tier].bytes)
+      assert.ok(!bytes.includes('Cedar Loop'))
+      assert.equal(models[tier].trained.correct, 4)
+      assert.equal(models[tier].trained.returned, 4)
+      assert.equal(models[tier].trained.expected, 4)
+    }
+    const api = await import('@rosswaycaster/funcs')
+    const { getConfig } = await import('../dist/models.mjs')
+    const old = getConfig()
+    try {
+      api.configure({ modelDir })
+      const ex = await api.extract.create(schema, options())
+      const { fields } = await ex.run('Hiked 9 miles on Silver Creek.')
+      assert.deepEqual(fields, { trail: 'Silver Creek', miles: 9 })
+      if (tiers.length > 1) await assert.rejects(ex.swapCartridge(options('pro').cartridge), /model tier/)
+      ex.dispose()
+      await assert.rejects(api.extract.create({ miles: schema.miles, trail: schema.trail }, options()), /schema mismatch/)
+    } finally {
+      api.configure(old)
+    }
+    const changed = JSON.parse(fs.readFileSync(path.join(cwd, 'task.json')))
+    changed.test = [{ input: 'Cloudy afternoon', output: {} }]
+    fs.writeFileSync(path.join(cwd, 'package.json'), '{"type":"commonjs"}')
+    fs.writeFileSync(path.join(cwd, 'different.ts'), 'export default ' + JSON.stringify(changed) + ' as const')
+    const repeat = run('train', 'different.ts', '--model-dir', modelDir, '--json')
+    assert.equal(repeat.status, 0, repeat.stderr)
+    const report = JSON.parse(repeat.stdout)
+    assert.equal(report.models.light.trained.recall, null)
+    assert.deepEqual(fs.readFileSync(path.join(report.out, 'light-different.func')), fs.readFileSync(options().cartridge))
+    fs.copyFileSync(path.join(cwd, 'task.json'), path.join(cwd, 'invoice.json'))
+    assert.equal(run('train', 'invoice.json', '--model-dir', modelDir).status, 0)
+    assert.ok(fs.existsSync(path.join(cwd, 'invoice.trained/light-invoice.func')))
+    assert.equal(run('verify', 'invoice.trained').status, 0)
+    fs.copyFileSync(path.join(ROOT, 'cartridges/light-invoice.func'), path.join(cwd, 'invoice.trained/light-invoice.func'))
+    assert.notEqual(run('verify', 'invoice.trained').status, 0)
+  })
+})
+
 test('6a. CLI inspect & verify on checked-in cartridges and synthetic .mem.func', async () => {
   const fmem = await import('../dist/fmem.mjs')
   const utils = await import('../dist/utils.mjs')
@@ -1587,6 +1704,28 @@ test('6b. CLI pull (single & multi-tier), inspect .base.func, & verify valid + c
     assert.ok(fs.existsSync(path.join(outSingle, 'light.base.func')))
     assert.ok(fs.existsSync(path.join(outSingle, 'ettin.vocab.json')))
     assert.ok(fs.existsSync(path.join(outSingle, 'models.manifest.json')))
+
+    // A staged mirror supplies the larger cartridges, with legacy flat names intact.
+    fs.cpSync(path.join(ROOT, 'cartridges'), srcDir, { recursive: true })
+    const available = ['light', 'intent']
+    for (const tier of ['standard', 'pro']) {
+      const file = tier + '.base.func'
+      const source = path.join(requireLocalModelDir(), file)
+      if (fs.existsSync(source)) {
+        fs.copyFileSync(source, path.join(srcDir, file))
+        available.push(tier)
+      }
+    }
+    const tierOut = path.join(tmpRoot, 'with-carts')
+    const tierPull = spawnSync(process.execPath, [cliPath, 'pull', ...available, '--cartridges', '--source', srcDir, '--out', tierOut], { encoding: 'utf8' })
+    assert.equal(tierPull.status, 0, tierPull.stderr)
+    for (const entry of Object.values(JSON.parse(readText('models.manifest.json')).cartridges)) {
+      if (available.includes(entry.base)) assert.equal(sha256Hex(fs.readFileSync(path.join(tierOut, entry.file))), entry.sha256)
+    }
+    const verifyCarts = () => spawnSync(process.execPath, [cliPath, 'verify', tierOut], { encoding: 'utf8' })
+    assert.equal(verifyCarts().status, 0)
+    fs.copyFileSync(path.join(tierOut, 'light-booking.func'), path.join(tierOut, 'light-invoice.func'))
+    assert.match(verifyCarts().stderr, /FAIL light-invoice.func: SHA-256 mismatch/)
 
     // Multi-tier pull (light intent)
     const pullMulti = spawnSync(process.execPath, [cliPath, 'pull', 'light', 'intent', '--source', srcDir, '--out', outMulti], {
@@ -1695,7 +1834,7 @@ test('8. scripts/stage-release-assets.mjs works with temp mock --source / --cach
     const mockManifest = {
       version: '0.1.0',
       mirrors: [
-        'https://huggingface.co/funcs-com/funcs-v0.1/resolve/main/',
+        'https://huggingface.co/rosswaycaster/funcs-v0.1/resolve/main/',
         'https://github.com/rosswaycaster/funcs/releases/download/v0.1.0/'
       ],
       vocabs: {

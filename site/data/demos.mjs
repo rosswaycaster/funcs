@@ -11,26 +11,26 @@ export const SYNC_EXTRACT_SCHEMA = {
 
 export const SYNC_EXTRACT_PRESETS = [
   {
-    label: 'Handoff note (emoji-safe)',
-    text: '🚀 Contact nadia@northstar.io, budget 250 USD, timeout 2h30m, due 2026-07-12, priority: high'
+    label: 'Handoff note',
+    text: 'Contact nadia@northstar.io, budget 250 USD, timeout 2h30m, due 2027-07-12, priority high.'
   },
   {
     label: 'Slack request',
     text: 'Send details to dev@acme.io — cap spend at 1,200 USD, SLA 45 minutes, ship by 2026-08-15, priority medium.'
   },
   {
-    label: 'Negated & uncertain (refuses safely)',
+    label: 'Unclear budget',
     text: 'Not 50 USD and not high priority, maybe somewhere around 100 USD to 200 USD later.'
   }
 ]
 
-// Real schemas matched 1:1 to compiled /funcs/{booking,invoice,support}.func cartridges
+// Each demo schema matches its corresponding extraction cartridges.
 export const CARTRIDGE_DOMAINS = [
   {
     id: 'booking',
     label: 'Shipping & Bookings',
-    file: 'booking.func',
-    url: '/cartridges/booking.func',
+    file: 'light-booking.func',
+    url: '/cartridges/light-booking.func',
     sizeLabel: '100 KB',
     schema: {
       orderId: { type: 'string', description: 'booking, shipment, or order identifier', aliases: ['booking id', 'order #', 'shipment id'], required: true },
@@ -71,7 +71,7 @@ export const CARTRIDGE_DOMAINS = [
         text: 'Modify order BK-3044 for David Okafor (action: update): add 4 of SKU-102 (Thermal Labels) and remove 1 of SKU-889 (Barcode Scanner). Deliver to Austin, ZIP 78701 on 2026-08-03. Special instructions: Call receiving desk 15 minutes prior.'
       },
       {
-        label: 'Mid-sentence correction',
+        label: 'Corrected date',
         text: '📦 Order ORD-7710 for Hannah Berg: reschedule delivery to 2026-09-02, wait no make that 2026-09-09 in Seattle (98101).'
       },
       {
@@ -84,8 +84,8 @@ export const CARTRIDGE_DOMAINS = [
   {
     id: 'invoice',
     label: 'Invoices & Receipts',
-    file: 'invoice.func',
-    url: '/cartridges/invoice.func',
+    file: 'light-invoice.func',
+    url: '/cartridges/light-invoice.func',
     sizeLabel: '101 KB',
     schema: {
       vendor: { type: 'string', description: 'merchant, supplier, or vendor company name issuing the invoice or receipt', aliases: ['merchant', 'supplier', 'biller', 'from'], required: true },
@@ -114,7 +114,7 @@ export const CARTRIDGE_DOMAINS = [
     },
     presets: [
       {
-        label: 'Receipt with line items',
+        label: 'Itemized receipt',
         text: 'Receipt #RCP-8812 from Harbor Café Supply (USD), paid in full: 3 x Espresso Filter Packs @ $18.00 = $54.00; 2 x Oat Milk Cases @ $24.00 = $48.00. Subtotal $102.00, tax $8.16, total $110.16. Notes: Deliver to kitchen counter.'
       },
       {
@@ -122,7 +122,7 @@ export const CARTRIDGE_DOMAINS = [
         text: 'Invoice INV-2026-104 from Northstar Paper Co. Currency: USD. Subtotal $400.00, tax $32.00, total $432.00. Due 2026-05-15 under Net 30 terms. Status: unpaid.'
       },
       {
-        label: 'Negated tax withheld',
+        label: 'Excluded tax',
         text: 'Bill #INV-3341 from Kestrel Security: subtotal $600.00, no tax applies (do not add $48.00 tax), total $600.00, Due on receipt, not yet paid.'
       },
       {
@@ -135,8 +135,8 @@ export const CARTRIDGE_DOMAINS = [
   {
     id: 'support',
     label: 'Support Tickets',
-    file: 'support.func',
-    url: '/cartridges/support.func',
+    file: 'light-support.func',
+    url: '/cartridges/light-support.func',
     sizeLabel: '100 KB',
     schema: {
       customerName: { type: 'string', description: 'name of the customer or user reporting the issue', aliases: ['customer', 'reporter', 'user'], required: true },
@@ -162,15 +162,15 @@ export const CARTRIDGE_DOMAINS = [
     },
     presets: [
       {
-        label: 'Incident with affected systems',
+        label: 'Service outage',
         text: 'Case #SUP-912 reported by Marcus Vance (pro): high severity in API Gateway. Affected systems: auth-proxy in us-east-1 (ERR_502) and token-issuer in eu-west-1 (ERR_504). Workaround exists by retrying; do not escalate. Summary: intermittent gateway timeouts during peak sync.'
       },
       {
-        label: 'Critical escalation',
+        label: 'Critical incident',
         text: 'Ticket INC-4410 from Elena Rostova (enterprise tier): severity critical in Billing Webhooks. No workaround available; escalation needed immediately.'
       },
       {
-        label: 'Emoji & Unicode safety',
+        label: 'Unicode ticket',
         text: '🚨 Ticket #INC-808 — Reporter: Zoë Müller (enterprise). Area: SSO SAML 🔐. Severity: high. Affected: idp-bridge in eu-central-1 (SAML_401). Escalation needed.'
       },
       {
@@ -201,11 +201,11 @@ export const PALETTE_COMMANDS = [
 ]
 
 export const INTENT_PRESETS = [
-  { label: 'Copy this card', q: 'Make an exact copy of the selected card frame' },
-  { label: 'Disabled guard', q: 'Flatten all visible layers down into one bitmap image' },
-  { label: 'Mid-sentence change', q: 'Turn the badge 90 degrees clockwise, wait no, mirror it left to right instead' },
-  { label: 'Ambiguous query', q: 'Export the selected artboard as an image file' },
-  { label: 'Negation ("never delete")', q: "Never delete the selected layer, don't touch anything" }
+  { label: 'Match a command', q: 'Make an exact copy of the selected card frame' },
+  { label: 'Disabled command', q: 'Flatten all visible layers down into one bitmap image' },
+  { label: 'Change of mind', q: 'Turn the badge 90 degrees clockwise, wait no, mirror it left to right instead' },
+  { label: 'Ambiguous request', q: 'Export the selected artboard as an image file' },
+  { label: 'Negation', q: "Never delete the selected layer, don't touch anything" }
 ]
 
 // Sample fixture for @rosswaycaster/funcs/core resolve, targets, pipe, and compose sandboxes
@@ -294,6 +294,22 @@ const commands = [
 const match = await intent('Group these layers', commands)
 console.log(match.status, match.value)`,
 
+  fallback: `import { intent } from '@rosswaycaster/funcs'
+
+const commands = ['Duplicate Selection', 'Group Layers',
+  'Delete Selection']
+
+// Pass your own server handler to allow remote suggestions.
+export async function suggest(text, askLLM) {
+  const match = await intent(text, commands, {
+    escalateBelow: 0.75
+  })
+  if (match.route === 'escalate' && askLLM) {
+    return askLLM(text, commands)
+  }
+  return match
+}`,
+
   memory: `import { intent } from '@rosswaycaster/funcs'
 
 const palette = await intent.create([
@@ -315,6 +331,35 @@ npx @rosswaycaster/funcs inspect ./public/funcs/booking.func`
 
 export const CLI_SNIPPETS = {
   pullAndVerify: SETUP_SNIPPETS.selfHost,
+  train: `npm run build
+node bin/funcs.mjs train init hikes.json
+node bin/funcs.mjs train hikes.json --tier all`,
+  task: `{
+  "schema": { "trail": "string" },
+  "examples": [
+    { "input": "Hiked Oak Ridge.",
+      "output": { "trail": "Oak Ridge" } },
+    { "input": "Finished Cedar Loop.",
+      "output": { "trail": "Cedar Loop" } },
+    { "input": "Blue Lake was muddy.",
+      "output": { "trail": "Blue Lake" } },
+    { "input": "No hike today.", "output": {} }
+  ],
+  "test": [
+    { "input": "Hiked Silver Creek.",
+      "output": { "trail": "Silver Creek" } }
+  ]
+}`,
+  use: `import { extract } from '@rosswaycaster/funcs'
+import { schema, options } from './hikes.trained/task.mjs'
+
+const model = await extract.create(schema, options('standard'))
+try {
+  const result = await model.run('Hiked 5 miles on Willow Pass.')
+  console.log(result.fields)
+} finally {
+  model.dispose()
+}`,
   configureAndPreload: `import { configure, preload } from '@rosswaycaster/funcs'
 
 configure({ modelBaseUrl: '/funcs' })
@@ -355,7 +400,7 @@ console.log(result.fields)`,
       ['cartridge', 'BinarySource', 'Task cartridge as a URL, file path, Uint8Array or ArrayBuffer.'],
       ['memory', 'BinarySource', 'Optional 4–16 KB .mem.func per-user correction memory.'],
       ['escalateBelow', 'number', 'Flag low-confidence results for your app to handle.'],
-      ['backend', "'auto' | 'webgpu' | 'wasm'", 'Use automatic WebGPU detection with a WebAssembly fallback or choose a backend.']
+      ['backend', "'auto' | 'webgpu' | 'wasm'", 'Cartridges use WebAssembly. For extraction without a cartridge, auto can select WebGPU.']
     ],
     tryMode: 'sync',
     sampleInput: 'Contact nadia@northstar.io, budget $250, due 2026-07-12'
@@ -623,11 +668,11 @@ export const SPECS_DATA = {
   footprint: [
     ['npm package', 'Under 140 KB packed · No runtime dependencies · MIT'],
     ['Runtimes', 'Chrome, Safari and Firefox with WebGPU or WebAssembly · Node.js 24 and later'],
-    ['Extraction models', 'light 8.3 MB · standard 15.3 MB · pro 32.1 MB · MIT'],
-    ['Intent model', '15.8 MB · Apache-2.0'],
-    ['Cartridges', '48–101 KB per task, 46–94 KB compressed · Under 1 ms to swap'],
+    ['Extraction models', 'Compressed sizes · Light 8.3 MB · Standard 15.3 MB · Pro 32.1 MB · MIT'],
+    ['Intent model', '15.8 MB compressed · Apache-2.0'],
+    ['Cartridges', 'Demo files range from 48 to 179 KB uncompressed, depending on the task and model'],
     ['User memory', '4–16 KB per user · About 19 µs to update'],
-    ['Warm latency', 'Under 1 ms for synchronous calls · 12–20 ms on WebGPU · 11–70 ms on WebAssembly']
+    ['Latency', 'Depends on the device, model, text and schema. See the homepage for measured examples.']
   ],
   goodFit: [
     'Fill a form from an email or extract line items from an invoice.',

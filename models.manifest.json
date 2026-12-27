@@ -1,10 +1,10 @@
 {
-  "version": "0.1.0",
+  "version": "0.1.1",
   "mirrors": [
-    "https://huggingface.co/funcs-com/funcs-v0.1/resolve/main/",
+    "https://huggingface.co/rosswaycaster/funcs-v0.1/resolve/main/",
     "https://github.com/rosswaycaster/funcs/releases/download/v0.1.0/"
   ],
-  "cdnBaseUrl": "https://huggingface.co/funcs-com/funcs-v0.1/resolve/main/",
+  "cdnBaseUrl": "https://huggingface.co/rosswaycaster/funcs-v0.1/resolve/main/",
   "mirrorBaseUrl": "https://github.com/rosswaycaster/funcs/releases/download/v0.1.0/",
   "vocabs": {
     "ettin": {
@@ -192,6 +192,120 @@
       "gzip9Bytes": 94117,
       "sha256": "9acf874f676d449be72a8a01104ebc0fa939abf43a9467a42bdec628b0f16408",
       "license": "MIT / Apache-2.0"
+    },
+    "light-booking": {
+      "name": "booking",
+      "file": "light-booking.func",
+      "base": "light",
+      "format": "cartridge-v2",
+      "rawBytes": 100352,
+      "gzip9Bytes": 92780,
+      "sha256": "84e47abea06ab84320dcb81fa3215b517539fd02d625e08295bf221a172b9187",
+      "license": "MIT"
+    },
+    "light-invoice": {
+      "name": "invoice",
+      "file": "light-invoice.func",
+      "base": "light",
+      "format": "cartridge-v2",
+      "rawBytes": 101520,
+      "gzip9Bytes": 94068,
+      "sha256": "b042b5c062dda4603cf6ee62cede49fa820b166cdcb3f7243fd63404c07ad9d8",
+      "license": "MIT"
+    },
+    "light-support": {
+      "name": "support",
+      "file": "light-support.func",
+      "base": "light",
+      "format": "cartridge-v2",
+      "rawBytes": 99760,
+      "gzip9Bytes": 92622,
+      "sha256": "66f0a97f0dfc2154787882f2fdaef64c42af51804f5456035ff8609dff66f139",
+      "license": "MIT"
+    },
+    "standard-booking": {
+      "name": "booking",
+      "file": "standard-booking.func",
+      "base": "standard",
+      "format": "cartridge-v2",
+      "rawBytes": 139264,
+      "gzip9Bytes": 128878,
+      "sha256": "8a35db51c7d9383f723e0fe7a74cac5f6b71ef66a068d16b3947f20791c37800",
+      "license": "MIT"
+    },
+    "standard-invoice": {
+      "name": "invoice",
+      "file": "standard-invoice.func",
+      "base": "standard",
+      "format": "cartridge-v2",
+      "rawBytes": 140432,
+      "gzip9Bytes": 129621,
+      "sha256": "850a87ec2c886e8f419f7fd3a21572da43440b42c13c538197e306d189a63e50",
+      "license": "MIT"
+    },
+    "standard-support": {
+      "name": "support",
+      "file": "standard-support.func",
+      "base": "standard",
+      "format": "cartridge-v2",
+      "rawBytes": 138672,
+      "gzip9Bytes": 128246,
+      "sha256": "1d4f12a4a450d5929dd25bc6b6b8baab9ef1b5d1e07fe2f2505f0a0c434881ea",
+      "license": "MIT"
+    },
+    "pro-booking": {
+      "name": "booking",
+      "file": "pro-booking.func",
+      "base": "pro",
+      "format": "cartridge-v2",
+      "rawBytes": 178176,
+      "gzip9Bytes": 163922,
+      "sha256": "4335c22401a2668cba1f4a8acd760982f7f03ef05451608d2b99f370073958e0",
+      "license": "MIT"
+    },
+    "pro-invoice": {
+      "name": "invoice",
+      "file": "pro-invoice.func",
+      "base": "pro",
+      "format": "cartridge-v2",
+      "rawBytes": 179344,
+      "gzip9Bytes": 164768,
+      "sha256": "27e9b8506691bfc5162c6079e2a7f4184de4a3e15db155ecb4ddeb6fee121a3e",
+      "license": "MIT"
+    },
+    "pro-support": {
+      "name": "support",
+      "file": "pro-support.func",
+      "base": "pro",
+      "format": "cartridge-v2",
+      "rawBytes": 177584,
+      "gzip9Bytes": 163603,
+      "sha256": "7ec9844d746191c4729c9e2c7fe8484161e4089a1dcf6999ec22e8ec00940431",
+      "license": "MIT"
+    },
+    "intent-editor": {
+      "name": "editor",
+      "file": "intent-editor.func",
+      "base": "intent",
+      "format": "cartridge-v1",
+      "rawBytes": 48480,
+      "gzip9Bytes": 46399,
+      "sha256": "2f06041731b8cd8e3dbfb4e21c3664bf234215604f59ffaba5955be8f972ebec",
+      "license": "MIT / Apache-2.0"
+    },
+    "intent-commerce": {
+      "name": "commerce",
+      "file": "intent-commerce.func",
+      "base": "intent",
+      "format": "cartridge-v1",
+      "rawBytes": 99360,
+      "gzip9Bytes": 94062,
+      "sha256": "9acf874f676d449be72a8a01104ebc0fa939abf43a9467a42bdec628b0f16408",
+      "license": "MIT / Apache-2.0"
     }
-  }
+  },
+  "cartridgeMirrors": [
+    "https://huggingface.co/rosswaycaster/funcs-v0.1/resolve/v0.1.1/",
+    "https://github.com/rosswaycaster/funcs/releases/download/v0.1.1/"
+  ]
 }

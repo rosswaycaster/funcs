@@ -1,4 +1,5 @@
-import { extract } from 'funcs'
+import { CARTRIDGE_DOMAINS } from '../site/data/demos.mjs'
+import { extract } from '@rosswaycaster/funcs'
 
 const syncNote = 'Contact nadia@northstar.io, budget 250 USD, due 2026-07-12'
 const quick = extract(syncNote, {
@@ -8,15 +9,10 @@ const quick = extract(syncNote, {
 })
 console.log('Sync Tier 0:', quick.status, quick.fields)
 
-const bookingSchema = {
-  orderId: { type: 'string', required: true },
-  customer: { type: 'string', required: true },
-  actionType: { type: 'enum', values: ['create', 'update', 'reroute', 'cancel'], required: true },
-  specialInstructions: { type: 'string', nullable: true }
-}
+const bookingSchema = CARTRIDGE_DOMAINS.find(d => d.id === 'booking').schema
 const extractor = await extract.create(bookingSchema, {
   tier: 'light',
-  cartridge: new URL('../cartridges/booking.func', import.meta.url),
+  cartridge: new URL('../cartridges/light-booking.func', import.meta.url),
   escalateBelow: 0.75
 })
 const res = await extractor.run('Order #ORD-5501 for Nadia Chen: reroute shipment. Leave at dock B.')

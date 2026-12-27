@@ -5,6 +5,7 @@
   "rewrites": [
     { "source": "/", "destination": "/site/index.html" },
     { "source": "/playground", "destination": "/site/playground.html" },
+    { "source": "/trainer", "destination": "/site/trainer.html" },
     { "source": "/docs", "destination": "/site/docs.html" }
   ],
   "headers": [

@@ -200,5 +200,5 @@ export function isLocalSiteHost() {
 export function getSiteModelBaseUrl() {
   return isLocalSiteHost()
     ? '/funcs/'
-    : 'https://huggingface.co/funcs-com/funcs-v0.1/resolve/main/'
+    : 'https://huggingface.co/rosswaycaster/funcs-v0.1/resolve/main/'
 }

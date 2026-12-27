@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trainer — funcs</title>
+  <meta name="description" content="Train an extraction cartridge in your browser. Label examples, test the results and download a .func file for JavaScript.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="funcs">
+  <meta property="og:title" content="Trainer — funcs">
+  <meta property="og:description" content="Train an extraction cartridge in your browser. Label examples, test the results and download a .func file for JavaScript.">
+  <meta property="og:url" content="https://funcs.com/trainer">
+  <meta property="og:image" content="https://funcs.com/site/brand/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Trainer — funcs">
+  <meta name="twitter:description" content="Train an extraction cartridge in your browser. Label examples, test the results and download a .func file for JavaScript.">
+  <meta name="twitter:image" content="https://funcs.com/site/brand/og-image.png">
+  <link rel="icon" type="image/svg+xml" href="/site/brand/icon/favicon.svg">
+  <link rel="preload" href="/site/brand/fonts/GoogleSansFlex-Latin.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="/site/styles.css">
+  <link rel="stylesheet" href="/site/playground.css">
+  <link rel="stylesheet" href="/site/trainer.css">
+</head>
+<body>
+  <a class="skip" href="#top">Skip to content</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/" aria-label="Funcs home">
+        <img src="/site/brand/logo/funcs-logo.svg" alt="funcs" width="114" height="36">
+      </a>
+      <nav class="top-nav" aria-label="Primary">
+        <a class="how-link" href="/#how-it-works">How it works</a>
+        <a href="/playground">Playground</a>
+        <a href="/trainer" aria-current="page">Trainer</a>
+        <a href="/docs">Docs</a>
+        <a class="github-link" href="https://github.com/rosswaycaster/funcs" aria-label="Funcs on GitHub">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 .7a11.6 11.6 0 0 0-3.67 22.6c.58.1.79-.25.79-.56v-2.15c-3.23.7-3.91-1.37-3.91-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.73.08-.71.08-.71 1.16.08 1.78 1.19 1.78 1.19 1.03 1.78 2.72 1.27 3.39.97.1-.75.4-1.27.74-1.56-2.58-.29-5.29-1.29-5.29-5.73 0-1.27.45-2.3 1.19-3.11-.12-.3-.52-1.48.12-3.08 0 0 .97-.31 3.19 1.19a11.1 11.1 0 0 1 5.8 0c2.21-1.5 3.19-1.19 3.19-1.19.64 1.6.24 2.78.12 3.08.74.81 1.19 1.84 1.19 3.11 0 4.45-2.72 5.43-5.31 5.72.42.36.79 1.06.79 2.15v3.19c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"/>
+          </svg>
+          <span>GitHub ↗</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top" class="container playground-main trainer-main">
+    <div class="pg-heading">
+      <h1 class="page-title" id="train">Train a cartridge</h1>
+      <div class="pg-row">
+        <p class="page-description">Teach <code>extract()</code> to recognize fields in your text. A cartridge is a small file your app loads alongside a Funcs model.</p>
+        <span id="runtime-pill" data-wasm="lazy">Runs in your browser</span>
+      </div>
+    </div>
+    <section class="pg-studio" id="pane-train" aria-labelledby="train" spellcheck="false">
+      <input id="tr-file" type="file" accept=".json,application/json" hidden>
+      <div id="tr-welcome">
+        <div class="tr-intro">
+          <h2>What do you want to extract?</h2>
+          <p>Start by naming the fields your app needs, or load a set of labeled bird sightings to see how it works.</p>
+          <div class="tr-buttons">
+            <button class="btn-brick" id="tr-create" aria-haspopup="dialog">Create fields <span aria-hidden="true">→</span></button>
+            <button class="btn-subtle" id="tr-load">Load example</button>
+            <button class="pg-link" id="tr-open">Import JSON</button>
+          </div>
+        </div>
+        <figure class="tr-figure" aria-label="Example of extracting count, species and site from a bird sighting">
+          <figcaption>Example input</figcaption>
+          <p>Spotted <mark data-color="0">4</mark> <mark data-color="1">barn owls</mark> at <mark data-color="2">Willow Farm</mark>.</p>
+          <dl>
+            <div data-color="0"><dt>count</dt><dd>4</dd></div>
+            <div data-color="1"><dt>species</dt><dd>barn owls</dd></div>
+            <div data-color="2"><dt>site</dt><dd>Willow Farm</dd></div>
+          </dl>
+        </figure>
+      </div>
+      <div id="tr-editor" hidden>
+        <header class="pg-row tr-bar">
+          <h2 id="tr-task-name">Examples</h2>
+          <div class="tr-buttons">
+            <button class="pg-link" id="tr-new">New task</button>
+            <button class="pg-link" id="tr-example">Load example</button>
+            <button class="pg-link" id="tr-import">Import JSON</button>
+
+            <button class="pg-link" id="tr-save"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Save JSON</button>
+          </div>
+        </header>
+        <div class="pg-split">
+          <div class="pg-source">
+            <div class="pg-row">
+              <div class="seg-group" role="group" aria-label="Examples">
+                <button id="tr-examples">Training</button>
+                <button id="tr-test">Test</button>
+              </div>
+              <button class="pg-link" id="tr-add">+ Add example</button>
+            </div>
+            <p class="pg-detail" id="tr-hint"></p>
+            <div id="tr-list"></div>
+          </div>
+          <div class="pg-result">
+            <div class="pg-row">
+              <h3><label for="tr-text" id="tr-number">Example</label></h3>
+              <button class="pg-link" id="tr-delete" aria-label="Delete example" title="Delete example"><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3m-9 0 1 15h10l1-15M10 10v7m4-7v7"/></svg></button>
+            </div>
+            <textarea id="tr-text" rows="3" placeholder="Type or paste a sample of your text…"></textarea>
+            <div class="pg-row tr-fields-head">
+              <h3>Expected fields</h3>
+              <button class="pg-link" id="tr-edit" aria-haspopup="dialog">Edit fields</button>
+            </div>
+            <p class="pg-detail">Select text above, then click a field name to label it. Leave missing values blank.</p>
+            <div id="tr-labels"></div>
+          </div>
+        </div>
+      </div>
+      <p role="alert" id="tr-error"></p>
+      <div class="pg-foot pg-row" id="tr-controls" hidden>
+        <label>Model
+          <select id="tr-tier">
+            <option value="light">Light · 9.4 MB</option>
+            <option value="standard">Standard · 17.5 MB</option>
+            <option value="pro">Pro · 36.9 MB</option>
+          </select>
+        </label>
+        <span class="pg-detail" id="tr-progress" role="status">Save JSON to keep your examples.</span>
+        <button id="tr-start" class="btn-brick">Train cartridge</button>
+        <button id="tr-cancel" class="btn-subtle" hidden>Cancel</button>
+      </div>
+      <div id="tr-results" hidden>
+        <header class="pg-row tr-bar">
+          <button id="tr-back" class="pg-link">← Edit examples</button>
+          <button id="tr-download" class="btn-brick">Download .func</button>
+        </header>
+        <div class="pg-split">
+          <div class="pg-source">
+            <h2 id="tr-title" tabindex="-1"></h2>
+            <p id="tr-summary" class="pg-detail"></p>
+            <table>
+              <thead><tr><th>Model</th><th>Precision</th><th>Recall</th></tr></thead>
+              <tbody id="tr-scores"></tbody>
+            </table>
+            <p class="pg-detail" id="tr-advice"></p>
+            <p class="pg-detail"><strong>Precision</strong> is the share of returned values that were correct.<br><strong>Recall</strong> is the share of expected values the model found.</p>
+            <details id="tr-misses"><summary>Review test results</summary><div id="tr-review"></div></details>
+          </div>
+          <div class="pg-result">
+            <h2><label for="tr-query">Try new text</label></h2>
+            <textarea id="tr-query" rows="3" placeholder="Paste a new example to extract fields…"></textarea>
+            <button id="tr-run" class="btn-primary">Run extraction</button>
+            <p id="tr-found" class="pg-detail"></p>
+            <pre id="tr-output" class="code-block" aria-live="polite"></pre>
+          </div>
+        </div>
+        <details class="pg-foot" id="tr-usage">
+          <summary><img src="/site/brand/mark/funcs-mark.svg" alt="" width="20" height="20">Use this cartridge in JavaScript</summary>
+          <p class="pg-detail" id="tr-instructions"></p>
+          <button class="pg-link" id="tr-copy">Copy code</button>
+          <pre class="code-block" id="tr-code"></pre>
+        </details>
+      </div>
+      <dialog id="tr-dialog" aria-labelledby="tr-dialog-title">
+        <form id="tr-form" autocomplete="off">
+          <h2 id="tr-dialog-title">Edit fields</h2>
+          <p class="pg-detail">Define the values to extract from each example.</p>
+          <div id="tr-fields"></div>
+          <button type="button" class="pg-link" id="tr-field-add">+ Add field</button>
+          <p role="alert" id="tr-field-error"></p>
+          <div class="tr-buttons">
+            <button type="button" class="btn-subtle" id="tr-close">Cancel</button>
+            <button class="btn-brick" id="tr-apply">Save fields</button>
+          </div>
+        </form>
+      </dialog>
+    </section>
+    <section class="tr-guide" aria-label="How training works">
+      <div>
+        <h2><span>1</span> Label examples</h2>
+        <p>Give each field a name and type. Add at least four training texts. Select a value and click its field name. Leave absent fields blank.</p>
+      </div>
+      <div>
+        <h2><span>2</span> Test on fresh text</h2>
+        <p>Label at least one different example under Test. Choose a model and train. Compare what it found with and without your cartridge.</p>
+      </div>
+      <div>
+        <h2><span>3</span> Use it in your app</h2>
+        <p>Download the <code>.func</code> file and copy the JavaScript for your model. Save the task as JSON to edit or retrain it later.</p>
+      </div>
+    </section>
+    <div class="tr-help">Your examples stay in this tab. Training downloads model files as needed. <a href="/docs#training">Read the training guide →</a></div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <a href="/" aria-label="Funcs home"><img src="/site/brand/logo/funcs-logo-on-dark.svg" alt="funcs" width="103" height="32"></a>
+      <a class="license" href="https://github.com/rosswaycaster/funcs/blob/main/LICENSE">MIT License</a>
+      <nav aria-label="Footer">
+        <a href="/#how-it-works">How it works</a>
+        <a href="/playground">Playground</a>
+        <a href="/trainer">Trainer</a>
+        <a href="/docs">Docs</a>
+        <a href="/docs#specs">Specs</a>
+        <a href="https://github.com/rosswaycaster/funcs">GitHub ↗</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script type="module" src="/site/pages/trainer.mjs"></script>
+</body>
+</html>

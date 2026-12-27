@@ -1,0 +1,16 @@
+{
+  "schema": { "trail": "string", "miles": "number" },
+  "examples": [
+    {"input":"Hiked 12 miles on Cedar Loop.", "output":{"trail":"Cedar Loop","miles":12}},
+    {"input":"Walked 3 miles on Oak Ridge.", "output":{"trail":"Oak Ridge","miles":3}},
+    {"input":"Finished Pine Bend after 7 miles.", "output":{"trail":"Pine Bend","miles":7}},
+    {"input":"Eagle Peak was 4 miles long.", "output":{"trail":"Eagle Peak","miles":4}},
+    {"input":"We hiked 6 miles along Blue Lake.", "output":{"trail":"Blue Lake","miles":6}},
+    {"input":"Trail closed today.", "output":{}}
+  ],
+  "test": [
+    {"input":"Hiked 9 miles on Silver Creek.", "output":{"trail":"Silver Creek","miles":9}},
+    {"input":"Red Valley was 8 miles long.", "output":{"trail":"Red Valley","miles":8}},
+    {"input":"It rained yesterday.", "output":{}}
+  ]
+}

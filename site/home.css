@@ -13,7 +13,7 @@
   background-size: 20px 20px;
   mask-image: linear-gradient(105deg, transparent 22%, #000 80%);
 }
-.hero-grid, .setup, .architecture .container {
+.hero-grid, .setup, .architecture .container, .bench-grid {
   display: grid;
   align-items: center;
   grid-template-columns: 45fr 52fr;
@@ -77,6 +77,7 @@ h1 em { font-style: normal; color: var(--funcs-brick-red); }
 }
 .compatibility { margin-top: 18px; font-size: 14px; color: var(--ink-subtle); }
 .compatibility span { margin-inline: 6px; }
+.compatibility a { font-weight: 600; }
 
 .demo {
   --pad: 22px;
@@ -253,7 +254,13 @@ h1 em { font-style: normal; color: var(--funcs-brick-red); }
 #hero-question:not(:empty) { margin-top: 10px; color: #ffcc89; font-size: 15px; }
 #hero-live-panel:has(#intent-options:not([hidden])) {
   --editor-height: 76px;
-  --result-height: 184px;
+  --result-height: auto;
+}
+/* Keep the same space for matching, resolved and blocked commands. */
+#intent-options:not([hidden]) ~ .output #hero-json {
+  height: 7lh;
+  overflow: auto;
+  outline-offset: -2px;
 }
 #intent-options {
   margin: -8px var(--pad) 14px;
@@ -344,6 +351,85 @@ h2 { font-size: clamp(32px, 3vw, 42px); font-weight: 660; line-height: 1.15; let
 .features h2 { font-size: 24px; letter-spacing: -.035em; }
 h2 + p { color: var(--ink-muted); margin-top: 14px; font-size: 18px; max-width: 415px; text-wrap: pretty; }
 .features p { font-size: 16.5px; margin-top: 10px; }
+.bench-grid {
+  align-items: start;
+  grid-template-columns: 35fr 65fr;
+  gap: 4%;
+  border-top: 1px solid var(--border);
+  padding-block: 54px 60px;
+}
+.bench-grid h3 { margin: 0; font-size: 24px; letter-spacing: -.035em; line-height: 1.2; text-wrap: balance; }
+.bench-grid h3 + p { color: var(--ink-muted); margin-top: 10px; text-wrap: pretty; }
+#bench-run { margin: 22px 12px 0 0; }
+#bench-result {
+  display: inline-block;
+  margin-top: 14px;
+  font: 600 15px/1.45 var(--mono);
+  color: var(--funcs-brick-red-shadow);
+}
+#bench-result:empty { display: none; }
+.bench-hint { margin-top: 12px; color: var(--ink-subtle); font-size: 14px; }
+.scores {
+  width: 100%;
+  margin: 18px 0;
+  border-collapse: collapse;
+  text-align: right;
+}
+.scores th, .scores td { padding: 10px 0 10px 12px; border-bottom: 1px solid var(--border); }
+.scores th:first-child { text-align: left; }
+@media (min-width: 621px) {
+  .scores :is(th, td):last-child { padding-right: 12px; }
+}
+.scores thead th { font-size: 14px; color: var(--ink-subtle); font-weight: 500; }
+.scores tbody th { line-height: 1.3; font-weight: 600; }
+.scores small { display: block; margin-top: 3px; font: 400 13px/1.3 var(--sans); color: var(--ink-subtle); }
+.scores td { white-space: nowrap; vertical-align: top; font: 500 15px/1.4 var(--mono); }
+.scores .funcs-models {
+  background:
+    linear-gradient(var(--funcs-brick-red), #ffb7af) left / 3px 100% no-repeat,
+    linear-gradient(#ffebe8, #fff9f8);
+  color: var(--funcs-brick-red-shadow);
+}
+.funcs-models .with-cartridge th { font-size: 14px; }
+.funcs-models .with-cartridge td { font-weight: 650; }
+@media (min-width: 621px) {
+  .funcs-models tr:not(.with-cartridge) > * { border-bottom: 0; padding-bottom: 3px; }
+  .funcs-models .with-cartridge > * { padding-top: 3px; }
+  .funcs-models .with-cartridge th { padding-left: 24px; }
+}
+.score-guide { margin-bottom: 14px; color: var(--ink-muted); font-size: 15px; text-wrap: pretty; }
+@media (min-width: 901px) and (max-width: 1060px) {
+  .scores th, .scores td { padding-left: 8px; font-size: 14px; }
+  .scores thead th { font-size: 13px; }
+  .bench-grid h2 { font-size: 29px; }
+}
+@media (max-width: 620px) {
+  .scores thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .scores, .scores tbody { display: block; text-align: left; }
+  .scores tbody tr {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr 1fr auto;
+    row-gap: 10px;
+    padding: 16px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .scores tbody th, .scores tbody td { padding: 0; border: none; }
+  .scores tbody th { grid-column: 1 / -1; font-size: 16px; }
+  .scores .funcs-models tr:not(.with-cartridge) { border-bottom: 0; padding-bottom: 6px; }
+  .scores .with-cartridge { padding-top: 6px; }
+  .scores td::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--ink-subtle);
+    font: 500 13px/1.5 var(--sans);
+  }
+}
+@media (max-width: 369px) {
+  .scores tbody tr { grid-template-columns: 1fr 1fr; }
+}
+.bench-grid summary { width: fit-content; cursor: pointer; font-weight: 600; color: var(--funcs-brick-red-shadow); }
+.bench-grid summary:hover { text-decoration: underline; }
+.bench-grid details p { margin-top: 12px; font-size: 15px; color: var(--ink-muted); }
 .patterns { margin-top: 28px; display: grid; max-width: 380px; }
 .patterns button {
   cursor: pointer;
@@ -399,7 +485,9 @@ dd:last-child { color: var(--ink-subtle); }
   .install code { font-size: 13px; }
 }
 @media (max-width: 900px) {
-  .hero-grid, .setup, .architecture .container { grid-template-columns: 1fr; max-width: 680px; gap: 40px; padding-block: 56px; }
+  .hero-grid, .setup, .architecture .container, .bench-grid { grid-template-columns: 1fr; max-width: 680px; gap: 40px; padding-block: 56px; }
+  #benchmarks { max-width: 680px; }
+
   .hero::before { mask-image: linear-gradient(transparent 25%,black); }
   h1 { font-size: min(11.4vw, 68px); }
   .intro p { max-width: 520px; margin-block: 20px 24px; }
@@ -415,6 +503,7 @@ dd:last-child { color: var(--ink-subtle); }
 @media (max-width: 520px) {
   #command-list [data-outcome] .command-example::after { display: none; }
   #hero-live-panel:has(#intent-options:not([hidden])) { --editor-height: 104px; }
+  #intent-options:not([hidden]) ~ .output #hero-json { height: 8lh; }
   #command-list .command-example { gap: 5px; }
   #command-list button { min-height: 40px; }
   .hero-grid { padding-block: 40px 46px; gap: 32px; }
@@ -435,6 +524,7 @@ dd:last-child { color: var(--ink-subtle); }
   #hero-json { font-size: 13px; }
   .patterns button { font-size: 15px; }
   .setup .code-card { min-height: 0; }
+  #bench-result { display: block; }
   dd { font-size: 13px; }
   dl div { grid-template-columns: 1fr auto; gap: 2px; }
   dd:last-child { grid-column: 2; grid-row: 1 / 3; }

@@ -1,0 +1,41 @@
+{
+  "schema": {
+    "species": {"type":"string","description":"common bird name"},
+    "count": {"type":"number","description":"number of birds observed"},
+    "site": {"type":"string","description":"location of the sighting"}
+  },
+  "examples": [
+    {"input":"Spotted 4 barn owls at Willow Farm.", "output":{"species":"barn owls","count":4,"site":"Willow Farm"}},
+    {"input":"I counted 12 mallards near Lake Alice.", "output":{"species":"mallards","count":12,"site":"Lake Alice"}},
+    {"input":"Pine Hill: 6 blue jays this afternoon.", "output":{"species":"blue jays","count":6,"site":"Pine Hill"}},
+    {"input":"At Fern Creek we saw 3 herons.", "output":{"species":"herons","count":3,"site":"Fern Creek"}},
+    {"input":"Watched 2 kestrels circling over North Meadow.", "output":{"species":"kestrels","count":2,"site":"North Meadow"}},
+    {"input":"Seen at Gull Point today: 17 pelicans.", "output":{"species":"pelicans","count":17,"site":"Gull Point"}},
+    {"input":"A flock of 31 white ibis flew past Sandy Beach.", "output":{"species":"white ibis","count":31,"site":"Sandy Beach"}},
+    {"input":"There were 5 wrens in Oak Park.", "output":{"species":"wrens","count":5,"site":"Oak Park"}},
+    {"input":"Heard a nightingale at Broad Marsh.", "output":{"species":"nightingale","site":"Broad Marsh"}},
+    {"input":"Recorded 7 finches on the walk home.", "output":{"species":"finches","count":7}},
+    {"input":"The survey found 10 robins along Birch Lane.", "output":{"species":"robins","count":10,"site":"Birch Lane"}},
+    {"input":"No sightings during our 2 hour walk.", "output":{}}
+  ],
+  "test": [
+    {"input":"Spotted 8 golden eagles at Cedar Ridge.", "output":{"species":"golden eagles","count":8,"site":"Cedar Ridge"}},
+    {"input":"I counted 23 gulls near Brighton Pier.", "output":{"species":"gulls","count":23,"site":"Brighton Pier"}},
+    {"input":"At Red River we saw 15 cranes.", "output":{"species":"cranes","count":15,"site":"Red River"}},
+    {"input":"Over by Sunset Dam, 9 grebes were diving.", "output":{"species":"grebes","count":9,"site":"Sunset Dam"}},
+    {"input":"Hawk Pass: 11 tree swallows at dawn.", "output":{"species":"tree swallows","count":11,"site":"Hawk Pass"}},
+    {"input":"A flock of 40 starlings flew past East Bank.", "output":{"species":"starlings","count":40,"site":"East Bank"}},
+    {"input":"Logged 18 sandpipers while out this evening.", "output":{"species":"sandpipers","count":18}},
+    {"input":"The call of a wood thrush came from Mill Woods.", "output":{"species":"wood thrush","site":"Mill Woods"}},
+    {"input":"After 3 hours we spotted 14 puffins on Seal Island.", "output":{"species":"puffins","count":14,"site":"Seal Island"}},
+    {"input":"Correction to the count at Moss Bay: 21 geese, not 24.", "output":{"species":"geese","count":21,"site":"Moss Bay"}},
+    {"input":"We walked for 45 minutes without a single sighting.", "output":{}},
+    {"input":"Remember to pack binoculars tomorrow.", "output":{}},
+    {"input":"We left Hill Farm at 6 and reached Deer Lake in time to watch 13 terns feeding.", "output":{"species":"terns","count":13,"site":"Deer Lake"}},
+    {"input":"Survey sheet 43 — Ash Fen — black ducks (16 individuals).", "output":{"species":"black ducks","count":16,"site":"Ash Fen"}},
+    {"input":"At first I wrote 19. Checking the photo, I counted 20 cormorants off Long Cape.", "output":{"species":"cormorants","count":20,"site":"Long Cape"}},
+    {"input":"Could hear an osprey. The GPS was off and I never got a count.", "output":{"species":"osprey"}},
+    {"input":"Marsh Road was closed, so we went to Headland and spotted 22 gannets.", "output":{"species":"gannets","count":22,"site":"Headland"}},
+    {"input":"Please look for 3 tagged swans at Elm Pond tomorrow. This is a request, no sightings yet.", "output":{}}
+  ]
+}

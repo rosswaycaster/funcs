@@ -32,6 +32,7 @@
       <nav class="top-nav" aria-label="Primary">
         <a class="how-link" href="/#how-it-works">How it works</a>
         <a href="/playground">Playground</a>
+        <a href="/trainer">Trainer</a>
         <a href="/docs">Docs</a>
         <a class="github-link" href="https://github.com/rosswaycaster/funcs" aria-label="Funcs on GitHub">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -48,7 +49,7 @@
       <div class="container hero-grid">
         <div class="intro">
           <h1>Intelligence<br> you can <em>import.</em></h1>
-          <p>Local AI functions for JavaScript and TypeScript. Extract structured data from text and turn natural language into app commands.</p>
+          <p>Extract fields and match app commands locally in JavaScript or TypeScript. Skip the LLM call when your app has what it needs.</p>
           <div class="hero-actions">
             <button class="install" id="install-copy-btn" type="button" aria-label="Copy npm install @rosswaycaster/funcs">
               <code>npm install @rosswaycaster/funcs</code>
@@ -59,7 +60,7 @@
             </button>
             <a class="btn-brick" href="/playground">Try playground <span aria-hidden="true">→</span></a>
           </div>
-          <div class="compatibility">Browser &amp; Node.js <span>·</span> Zero dependencies <span>·</span> MIT</div>
+          <div class="compatibility">Browser &amp; Node.js <span>·</span> MIT <span>·</span> <a href="#benchmarks">Run a benchmark ↓</a></div>
         </div>
 
         <section class="demo" aria-label="Interactive examples">
@@ -131,20 +132,101 @@
       <div class="container features">
         <article>
           <img src="/site/art/device.svg" alt="" width="34" height="34">
-          <h2>Runs on your device</h2>
-          <p>Your text stays in your app. Models run locally with WebGPU or WebAssembly, even offline once cached.</p>
+          <h2>Works offline</h2>
+          <p>Your text stays on your device. Funcs works without a connection once your app has loaded the runtime and any models or cartridges it needs.</p>
         </article>
         <article>
           <img src="/site/art/package.svg" alt="" width="34" height="34">
-          <h2>Small by default</h2>
-          <p>The package weighs under 140 KB compressed. Simple extractions run in plain JavaScript without downloading a model.</p>
+          <h2>Skip per-call fees</h2>
+          <p>Local inference uses your device’s hardware and costs no API credits. Suggest commands as users type or autofill forms from pasted text.</p>
         </article>
         <article>
           <img src="/site/art/source.svg" alt="" width="34" height="34">
-          <h2>Traceable results</h2>
-          <p>Each field points back to the exact text it came from. When a value is missing, you get a question to ask the user.</p>
+          <h2>Handle uncertain matches</h2>
+          <p>Use confidence scores to decide whether to run a command, let the user choose from the closest matches, or fall back to an LLM call.</p>
         </article>
       </div>
+      <section class="container" id="benchmarks" aria-labelledby="benchmark-title">
+        <div class="bench-grid">
+          <div>
+            <h2 id="benchmark-title">How fast is extract()?</h2>
+            <p>See how quickly your browser can pull dates, amounts and email addresses from text. This test uses plain JavaScript and makes no network requests.</p>
+            <button id="bench-run" class="btn-primary" type="button">Run 100 extractions</button>
+            <output id="bench-result" for="bench-run" aria-live="polite"></output>
+            <p class="bench-hint">Four demo notes, 25 calls each. No model required.</p>
+          </div>
+          <div>
+            <h3 id="comparison-title">How do local models compare?</h3>
+            <p>We tested all five models on the same 192 bookings, invoices and support tickets. We ran each Funcs model in Node.js with and without a cartridge, a small file trained for one task.</p>
+            <table class="scores" aria-labelledby="comparison-title">
+              <thead>
+                <tr>
+                  <th scope="col">Model</th><th scope="col">Size</th><th scope="col">Median time</th>
+                  <th scope="col">Precision</th><th scope="col">Recall</th>
+                </tr>
+              </thead>
+              <tbody class="funcs-models">
+                <tr>
+                  <th scope="row">Funcs Light</th>
+                  <td data-label="Size">9.4 MB</td><td data-label="Median time">86 ms</td>
+                  <td data-label="Precision">60.6%</td><td data-label="Recall">22.5%</td>
+                </tr>
+                <tr class="with-cartridge">
+                  <th scope="row"><span class="sr-only">Funcs Light </span>+ cartridge</th>
+                  <td data-label="Size">9.5 MB</td><td data-label="Median time">69 ms</td>
+                  <td data-label="Precision">91.6%</td><td data-label="Recall">68.0%</td>
+                </tr>
+                <tr>
+                  <th scope="row">Funcs Standard</th>
+                  <td data-label="Size">17.5 MB</td><td data-label="Median time">226 ms</td>
+                  <td data-label="Precision">61.4%</td><td data-label="Recall">38.6%</td>
+                </tr>
+                <tr class="with-cartridge">
+                  <th scope="row"><span class="sr-only">Funcs Standard </span>+ cartridge</th>
+                  <td data-label="Size">17.7 MB</td><td data-label="Median time">164 ms</td>
+                  <td data-label="Precision">93.2%</td><td data-label="Recall">70.2%</td>
+                </tr>
+                <tr>
+                  <th scope="row">Funcs Pro</th>
+                  <td data-label="Size">36.9 MB</td><td data-label="Median time">675 ms</td>
+                  <td data-label="Precision">66.2%</td><td data-label="Recall">34.2%</td>
+                </tr>
+                <tr class="with-cartridge">
+                  <th scope="row"><span class="sr-only">Funcs Pro </span>+ cartridge</th>
+                  <td data-label="Size">37.1 MB</td><td data-label="Median time">478 ms</td>
+                  <td data-label="Precision">94.8%</td><td data-label="Recall">76.2%</td>
+                </tr>
+              </tbody>
+              <tbody>
+                <tr>
+                  <th scope="row">GLiNER2 Base<small>Tested in Python · Extraction library</small></th>
+                  <td data-label="Size">834 MB</td><td data-label="Median time">110 ms</td>
+                  <td data-label="Precision">82.8%</td><td data-label="Recall">89.3%</td>
+                </tr>
+                <tr>
+                  <th scope="row">Qwen3 4B<small>Tested with MLX · 4-bit language model</small></th>
+                  <td data-label="Size">2.26 GB</td><td data-label="Median time">2,845 ms</td>
+                  <td data-label="Precision">86.5%</td><td data-label="Recall">92.1%</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="score-guide">
+              <p><strong>Precision</strong> measures what share of the returned values were correct.</p>
+              <p><strong>Recall</strong> measures what share of the expected values the model found.</p>
+            </div>
+            <details>
+              <summary>How we measured size, speed and accuracy</summary>
+              <p>Light with a cartridge returned 940 values and got 861 right (91.6% precision). Those 861 matches covered 68.0% of the 1,267 values we expected (recall).</p>
+              <p><strong>F1</strong> combines precision and recall into one score. We matched non-null values by field and list position across all records. With a cartridge, Light went from 32.8% to 78.0%, Standard from 47.4% to 80.1% and Pro from 45.1% to 84.5%. GLiNER2 scored 85.9% and Qwen scored 89.2%.</p>
+              <p>Size is the weight file on disk in decimal MB or GB, excluding tokenizers and runtimes. Each “+ cartridge” size includes the largest of the three task files for that model. We compared the versions we ran, which use different weight formats (Funcs INT4, GLiNER2 FP32 and Qwen 4-bit).</p>
+              <p>These are separate internal runs on 64 examples per task, with the same inputs and target fields. We timed one record at a time after model loading and report the upper median (97th of 192 sorted times). The live browser timer measures a separate task using the synchronous JavaScript extractor.</p>
+              <p>We ran Funcs 0.1.0 with WebAssembly in Node.js 24.11.1 on an Apple M1 Max. Funcs also runs in browsers. Each tier used its own booking, invoice and support cartridges, one at a time. We trained them on separate examples and supplied the task for each record.</p>
+              <p>We used earlier results for GLiNER2 Base v1 (threshold 0.45) and Qwen3-4B-Instruct-2507 (4-bit, 384 output tokens maximum). We used both models without fine-tuning them for these tasks. Qwen’s timer covered generation only. We counted 20 unparseable responses as empty results.</p>
+              <p>Results vary with hardware, runtime, schema and inputs.</p>
+            </details>
+          </div>
+        </div>
+      </section>
     </section>
 
     <section id="how-it-works" class="container setup">
@@ -154,6 +236,7 @@
         <div class="patterns" id="setup-tabs" role="group" aria-label="Example">
           <button type="button" data-setup="extract" aria-pressed="true">Extract fields</button>
           <button type="button" data-setup="intent" aria-pressed="false">Match a command</button>
+          <button type="button" data-setup="fallback" aria-pressed="false">Add an LLM fallback</button>
           <button type="button" data-setup="memory" aria-pressed="false">Teach a phrase</button>
           <button type="button" data-setup="selfHost" aria-pressed="false">Self-host models</button>
         </div>
@@ -171,13 +254,13 @@
       <div class="container">
         <div>
           <h2>Models load on demand</h2>
-          <p>Async functions download and cache a base model on first use. Add a cartridge for a specific task, or save corrections for each user.</p>
+          <p>Funcs has zero runtime dependencies. Async functions load a base model on first use. Add a cartridge for a specific task, or save corrections for each user.</p>
           <a href="/docs#cli">Model setup and CLI <span aria-hidden="true">→</span></a>
         </div>
         <dl>
           <div><dt>Base model</dt><dd>*.base.func</dd><dd>8.3–32.1 MB gz</dd></div>
-          <div><dt>Cartridge</dt><dd>*.func</dd><dd>48–101 KB</dd></div>
-          <div><dt>User memory</dt><dd>*.mem.func</dd><dd>4–16 KB</dd></div>
+          <div><dt>Cartridge</dt><dd>*.func</dd><dd>48–179 KB</dd></div>
+          <div><dt>User memory</dt><dd>*.mem.func</dd><dd>~4–17 KB</dd></div>
         </dl>
       </div>
     </section>
@@ -198,6 +281,7 @@
       <nav aria-label="Footer">
         <a href="/#how-it-works">How it works</a>
         <a href="/playground">Playground</a>
+        <a href="/trainer">Trainer</a>
         <a href="/docs">Docs</a>
         <a href="/docs#specs">Specs</a>
         <a href="https://github.com/rosswaycaster/funcs">GitHub ↗</a>

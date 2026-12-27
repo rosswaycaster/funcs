@@ -32,6 +32,7 @@
       <nav class="top-nav" aria-label="Primary">
         <a class="how-link" href="/#how-it-works">How it works</a>
         <a href="/playground">Playground</a>
+        <a href="/trainer">Trainer</a>
         <a href="/docs" aria-current="page">Docs</a>
         <a class="github-link" href="https://github.com/rosswaycaster/funcs" aria-label="Funcs on GitHub">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -48,6 +49,7 @@
       <div class="docs-heading" id="api">
         <h1 class="page-title">API reference</h1>
         <nav aria-label="On this page">
+          <a href="#training">Training <span aria-hidden="true">↓</span></a>
           <a href="#cli">CLI &amp; models <span aria-hidden="true">↓</span></a>
           <a href="#specs">Specs <span aria-hidden="true">↓</span></a>
         </nav>
@@ -115,6 +117,79 @@
       </div>
     </div>
 
+    <section class="doc-section" id="training">
+      <div class="container">
+        <div class="docs-heading">
+          <h2>Train a cartridge</h2>
+          <a href="/trainer">Open Trainer <span aria-hidden="true">↗</span></a>
+        </div>
+        <p>Use a cartridge when your app needs the same fields from many messages. The model reads each example. The Trainer learns where each field starts and ends and saves those patterns in a small <code>.func</code> file. The base model stays unchanged.</p>
+        <div class="doc-columns">
+          <div>
+            <h3>In the browser</h3>
+            <ol>
+              <li>Open the <a href="/trainer">Trainer</a> and choose <strong>Load example</strong> to try bird sightings. For your own task, choose <strong>Create fields</strong> or <strong>Import JSON</strong>.</li>
+              <li>Under <strong>Training</strong>, add at least four examples. Select the words in each sentence and click the corresponding field name. Leave missing values blank.</li>
+              <li>Under <strong>Test</strong>, label different examples. Choose Light, Standard or Pro and click <strong>Train cartridge</strong>. The browser downloads model files as needed. Your text stays in the tab.</li>
+              <li>Review the comparison and try a new sentence. Download the cartridge and copy the JavaScript under <strong>Use this cartridge</strong>. Return to <strong>Edit examples</strong> and choose <strong>Save JSON</strong> to keep an editable copy before leaving.</li>
+            </ol>
+          </div>
+          <div>
+            <h3>From the command line</h3>
+            <p>The training command is new in v0.1.1. The v0.1.0 package supports <code>pull</code>, <code>inspect</code> and <code>verify</code> only. From the repository root, use Node.js 24 or later.</p>
+            <div class="code-card">
+              <div class="code-window-bar"><span>Terminal</span><button type="button" id="cli-train-copy">Copy</button></div>
+              <pre class="code-block" id="cli-train-code"></pre>
+            </div>
+            <p>With v0.1.1 installed in your app, skip the build and use <code>npx funcs train</code> in place of <code>node bin/funcs.mjs train</code>. Run the starter as written or substitute a JSON file from the Trainer for <code>hikes.json</code> and skip the <code>init</code> step. The CLI holds out test examples and compares each trained model against its base.</p>
+          </div>
+        </div>
+        <h3>Prepare a task</h3>
+        <div class="doc-columns">
+          <div>
+            <p>A task has a <code>schema</code>, labeled <code>examples</code> and a separate <code>test</code> set. Both tools train up to 20 scalar fields for extraction. Nested objects, lists and intent commands aren’t supported by this trainer.</p>
+            <p>Use <code>string</code>, <code>number</code>, <code>money</code>, <code>duration</code>, <code>percent</code>, <code>email</code>, <code>url</code>, <code>date</code>, <code>boolean</code> or <code>enum</code>. For an enum, supply <code>values</code>. For a currency or duration, specify the target <code>unit</code> if needed.</p>
+            <p>Include every field at least once in training. Use <code>{}</code> as the output for text with no matches. Vary the wording and include corrections and distracting values.</p>
+            <p>If you omit <code>test</code>, provide at least six examples. The last 20% rounded up become the test set. The example here is deliberately small.</p>
+          </div>
+          <div class="code-card">
+            <div class="code-window-bar"><span>task.json</span><button type="button" id="cli-task-copy">Copy</button></div>
+            <pre class="code-block" id="cli-task-code"></pre>
+          </div>
+        </div>
+        <h3>Read the results</h3>
+        <p><strong>Precision</strong> asks how many returned values were correct. <strong>Recall</strong> asks how many expected values were found. A dash means there were no values to score. A cartridge can improve one measure while hurting the other. Test on representative messages that you kept out of training.</p>
+        <details>
+          <summary>CLI options and output files</summary>
+          <ul>
+            <li><code>--tier light|standard|pro|all</code> defaults to Light. Use <code>all</code> to train one file per model.</li>
+            <li><code>--out &lt;new-directory&gt;</code> defaults to <code>&lt;task&gt;.trained</code>. Choose an unused path for each run.</li>
+            <li><code>--model-dir &lt;directory&gt;</code> reads the matching base files and vocabulary locally for offline training. See <a href="#cli">model downloads</a>.</li>
+            <li><code>--augment</code> swaps values between training examples. Use this only when the values are interchangeable.</li>
+            <li><code>--json</code> prints a machine-readable summary. The output folder contains <code>report.json</code>, <code>models.manifest.json</code> for verification, a <code>.func</code> for each tier, <code>task.mjs</code> and <code>task.d.mts</code>.</li>
+            <li>The CLI can also execute trusted <code>.ts</code> or <code>.mjs</code> files with a default export. Use JSON for data from other people.</li>
+          </ul>
+        </details>
+        <details>
+          <summary>Use the generated files in JavaScript</summary>
+          <p>Keep the generated module beside its cartridges. Copy the output folder into your app. This example uses <code>standard-hikes.func</code> from the CLI walkthrough. The browser Trainer gives you code with the schema embedded.</p>
+          <div class="code-card">
+            <div class="code-window-bar"><span>extract.js</span><button type="button" id="cli-use-copy">Copy</button></div>
+            <pre class="code-block" id="cli-use-code"></pre>
+          </div>
+        </details>
+        <details>
+          <summary>Fix missing fields, invalid labels or a mismatched model</summary>
+          <ul>
+            <li>If a value appears twice, select the intended occurrence. In JSON, add <code>"spans": {"trail":[17,29]}</code> next to <code>output</code> for “Hiked 9 miles on Silver Creek.” Offsets count UTF-16 code units from zero and exclude the end.</li>
+            <li>Keep messages short enough for a single model window. Training labels need 1–24 complete tokens. If a value fails to normalize, check the selected text, type and unit.</li>
+            <li>Pair each file with its original tier, field order and schema. Use <code>swapCartridge()</code> for another file with the same schema and tier. Create a new extractor when the schema changes.</li>
+            <li>Check missed and incorrect fields under <strong>Review test results</strong>. Add varied training examples or try a different tier. Use a fresh test set if you tuned against earlier results.</li>
+          </ul>
+        </details>
+      </div>
+    </section>
+
     <section class="doc-section" id="cli">
       <div class="container">
         <div class="docs-heading">
@@ -124,7 +199,7 @@
         <div class="doc-columns">
           <div>
             <h3>Download model files</h3>
-            <p>Run <code>npm install @rosswaycaster/funcs</code>, then download the models to your app’s public folder. We’ve asked npm Support to review the unscoped name <code>funcs</code>.</p>
+            <p>Run <code>npm install @rosswaycaster/funcs</code>, then download the models to your app’s public folder. Use Node.js 24 or later. Add <code>--cartridges</code> to include demo files.</p>
             <div class="code-card">
               <div class="code-window-bar">
                 <span>Terminal</span>
@@ -145,6 +220,19 @@
             </div>
           </div>
         </div>
+        <h3>CLI reference</h3>
+        <table class="doc-table" aria-label="CLI commands">
+          <tbody>
+            <tr><th scope="row"><code>pull</code></th><td>Choose one or more of <code>light</code>, <code>standard</code>, <code>pro</code> and <code>intent</code>, or use <code>all</code>. Set <code>--out</code> to a folder. Use <code>--source</code> with a local folder or URL to supply your own mirror.</td></tr>
+            <tr><th scope="row"><code>inspect</code></th><td>Pass one <code>.func</code> file to check its format, size and integrity. Add <code>--json</code> for scripts.</td></tr>
+            <tr><th scope="row"><code>verify</code></th><td>Pass the download directory. Checks recognized files against the manifest, checks binary integrity and looks for companion vocabularies. A successful check can cover a subset of models.</td></tr>
+            <tr><th scope="row"><code>train</code></th><td>Use the <a href="#training">training guide</a> for the source checkout, task format and evaluation.</td></tr>
+          </tbody>
+        </table>
+        <h3>Which cartridge goes with which model?</h3>
+        <p>The v0.1.0 mirrors include all three extraction models. Their flat files <code>booking.func</code>, <code>invoice.func</code> and <code>support.func</code> fit Light. The <code>editor.func</code> and <code>commerce.func</code> files fit the intent model.</p>
+        <p>In v0.1.1 the filename starts with the model. Choose <code>light-invoice.func</code>, <code>standard-invoice.func</code> or <code>pro-invoice.func</code> and use the invoice schema from <code>site/data/demos.mjs</code>. Booking and support follow the same pattern. Use <code>intent-editor.func</code> or <code>intent-commerce.func</code> for intent.</p>
+        <p>With v0.1.1 installed, <code>npx funcs pull all --out ./public/funcs --cartridges</code> downloads all tiers and keeps the five original filenames. For offline use, cache the runtime, WebAssembly, model, vocabulary and cartridge in your app.</p>
         <h3>File formats</h3>
         <table class="doc-table" aria-label="Model file formats">
           <tbody>
@@ -154,7 +242,7 @@
             </tr>
             <tr>
               <th scope="row"><code>*.func</code></th>
-              <td>Task cartridge. Add domain knowledge for bookings, invoices, support tickets or commands. Use <code>swapCartridge()</code> to change tasks on a loaded extractor.</td>
+              <td>Task cartridge. <a href="/trainer">Train an extraction cartridge</a> in your browser with labeled examples. Each file works with its original schema and model tier. Keep the same field order when swapping cartridges.</td>
             </tr>
             <tr>
               <th scope="row"><code>*.mem.func</code></th>
@@ -168,7 +256,7 @@
           <tbody>
             <tr>
               <th scope="row">Hugging Face</th>
-              <td><code>https://huggingface.co/funcs-com/funcs-v0.1/resolve/main/</code></td>
+              <td><code>https://huggingface.co/rosswaycaster/funcs-v0.1/resolve/main/</code></td>
             </tr>
             <tr>
               <th scope="row">GitHub Releases</th>
@@ -211,6 +299,7 @@
       <nav aria-label="Footer">
         <a href="/#how-it-works">How it works</a>
         <a href="/playground">Playground</a>
+        <a href="/trainer">Trainer</a>
         <a href="/docs">Docs</a>
         <a href="/docs#specs">Specs</a>
         <a href="https://github.com/rosswaycaster/funcs">GitHub ↗</a>

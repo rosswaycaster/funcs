@@ -1,6 +1,7 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 import os
+import json
 import re
 import struct
 import subprocess
@@ -41,7 +42,7 @@ FORBIDDEN_TERMS = [
 FORBIDDEN_RE = re.compile(r'\bmilestone\s+\d+\b', re.IGNORECASE)
 
 VIEWPORTS = [(1280, 900), (390, 844), (320, 700)]
-ROUTES = ['/', '/playground', '/docs']
+ROUTES = ['/', '/playground', '/trainer', '/docs']
 
 
 def http_get(base_url: str, path: str) -> tuple[int, str, bytes]:
@@ -101,10 +102,16 @@ def verify_http_security_and_assets(base_url: str):
         '/cartridges/booking.func',
         '/cartridges/invoice.func',
         '/cartridges/support.func',
+        '/cartridges/intent-editor.func',
+        '/cartridges/intent-commerce.func',
         '/cartridges/editor.func',
         '/cartridges/commerce.func',
     ]:
         assert_http_ok(base_url, cart_file, expected_mime='application/octet-stream')
+
+    for tier in ['light', 'standard', 'pro']:
+        for task in ['booking', 'invoice', 'support']:
+            assert_http_ok(base_url, f'/cartridges/{tier}-{task}.func', expected_mime='application/octet-stream')
 
     for html_route in [
         '/',
@@ -112,6 +119,8 @@ def verify_http_security_and_assets(base_url: str):
         '/docs',
         '/site/index.html',
         '/site/playground.html',
+        '/trainer',
+        '/site/trainer.html',
         '/site/docs.html',
     ]:
         assert_http_ok(base_url, html_route, expected_mime='text/html')
@@ -186,6 +195,9 @@ def wait_for_route_ready(page, route: str):
         page.wait_for_function("document.getElementById('ext-json').textContent.trim().length > 0")
         page.wait_for_function("document.querySelectorAll('#ext-spans mark.span-hit').length >= 4")
         page.wait_for_function("document.getElementById('ext-code').textContent.trim().length > 0")
+    elif route == '/trainer':
+        page.wait_for_selector('#tr-welcome')
+        assert page.is_hidden('#tr-editor') and page.locator('#tr-list mark').count() == 0
     elif route == '/docs':
         page.wait_for_function("document.querySelectorAll('#docs-sidebar-list .doc-nav-btn').length === 13")
         page.wait_for_function("document.getElementById('doc-sig').textContent.trim().length > 0")
@@ -321,7 +333,7 @@ def audit_links_and_fragments(browser, base_url: str):
                 if not resolved.startswith(base_url):
                     assert resolved.startswith((
                         'https://github.com/rosswaycaster/funcs',
-                        'https://huggingface.co/funcs-com/'
+                        'https://huggingface.co/rosswaycaster/'
                     )), f'Unexpected external <a href> on {source_route}: {link}'
                     continue
                 parsed = urllib.parse.urlparse(resolved)
@@ -361,6 +373,42 @@ def run_desktop_landing_interactions(page, base_url: str, screenshot_dir: str | 
 
     if screenshot_dir:
         page.screenshot(path=str(Path(screenshot_dir) / 'desktop_home.png'))
+
+    page.locator('a[href="#benchmarks"]').click()
+    page.locator('#bench-run').click()
+    timing = page.locator('#bench-result').inner_text()
+    assert re.fullmatch(r'100 calls in (<1|[0-9]+\.[0-9]) ms', timing)
+    assert 'partial' not in page.locator('#benchmarks').inner_text()
+    table = page.locator('#benchmarks table')
+    columns = table.locator('thead th').all_text_contents()[1:]
+    assert columns == ['Size', 'Median time', 'Precision', 'Recall']
+    assert 'F1' not in page.locator('#benchmarks').inner_text()
+    scores = [
+        ('Funcs Light', '9.4 MB', '86 ms', 285, 470),
+        ('Funcs Light + cartridge', '9.5 MB', '69 ms', 861, 940),
+        ('Funcs Standard', '17.5 MB', '226 ms', 489, 797),
+        ('Funcs Standard + cartridge', '17.7 MB', '164 ms', 890, 955),
+        ('Funcs Pro', '36.9 MB', '675 ms', 433, 654),
+        ('Funcs Pro + cartridge', '37.1 MB', '478 ms', 965, 1018),
+        ('GLiNER2 Base', '834 MB', '110 ms', 1131, 1366),
+        ('Qwen3 4B', '2.26 GB', '2,845 ms', 1167, 1349),
+    ]
+    assert table.locator('tbody tr').count() == len(scores)
+    for row, (name, size, latency, correct, returned) in zip(table.locator('tbody tr').all(), scores):
+        header = row.locator('th')
+        assert header.text_content() == name + ''.join(header.locator('small').all_text_contents())
+        cells = row.locator('td')
+        assert [cell.get_attribute('data-label') for cell in cells.all()] == columns
+        assert cells.all_text_contents() == [
+            size, latency, f'{correct / returned:.1%}', f'{correct / 1267:.1%}'
+        ]
+    page.locator('#benchmarks summary').press('Enter')
+    assert page.locator('#benchmarks details p').first.is_visible()
+    methods = page.locator('#benchmarks details').inner_text()
+    for _, _, _, correct, returned in scores:
+        assert f'{2 * correct / (returned + 1267):.1%}' in methods
+    page.locator('[data-setup="fallback"]').click()
+    assert "match.route === 'escalate'" in page.locator('#setup-code').inner_text()
 
     note = page.locator('#hero-input')
     original = note.input_value()
@@ -403,6 +451,19 @@ def run_desktop_landing_interactions(page, base_url: str, screenshot_dir: str | 
         "document.getElementById('hero-json').textContent.includes('Duplicate Selection')",
         timeout=30000,
     )
+
+    # Sample the pending state synchronously, before the debounced match can finish.
+    hero = page.locator('.hero-grid')
+    initial_height = hero.bounding_box()['height']
+    for expected in ('Export as PNG', 'Flatten Image', 'Flip Horizontal', 'Duplicate Selection'):
+        pending_height = hero.evaluate("""el => {
+            el.querySelector('#hero-next').click()
+            if (el.querySelector('#hero-status-pill').textContent !== 'matching') throw Error('Expected matching')
+            return el.getBoundingClientRect().height
+        }""")
+        assert pending_height == initial_height
+        page.wait_for_function("label => document.querySelector('#hero-json').textContent.includes(label)", arg=expected)
+        assert hero.bounding_box()['height'] == initial_height
 
     # Switching off the matched command must block the same request.
     request = note.input_value()
@@ -467,16 +528,42 @@ def run_desktop_playground_interactions(page, base_url: str, screenshot_dir: str
     page.goto(base_url.rstrip('/') + '/playground')
     wait_for_route_ready(page, '/playground')
 
+    def check_source():
+        # Verify the underlay preserves every character, including Unicode,
+        # and the result row selects the corresponding UTF-16 range.
+        source = page.locator('#ext-input')
+        assert page.locator('#ext-spans').text_content() == source.input_value() + '\n'
+        row = page.locator('#ext-fields button.field-row:visible').first
+        row.click()
+        selected = source.evaluate('el => el.value.slice(el.selectionStart, el.selectionEnd)')
+        assert selected and selected in row.get_attribute('title')
+
     # --- 1. EXTRACT (#pane-extract) ---
     assert page.locator('#runtime-pill').get_attribute('data-wasm') == 'lazy'
-    assert 'UTF-16 verified' in (page.locator('#ext-slice-check').text_content() or '')
+    check_source()
     ext_sync_json = page.locator('#ext-json').text_content() or ''
     assert 'resolved' in ext_sync_json and 'nadia@northstar.io' in ext_sync_json
 
-    # Switch to cartridge (booking.func) -> click #ext-run -> wait for ORD-5501 + loaded WASM
-    page.locator('[data-ext-engine="cartridge"]').click()
-    page.locator('[data-ext-domain="booking"]').click()
-    page.locator('#ext-run').click()
+    source = page.locator('#ext-input')
+    source.fill('🚀 ' + source.input_value().replace('250 USD', 'pending'))
+    check_source()
+    assert 'budget' in page.locator('#ext-message').inner_text()
+    page.locator('#schema-options summary').click()
+    budget = page.locator('#schema-fields label').filter(has_text='budget').locator('input')
+    budget.uncheck()
+    assert page.locator('#ext-status-pill').text_content() == 'resolved'
+    page.locator('#pg-show-code').click()
+    assert 'required: false' in page.locator('#ext-code').inner_text()
+    page.keyboard.press('Escape')
+    budget.check()
+    page.locator('#schema-options summary').click()
+    page.locator('#ext-reset').click()
+    page.locator('#pane-extract [data-view=json]').click()
+    assert '250' in page.locator('#ext-json').inner_text()
+    page.locator('#pane-extract [data-view=preview]').click()
+
+    # Choosing a booking automatically runs its cartridge.
+    page.locator('[data-example="booking"]').click()
     page.wait_for_function(
         "document.getElementById('ext-json').textContent.includes('ORD-5501')",
         timeout=30000,
@@ -485,23 +572,27 @@ def run_desktop_playground_interactions(page, base_url: str, screenshot_dir: str
         "document.getElementById('runtime-pill').getAttribute('data-wasm') === 'loaded'",
         timeout=30000,
     )
-    assert 'UTF-16 verified' in (page.locator('#ext-slice-check').text_content() or '')
+    check_source()
 
     if screenshot_dir:
         page.screenshot(path=str(Path(screenshot_dir) / 'desktop_playground_extract.png'))
 
     # Verify invoice.func & support.func tabs work cleanly
     for domain_key, expected_token in [('invoice', 'RCP-8812'), ('support', 'SUP-912')]:
-        page.locator(f'[data-ext-domain="{domain_key}"]').click()
+        page.locator(f'[data-example="{domain_key}"]').click()
         page.locator('#ext-run').click()
         page.wait_for_function(
             f"document.getElementById('ext-json').textContent.includes({expected_token!r})",
             timeout=30000,
         )
-        assert 'UTF-16 verified' in (page.locator('#ext-slice-check').text_content() or '')
+        check_source()
+        if domain_key == 'invoice':
+            page.locator('#ext-fields summary', has_text='lineItems').click()
+            page.locator('#ext-fields button', has_text='Espresso Filter Packs').click()
+            assert source.evaluate('el => el.value.slice(el.selectionStart, el.selectionEnd)') == 'Espresso Filter Packs'
 
     # Switch to zeroshot (light.base.func) -> verify execution
-    page.locator('[data-ext-domain="booking"]').click()
+    page.locator('[data-example="booking"]').click()
     page.locator('[data-ext-engine="zeroshot"]').click()
     page.locator('#ext-run').click()
     page.wait_for_function(
@@ -518,12 +609,10 @@ def run_desktop_playground_interactions(page, base_url: str, screenshot_dir: str
         }""",
         timeout=30000,
     )
-    assert 'UTF-16 verified' in (page.locator('#ext-slice-check').text_content() or '')
+    check_source()
 
     # Switch back to cartridge -> run .learn() -> verify updated memory + download + reset
     page.locator('[data-ext-engine="cartridge"]').click()
-    page.locator('[data-ext-domain="booking"]').click()
-    page.locator('#ext-run').click()
     page.wait_for_function(
         "document.getElementById('ext-json').textContent.includes('ORD-5501')",
         timeout=25000,
@@ -557,9 +646,8 @@ def run_desktop_playground_interactions(page, base_url: str, screenshot_dir: str
     )
 
     # --- 2. INTENT (#pane-intent) ---
-    page.locator('[data-pg-tab="intent"]').click()
+    page.locator('[data-example="match"]').click()
     page.wait_for_function("document.querySelectorAll('#cmdk-list .cmdk-item').length === 14")
-    page.locator('#cmdk-run').click()
     page.wait_for_function(
         "document.getElementById('cmdk-footer').textContent.includes('Duplicate Selection')",
         timeout=30000,
@@ -570,12 +658,23 @@ def run_desktop_playground_interactions(page, base_url: str, screenshot_dir: str
         page.screenshot(path=str(Path(screenshot_dir) / 'desktop_playground_intent.png'))
 
     # Disabled guard preset
-    page.locator('#cmdk-presets button', has_text='Disabled guard').click()
+    page.locator('#cmdk-presets button', has_text='Disabled command').click()
     page.wait_for_function(
         "document.getElementById('cmdk-footer').textContent.includes('Blocked')",
         timeout=20000,
     )
     assert page.locator('#cmdk-list .cmdk-item.is-blocked').count() == 1
+
+    page.locator('#cmdk-commands summary').click()
+    switch = page.get_by_role('switch', name='Flatten Image')
+    switch.click()
+    page.wait_for_function("document.getElementById('cmdk-footer').textContent.includes('Matched: Flatten Image')")
+    page.locator('#pane-intent [data-view=json]').click()
+    assert 'flatten_image' in page.locator('#cmdk-json').inner_text()
+    page.locator('#pane-intent [data-view=preview]').click()
+    switch.click()
+    page.locator('#cmdk-commands summary').click()
+    page.locator('summary').filter(has_text='Confidence threshold').click()
 
     # Ambiguous + escalateBelow 0.85 -> escalate, then reset tau to 0
     page.locator('#cmdk-presets button', has_text='Ambiguous').click()
@@ -595,6 +694,7 @@ def run_desktop_playground_interactions(page, base_url: str, screenshot_dir: str
     )
 
     # Live .learn() + persistence across page.reload() + #learn-recall + download + reset
+    page.locator('#cmdk-teach summary').click()
     page.locator('#learn-phrase').fill('nuke this frame')
     page.locator('#learn-target').select_option(label='Delete Selection')
     page.locator('#learn-teach').click()
@@ -605,12 +705,13 @@ def run_desktop_playground_interactions(page, base_url: str, screenshot_dir: str
 
     page.reload()
     wait_for_route_ready(page, '/playground')
-    page.locator('[data-pg-tab="intent"]').click()
+    assert page.locator('#pane-intent').is_visible()
     page.wait_for_function(
         "!document.getElementById('learn-storage-badge').textContent.includes('0 B / 16 KB')",
         timeout=15000,
     )
     assert page.locator('#runtime-pill').get_attribute('data-wasm') == 'lazy'
+    page.locator('#cmdk-teach summary').click()
     page.locator('#learn-phrase').fill('nuke this frame')
     page.locator('#learn-recall').click()
     page.wait_for_function(
@@ -632,10 +733,91 @@ def run_desktop_playground_interactions(page, base_url: str, screenshot_dir: str
     check_forbidden_terms(page.evaluate('document.body.innerText'), '/playground post-interactions')
 
 
+def run_trainer(page, screenshot_dir):
+    page.locator('.pg-menu a[href="/trainer"]').click()
+    page.wait_for_url('**/trainer')
+    wait_for_route_ready(page, '/trainer')
+    page.click('#tr-create')
+    assert page.locator('#tr-fields input').first.input_value() == ''
+    page.click('#tr-close')
+    page.click('#tr-load')
+    page.wait_for_selector('#tr-list mark')
+    assert page.locator('#tr-labels input').count() == 3
+    if screenshot_dir:
+        page.screenshot(path=str(Path(screenshot_dir) / 'desktop_trainer.png'))
+
+    # Exercise the visual editor, including repeated words and validation.
+    page.click('#tr-add')
+    page.fill('#tr-text', 'I saw 2 robins near the 2 birches.')
+    page.locator('#tr-text').evaluate('el => el.setSelectionRange(6, 7)')
+    page.locator('#tr-labels button').first.click()
+    assert page.locator('#tr-labels input').first.input_value() == '2'
+    page.locator('#tr-labels input').nth(1).fill('not found')
+    page.click('#tr-start')
+    page.wait_for_selector('#tr-error:not(:empty)')
+    assert 'species' in page.inner_text('#tr-error')
+    page.click('#tr-delete')
+    page.click('#tr-test')
+    assert page.locator('#tr-number').text_content() == 'Test example 1'
+    page.click('#tr-examples')
+    with page.expect_download() as download:
+        page.click('#tr-save')
+    task = json.loads(download.value.path().read_text())
+    page.click('#tr-new')
+    page.fill('#tr-fields input[aria-label="Field name"]', 'product')
+    page.click('#tr-apply')
+    assert page.locator('#tr-labels button').inner_text() == 'product'
+    page.click('#tr-start')
+    assert 'four training examples' in page.inner_text('#tr-error')
+    page.once('dialog', lambda dialog: dialog.accept())
+    page.set_input_files('#tr-file', {
+        'name': 'saved.json', 'mimeType': 'application/json', 'buffer': json.dumps(task).encode()
+    })
+    page.wait_for_selector('#tr-list mark')
+    page.click('#tr-start')
+    page.wait_for_selector('#tr-results')
+    assert page.locator('#tr-scores td').count() == 4
+    page.fill('#tr-query', 'I counted 17 geese near Elm Park.')
+    page.click('#tr-run')
+    page.wait_for_function("document.querySelector('#tr-output').textContent.startsWith('{')")
+    fields = json.loads(page.inner_text('#tr-output'))
+    assert fields, 'Expected at least one extracted value'
+    if screenshot_dir:
+        page.screenshot(path=str(Path(screenshot_dir) / 'desktop_trainer_result.png'))
+    with page.expect_download() as download:
+        page.click('#tr-download')
+    assert download.value.suggested_filename == 'light-saved.func'
+    cartridge = list(download.value.path().read_bytes())
+    # Check the actual downloaded bytes through the public API outside the worker.
+    reloaded = page.evaluate("""async ({schema, cartridge}) => {
+        const {extract, configure} = await import('/dist/index.mjs')
+        configure({modelBaseUrl: '/funcs/'})
+        const model = await extract.create(schema, {
+          tier: 'light', backend: 'wasm', cartridge: new Uint8Array(cartridge)
+        })
+        try { return (await model.run(document.querySelector('#tr-query').value)).fields }
+        finally { model.dispose() }
+    }""", {'schema': task['schema'], 'cartridge': cartridge})
+    assert fields == reloaded
+    page.click('#tr-misses summary')
+    assert page.locator('#tr-review article').count() == len(task['test'])
+    page.click('#tr-usage summary')
+    assert 'light-saved.func' in page.inner_text('#tr-code')
+    assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+    page.click('#tr-back')
+    page.click('.top-nav a[href="/playground"]')
+    wait_for_route_ready(page, '/playground')
+    assert page.is_visible('#pane-extract') and page.is_visible('#pg-show-code')
+
+
 def run_desktop_docs_interactions(page, base_url: str, screenshot_dir: str | None):
     page.goto(base_url.rstrip('/') + '/docs')
     wait_for_route_ready(page, '/docs')
 
+    page.click('a[href="#training"]')
+    assert page.locator('#training a[href="/trainer"]').count() >= 1
+    assert 'node bin/funcs.mjs train' in page.inner_text('#training')
+    assert 'extract.create' in page.text_content('#cli-use-code')
     total_btns = page.locator('#docs-sidebar-list .doc-nav-btn').count()
     assert total_btns == 13, f'Expected strictly 13 .doc-nav-btn entries, got {total_btns}'
 
@@ -683,7 +865,7 @@ def run_desktop_docs_interactions(page, base_url: str, screenshot_dir: str | Non
     assert 'npx @rosswaycaster/funcs pull' in cli_text, 'Missing npx @rosswaycaster/funcs pull in #cli'
     assert 'npm install @rosswaycaster/funcs' in cli_text, 'Missing scoped npm install in #cli'
     assert 'github.com/rosswaycaster/funcs' in combined, 'Missing GitHub Releases mirror in #cli/#specs'
-    assert 'huggingface.co/funcs-com/' in combined, 'Missing Hugging Face mirror in #cli/#specs'
+    assert 'huggingface.co/rosswaycaster/' in combined, 'Missing Hugging Face mirror in #cli/#specs'
     check_forbidden_terms(combined, '/docs #cli/#specs')
     assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
 
@@ -736,10 +918,28 @@ def main():
                                 elif width == 320 and route == '/':
                                     page.screenshot(path=str(Path(screenshot_dir) / 'mobile_home_320.png'))
 
+                            if width <= 390 and route == '/trainer':
+                                page.click('#tr-load')
+                                page.wait_for_selector('#tr-list mark')
+                                assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+                                assert page.locator('#runtime-pill').get_attribute('data-wasm') == 'lazy'
+                                page.click('#tr-edit')
+                                assert page.locator('#tr-dialog').evaluate('el => el.scrollWidth <= el.clientWidth')
+                                page.click('#tr-close')
+                            if width == 390 and route == '/playground':
+                                page.locator('#pg-mobile').select_option('invoice')
+                                page.locator('#ext-fields').get_by_text('RCP-8812').wait_for()
+                                assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+                                page.locator('#pg-mobile').select_option('notes')
+                                page.locator('#ext-input').fill('Large note ' * 500 + '250 USD')
+                                assert page.locator('#ext-input').evaluate('el => el.clientHeight < el.scrollHeight')
+                                assert page.locator('#ext-spans').evaluate(
+                                    "el => el.scrollHeight === document.getElementById('ext-input').scrollHeight"
+                                )
                             assert not errors, f'Browser errors on {route} at {width}x{height}: {errors}'
                         finally:
                             ctx.close()
-                    print(f'site-test {width}x{height} baseline OK (3 views, 0 errors, 0 overflow, lazy WASM)')
+                    print(f'site-test {width}x{height} baseline OK (4 views, 0 errors, 0 overflow, lazy WASM)')
 
                 # 3. Exhaustive link & fragment audit
                 audit_links_and_fragments(browser, url)
@@ -753,6 +953,7 @@ def main():
                 try:
                     run_desktop_landing_interactions(page, url, screenshot_dir)
                     run_desktop_playground_interactions(page, url, screenshot_dir)
+                    run_trainer(page, screenshot_dir)
                     run_desktop_docs_interactions(page, url, screenshot_dir)
                     assert not errors, f'Browser errors during desktop interactive demos: {errors}'
                     assert any('/funcs/light.base.func' in u for u in requested_urls), (

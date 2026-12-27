@@ -428,7 +428,7 @@ export function checkMentionGuard(text, start, end, quantityIssues, opts = {}) {
   return null
 }
 
-function normalizeLeafValue(rawText, spec, phraseMode = false) {
+export function normalizeLeafValue(rawText, spec, phraseMode = false) {
   const trimmed = String(rawText || '').trim().replace(/^["'“‘]+|["'”’]+$/g, '')
   if (!trimmed) return { ok: false }
 
@@ -696,7 +696,7 @@ export function flattenSchemaForNeural(schema, prefix = '', arrayRoot = null, ou
   return out
 }
 
-function batchSchemaFields(flatFields, tokenizer, maxSeqLen, promptMode = 'full') {
+export function batchSchemaFields(flatFields, tokenizer, maxSeqLen, promptMode = 'full') {
   const schemaBudget = Math.max(16, maxSeqLen - (maxSeqLen < 320 ? Math.max(64, maxSeqLen - 64) : 256) - 3)
   const cap = promptMode === 'concise' ? 10 : promptMode === 'compact' ? 11 : schemaBudget - 1
 
@@ -725,7 +725,7 @@ function batchSchemaFields(flatFields, tokenizer, maxSeqLen, promptMode = 'full'
   return batches
 }
 
-async function createWasmExtractEngine(assets, opts = {}) {
+export async function createWasmExtractEngine(assets, opts = {}) {
   if (!_cachedWasmBytes) {
     _cachedWasmBytes = await loadAssetBytes(WASM_URL, { signal: opts.signal })
   }
@@ -790,8 +790,9 @@ async function createWasmExtractEngine(assets, opts = {}) {
   const embedPtr = alloc(hiddenDim * 4)
 
   let activeCartridge = null
+  let tokensPtr = 0
 
-  const loadCartridge = bytes => {
+  const loadCartridge = (bytes, schema) => {
     const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)
     if (u8.byteLength > PLTC_V2_MAX_BYTES) {
       throw new RangeError(`Cartridge > ${PLTC_V2_MAX_BYTES}`)
@@ -801,7 +802,14 @@ async function createWasmExtractEngine(assets, opts = {}) {
       throw new Error(`extract.create() requires a v2 .func cartridge (got v${parsed.header.version})`)
     }
     if (parsed.header.dimS !== hiddenDim) {
-      throw new Error(`dimS ${parsed.header.dimS} !== ${hiddenDim}`)
+      throw new Error(`Cartridge requires a different model tier (dimS ${parsed.header.dimS} !== ${hiddenDim})`)
+    }
+    if (schema && parsed.jsValidators?.prompts) {
+      const fields = flattenSchemaForNeural(schema)
+      const { prompts, fields: expected } = parsed.jsValidators
+      if (fields.length !== prompts.length || fields.some((f, i) =>
+        f.promptText !== prompts[i] || f.spec.type !== expected[i]?.type || f.spec.unit !== expected[i]?.unit
+      )) throw new Error('Cartridge schema mismatch. Use the generated schema with its original field order.')
     }
     new Uint8Array(exports.memory.buffer, cartridgePtr, u8.byteLength).set(u8)
     if (exports.fnc2_load_cartridge(cartridgePtr, u8.byteLength) !== 0) {
@@ -916,6 +924,16 @@ async function createWasmExtractEngine(assets, opts = {}) {
       activeCartridge = null
     },
     getActiveCartridge: () => activeCartridge,
+    // Only the trainer requests per-token features. Keep inference allocation unchanged.
+    forwardTokens(ids, textStart) {
+      if (!ids.length || ids.length > maxSeqLen) throw new RangeError('Input exceeds model window')
+      tokensPtr ||= alloc(maxSeqLen * hiddenDim * 4)
+      new Uint32Array(exports.memory.buffer, idsPtr, ids.length).set(ids)
+      new Uint32Array(exports.memory.buffer, ttypePtr, ids.length).fill(0).fill(1, textStart)
+      const written = exports.fnc2_forward_tokens(idsPtr, ttypePtr, ids.length, tokensPtr)
+      if (written !== ids.length) throw new Error('Failed to encode training example')
+      return new Float32Array(exports.memory.buffer, tokensPtr, written * hiddenDim).slice()
+    },
     thresholdForField: (fieldIdx, fieldType) =>
       activeCartridge?.tensors?.field_thresh?.[fieldIdx] ??
       (typeof tauMap[fieldType] === 'number' ? tauMap[fieldType] : defTau),
@@ -1440,7 +1458,7 @@ function finalizeNullAndRequired(schema, fields, spans, issues, prefix = '') {
   }
 }
 
-async function runNeuralExtractionPass(engine, text, schema, opts = {}, learnAttachment = null) {
+export async function runNeuralExtractionPass(engine, text, schema, opts = {}, learnAttachment = null) {
   const scopeInfo = segmentSentencesAndClauses(text)
   const hasCartridge = Boolean(engine.getActiveCartridge?.())
   const base = hasCartridge
@@ -1999,7 +2017,7 @@ export async function extractAsync(text, schema, opts = {}) {
 
   const engine = await loadNeuralExtractEngine(opts)
   if (opts.cartridge) {
-    engine.loadCartridge(await resolveBinaryResource(opts.cartridge, { signal: opts.signal }))
+    engine.loadCartridge(await resolveBinaryResource(opts.cartridge, { signal: opts.signal }), schema)
   }
   return runNeuralExtractionPass(engine, text, schema, opts)
 }
@@ -2013,7 +2031,7 @@ export async function createExtractor(schema, opts = {}) {
   const fieldNames = flattenSchemaForNeural(schema).map(field => field.path)
   let engine = await loadNeuralExtractEngine({ ...opts, isolated: true })
   if (opts.cartridge) {
-    engine.loadCartridge(await resolveBinaryResource(opts.cartridge, { signal: opts.signal }))
+    engine.loadCartridge(await resolveBinaryResource(opts.cartridge, { signal: opts.signal }), schema)
   }
 
   const learnAttachment = await createExtractLearnAttachment({
@@ -2076,7 +2094,7 @@ export async function createExtractor(schema, opts = {}) {
         engine.destroy?.()
         engine = wasmEngine
       }
-      return engine.loadCartridge(await resolveBinaryResource(bytesOrUrl, { signal: opts.signal }))
+      return engine.loadCartridge(await resolveBinaryResource(bytesOrUrl, { signal: opts.signal }), schema)
     },
 
     dispose() {

@@ -158,7 +158,7 @@ function promptIntent(message, state) {
   status.dataset.tone = state === 'error' ? 'warn' : ''
   $('intent-hint').textContent = message
   $('intent-start').hidden = state === 'matching'
-  output.hidden = true
+  output.hidden = state !== 'matching'
   output.textContent = ''
   run.disabled = loading || !input.value.trim()
   run.textContent = loading ? 'Loading…' : state === 'error' ? 'Retry' : 'Run intent'
@@ -230,7 +230,7 @@ function refresh() {
   $('hero-question').textContent = ''
   if (loading) return promptIntent('Loading the intent model on this device…', 'loading')
   if (!text.trim()) return promptIntent('Type a request to match it to an editor command.', '')
-  if (!palette) return promptIntent('Downloads 15.8 MB once, then matches as you edit.', '')
+  if (!palette) return promptIntent('Loads the intent model (~18 MB uncached), then matches as you edit.', '')
   promptIntent('Matching your request…', 'matching')
   timer = setTimeout(() => matchIntent(id, options), 180)
 }
@@ -295,6 +295,19 @@ $('hero-reset').addEventListener('click', () => {
 $('hero-next').addEventListener('click', () => {
   indices[active] = (indices[active] + 1) % examples[active].length
   resetExample()
+})
+
+// Use the original demo notes, never a visitor's edits. Time just the batch.
+$('bench-run').addEventListener('click', () => {
+  const notes = examples.extract
+  const start = performance.now()
+  for (let i = 0; i < 100; i++) {
+    extract(notes[i % notes.length], schema)
+  }
+  const elapsed = performance.now() - start
+  const time = elapsed < 1 ? '<1' : elapsed.toFixed(1)
+  $('bench-result').textContent = `100 calls in ${time} ms`
+  $('bench-run').textContent = 'Run again'
 })
 
 const patterns = document.querySelectorAll('[data-setup]')

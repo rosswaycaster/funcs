@@ -3,13 +3,18 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import crypto from 'node:crypto'
 import { fileURLToPath } from 'node:url'
-import { MANIFEST, inspectFuncBytes } from '../dist/models.mjs'
+import { inspectFuncBytes } from '../dist/models.mjs'
 import { crc32 } from '../dist/utils.mjs'
+
+// Read the checked-in catalog from the package, never from the remote source.
+const MANIFEST = JSON.parse(await fs.readFile(new URL('../models.manifest.json', import.meta.url), 'utf8'))
 
 const USAGE = `funcs v${MANIFEST.version} — local AI functions & .func artifact CLI
 
 Usage:
   funcs pull <light|standard|pro|intent|all...> --out <dir> [--source <dir-or-url>] [--cartridges]
+  funcs train init [task.json|task.ts|task.mjs]
+  funcs train <task.json|task.ts|task.mjs> [--tier light|standard|pro|all] [--augment] [--out <dir>] [--model-dir <dir>] [--json]
   funcs inspect <file.func> [--json]
   funcs verify <dir>
   funcs --help
@@ -97,10 +102,11 @@ async function fetchVerifiedArtifact(entry, source) {
     return { bytes, sha256: actualSha }
   }
 
-  const bases = [...new Set([...(MANIFEST.mirrors || []), MANIFEST.cdnBaseUrl, MANIFEST.mirrorBaseUrl].filter(Boolean))]
+  const bases = entry.base && entry.file.startsWith(entry.base + '-')
+    ? MANIFEST.cartridgeMirrors : MANIFEST.mirrors
   const errors = []
   for (const base of bases) {
-    const url = `${base.replace(/\/+$/, '')}/${entry.file}`
+    const url = new URL(entry.file, base).href
     try {
       const res = await fetch(url)
       if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${url}`)
@@ -153,7 +159,12 @@ async function cmdPull(pos, flags) {
     if (v) items.set(v.file, v)
   }
   if (flags.cartridges) {
-    for (const c of Object.values(MANIFEST.cartridges)) items.set(c.file, c)
+    for (const c of Object.values(MANIFEST.cartridges)) {
+      // The five legacy files are still pulled as before. Avoid fetching a
+      // second copy of an alias when we can write it from verified bytes.
+      if (c.file.startsWith(c.base + '-') && (!tierSet.has(c.base) || MANIFEST.cartridges[c.name]?.base === c.base)) continue
+      items.set(c.file, c)
+    }
   }
 
   const outDir = path.resolve(flags.out)
@@ -163,6 +174,10 @@ async function cmdPull(pos, flags) {
     const dest = resolveContainedPath(outDir, file)
     const { bytes, sha256: actualSha } = await fetchVerifiedArtifact(entry, flags.source)
     await writeAtomic(dest, bytes)
+    // Keep old flat URLs working and write their identical tier aliases once.
+    if (entry.base && file === entry.name + '.func' && tierSet.has(entry.base)) {
+      await writeAtomic(resolveContainedPath(outDir, entry.base + '-' + file), bytes)
+    }
     console.log(`pulled ${file} (${bytes.byteLength} B, sha256:${actualSha.slice(0, 12)}...)`)
   }
 
@@ -176,6 +191,8 @@ async function cmdInspect(pos, flags) {
   const buf = await fs.readFile(filePath)
   const u8 = new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
   const info = inspectFuncBytes(u8)
+  const known = Object.values(MANIFEST.cartridges).find(c => c.sha256 === info.sha256)
+  if (known) Object.assign(info, { name: known.name, base: known.base, license: known.license })
   if (flags.json) {
     console.log(JSON.stringify(info, null, 2))
   } else {
@@ -185,6 +202,7 @@ async function cmdInspect(pos, flags) {
     console.log(`Size:       ${info.totalBytes} B`)
     console.log(`CRC32:      ${info.crcValid ? 'VALID' : 'INVALID'}`)
     console.log(`SHA-256:    ${info.sha256}`)
+    if (info.base) console.log(`Base model: ${info.base}`)
     if (info.tier) console.log(`Tier:       ${info.tier}`)
     if (info.backbone) console.log(`Backbone:   ${info.backbone}`)
     if (info.license) console.log(`License:    ${info.license}`)
@@ -288,6 +306,10 @@ async function cmdVerify(pos) {
 }
 
 async function main() {
+  if (process.argv[2] === 'train') {
+    const { train } = await import('./train/cli.mjs')
+    return train(process.argv.slice(3))
+  }
   const { pos, flags } = parseFlags(process.argv.slice(2))
   if (flags.version) {
     console.log(MANIFEST.version)

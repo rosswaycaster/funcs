@@ -44,6 +44,8 @@ const CLEAN_HTML_ROUTES = {
   '/': 'index.html',
   '/playground': 'playground.html',
   '/playground/': 'playground.html',
+  '/trainer': 'trainer.html',
+  '/trainer/': 'trainer.html',
   '/docs': 'docs.html',
   '/docs/': 'docs.html'
 }

@@ -32,10 +32,10 @@ distillation corpora used by Funcs v0.1 are permissively licensed
      and zero host imports.
 
 4. Compiled `.func` Cartridges
-   - Extraction cartridges (`light.base.func` adapters):
-     `cartridges/booking.func`, `cartridges/invoice.func`, `cartridges/support.func` (MIT)
+   - Extraction cartridges for Light, Standard and Pro (MIT)
+     `cartridges/{light,standard,pro}-{booking,invoice,support}.func`
    - Intent cartridges (`intent.base.func` adapters):
-     `cartridges/editor.func`, `cartridges/commerce.func` (MIT / Apache-2.0)
+     `cartridges/intent-editor.func`, `cartridges/intent-commerce.func` (MIT / Apache-2.0)
    - Notice: Distilled using permissive teachers (`Qwen/Qwen3-4B-Instruct-2507-4bit`,
      Apache-2.0) and permissive datasets: `mneb/cross-ner` (MIT),
      `bltlab/open-ner-core-types` (CC-BY-4.0), `paraloq/json_data_extraction`

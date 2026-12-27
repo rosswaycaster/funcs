@@ -22,12 +22,12 @@ const cal = (model, cal_none_bias, field_thresh, presence_thresh, scope_asserted
 })
 
 export const MANIFEST = Object.freeze({
-  version: '0.1.0',
+  version: '0.1.1',
   mirrors: Object.freeze([
-    'https://huggingface.co/funcs-com/funcs-v0.1/resolve/main/',
+    'https://huggingface.co/rosswaycaster/funcs-v0.1/resolve/main/',
     'https://github.com/rosswaycaster/funcs/releases/download/v0.1.0/'
   ]),
-  cdnBaseUrl: 'https://huggingface.co/funcs-com/funcs-v0.1/resolve/main/',
+  cdnBaseUrl: 'https://huggingface.co/rosswaycaster/funcs-v0.1/resolve/main/',
   mirrorBaseUrl: 'https://github.com/rosswaycaster/funcs/releases/download/v0.1.0/',
   vocabs: Object.freeze({
     ettin: Object.freeze({
@@ -370,7 +370,7 @@ function isBrowserContext() {
 
 async function resolveManifestArtifact(entry, isBaseFunc, cfg, { onProgress, signal } = {}) {
   if (signal?.aborted) throw abortErr(signal)
-  const cacheKey = `https://huggingface.co/funcs-com/funcs-v0.1/resolve/main/${entry.file}?sha256=${entry.sha256}`
+  const cacheKey = `${MANIFEST.cdnBaseUrl}${entry.file}?sha256=${entry.sha256}`
   const mirrorBases = [...new Set([...(cfg.mirrors || []), cfg.cdnBaseUrl, cfg.mirrorBaseUrl].filter(Boolean))]
   const activeMirrors = isBrowserContext()
     ? mirrorBases.filter(base => !GITHUB_RELEASES_RE.test(base))

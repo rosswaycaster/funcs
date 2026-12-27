@@ -1,37 +1,33 @@
-# Funcs v0.1.0 Release Checklist
+# Funcs v0.1.1 release checklist
 
-Run every step inside `/Users/rosswaycaster/Projects/funcs-v01` before publishing or pushing tags.
+Keep the v0.1.0 npm version, GitHub release and existing model URLs intact.
 
-## 1. Automated Quality & Size Gates
+## Verify the checkout
 
-- [ ] `bash wasm/build.sh` builds `assets/fnc2_kernel.wasm` and `assets/plato112_learn.wasm` with `0` host imports.
-- [ ] `npm run build` compiles `src/*.mjs` → `dist/*.mjs` cleanly.
-- [ ] `npm run test:types` passes real `tsc --noEmit` and export parity checks (`'funcs'` and `'funcs/core'`).
-- [ ] `npm test` passes all unit, binary codec, 2-mirror failover, tamper rejection, CLI, and example checks.
-- [ ] `npm run test:site` passes Playwright Chromium verification across `/`, `/playground`, and `/docs` at `1280×900`, `390×844`, and `320×700`.
-- [ ] `npm pack --dry-run --json` reports `size < 140000` bytes (`< 140 KB`), `"dependencies": {}`, and excludes `src/`, `wasm/`, `site/`, `examples/`, `cartridges/`, and all base weights/vocabs.
-- [ ] `git status` confirms no multi-MB weights are tracked (total git-tracked repo `< 2 MB`).
+- [ ] Confirm the package name is `@rosswaycaster/funcs` and the package, lockfile and manifest use 0.1.1.
+- [ ] Build the WASM assets with `bash wasm/build.sh` if the kernels changed.
+- [ ] Run `npm ci`, `npm run build`, `npm run pull:models -- all`, `npm run test:types`, `npm test` and `npm run test:site`. Check the homepage, Playground, Trainer and docs.
+- [ ] Check `npm pack --dry-run --json` for a packed size below 140,000 bytes, no runtime dependencies and no model files, credentials or datasets. Review tracked files individually. Keep base models and vocabularies out of git.
 
-## 2. Stage & Verify Release Assets
+## Stage one distribution for both mirrors
+
+Run these commands from the repository root in fresh output directories.
 
 ```sh
-node scripts/stage-release-assets.mjs --out ./release-assets
+node scripts/stage-release-assets.mjs --out release-assets/v0.1.1/assets
+node bin/funcs.mjs verify release-assets/v0.1.1/assets
+npm pack --pack-destination release-assets/v0.1.1
 ```
 
-Verify `./release-assets/` contains:
-- `models.manifest.json`
-- `light.base.func`, `standard.base.func`, `pro.base.func`, `intent.base.func`
-- `ettin.vocab.json`, `minilm6.vocab.txt`
-- `booking.func`, `invoice.func`, `support.func`, `editor.func`, `commerce.func`
+- [ ] Expect 22 files plus the matching manifest and SHA256SUMS.txt in the shared assets directory. Run `shasum -a 256 -c SHA256SUMS.txt` in that directory. Check the four base files, two vocabularies, eleven tiered files and five compatibility copies.
+- [ ] Install the tarball in a clean directory and test `pull all --cartridges --source <absolute-path-to-assets> --out ./models`, `verify`, `inspect`, `train init` and `train --tier all --model-dir ./models`. Load the generated files with the installed package.
+- [ ] Confirm the scoped package and GitHub and Hugging Face publishing permissions. Review the candidate and obtain release approval before external changes.
 
-Every file's SHA-256 and CRC32 must match `models.manifest.json`.
+## Publish in order after approval
 
-## 3. Upload to Both Permanent Mirrors (Before `npm publish`)
+1. Publish the reviewed source commit and create a new GitHub release with tag `v0.1.1`. Attach the files from the shared assets directory, including the flat tier names such as `standard-invoice.func`. Leave v0.1.0 untouched.
+2. Upload the same files to `rosswaycaster/funcs-v0.1` on a release branch based on the current model repository. Keep the existing license, include the updated notices and copy `release/huggingface.md` to `README.md`. Review the card and tag the commit `v0.1.1`. Keep the old main paths and files available to deployed clients.
+3. Check all new files at the tagged URLs and verify the existing base files and original demos still match their original digests. The CLI uses the v0.1.1 mirrors for the additional extraction cartridges and the original mirrors for unchanged assets. Smoke-test default pulls and fallback from the packed CLI.
+4. Publish the exact tested tarball with `npm publish ./release-assets/v0.1.1/rosswaycaster-funcs-0.1.1.tgz --access public`. Test the registry install and Trainer download with a clean app. Update the website after the packages and assets are reachable.
 
-1. **Primary CDN (Browser + Node — Hugging Face Hub):** upload `release-assets/*` to `https://huggingface.co/funcs-com/funcs-v0.1/`.
-2. **Mirror (Node / CLI + Permanent Repo Archive — GitHub Releases):** create tag `v0.1.0` and attach `release-assets/*` at `https://github.com/rosswaycaster/funcs/releases/download/v0.1.0/`.
-
-## 4. Publish npm Package
-
-- [ ] Smoke-test `npx funcs pull light --out /tmp/funcs-smoke` against live mirrors.
-- [ ] Run `npm publish --access public`.
+If a mirror fails before npm publication, hold the package and correct staging. After publication, preserve the released files and use a new version for fixes.

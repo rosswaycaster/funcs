@@ -7,8 +7,8 @@ Thank you for helping improve **Funcs** (`funcs.com`).
 1. **Zero runtime dependencies:** `package.json` `"dependencies"` must remain `{}`. Never add `onnxruntime-web` or external runtime npm dependencies.
 2. **Browser-safe ESM in `src/`:** Do not introduce top-level `node:*` imports in `src/`. Use `process.getBuiltinModule?.(...)` lazily only for Node-specific filesystem/cache paths.
 3. **Readable source, automated build:** Keep `src/`, `types/`, and `bin/` clean and human-readable; run `npm run build` to produce `dist/`.
-4. **No multi-MB weights in git:** Keep `*.base.func`, `*.vocab.*`, `dist/`, `node_modules/`, `site/funcs/`, and `release-assets/` out of version control. Only the 5 small demo cartridges in `cartridges/` are committed.
-5. **Strict public surface:** Root `'funcs'` exports only `extract`, `intent`, `configure`, and `preload`; `'funcs/core'` exports the 9 deterministic helpers.
+4. **No multi-MB weights in git:** Keep `*.base.func`, `*.vocab.*`, `dist/`, `node_modules/`, `site/funcs/`, and `release-assets/` out of version control. Only the small demo and benchmark cartridges in `cartridges/` are committed.
+5. **Strict public surface:** Root `'@rosswaycaster/funcs'` exports only `extract`, `intent`, `configure`, and `preload`; `'@rosswaycaster/funcs/core'` exports the 9 deterministic helpers.
 
 ## Development Workflow
 
@@ -30,10 +30,10 @@ cartridges. No build is needed. To preview the packaged modules instead, run
 ### Pulling local model weights for tests & the site
 
 ```sh
-npm run pull:models
+npm run pull:models -- all
 ```
 
-This populates `site/funcs/` (gitignored) with verified base encoders and vocabularies so Playwright site tests and examples run offline:
+The default pull includes only Light and intent. Use `all` to exercise Standard and Pro in the standalone `/trainer`. This populates `site/funcs/` (gitignored) with verified base encoders and vocabularies so Playwright site tests and examples run offline:
 
 ```sh
 npm run test:site
