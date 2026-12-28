@@ -19,7 +19,10 @@ for (const tier of ['light', 'standard', 'pro', 'intent']) {
   const base = format(bytes)
   for (const file of docs) {
     const text = read(file)
-    assert.ok(text.includes(base) && text.includes(withCartridge), 'Update ' + tier + ' totals in ' + file)
+    assert.ok(text.includes(base), 'Update ' + tier + ' size in ' + file)
+    if (!file.startsWith('site/')) {
+      assert.ok(text.includes(withCartridge), 'Update ' + tier + ' total in ' + file)
+    }
   }
   if (tier !== 'intent') {
     assert.equal(rows[i++], base)

@@ -14,7 +14,7 @@ import {
   SYNC_EXTRACT_PRESETS,
   CARTRIDGE_DOMAINS,
   PALETTE_COMMANDS,
-  INTENT_PRESETS
+  INTENT_PRESETS, MEMORY_COMMANDS, MEMORY_PHRASE, memoryExample
 } from '/site/data/demos.mjs'
 import {
   $,
@@ -54,7 +54,14 @@ const learnedSizes = new Map()
 let extSerial = 0
 
 // Intent state
-let cmdkInstance = null
+// The tutorial starts fresh on each visit. Never import or overwrite editor corrections.
+const editor = {
+  commands: PALETTE_COMMANDS.map(({ id, label }) => ({ id, label })),
+  phrase: 'nuke this frame',
+  target: 'delete_selection'
+}
+const tutorial = { commands: MEMORY_COMMANDS }
+let palette
 let cmdkTau = 0
 let cmdkSerial = 0
 
@@ -78,7 +85,8 @@ const scenarios = [
   ['disabled', INTENT_PRESETS[1].label, 'M8 10V7a4 4 0 0 1 8 0v3 M5 10h14v11H5z M12 14v3'],
   ['change', INTENT_PRESETS[2].label, 'M4 5v6h6 M4 11a8 8 0 1 1 2 7'],
   ['ambiguous', INTENT_PRESETS[3].label, 'M10 3h4v4h-4z M3 17h4v4H3z M17 17h4v4h-4z M12 7v5 M5 17v-5h14v5'],
-  ['negation', INTENT_PRESETS[4].label, 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M8 12h8']
+  ['negation', INTENT_PRESETS[4].label, 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M8 12h8'],
+  ['memories', INTENT_PRESETS[5].label, 'M4 4h16v12H9l-5 5z M8 10h8 M12 6v8']
 ]
 const firstIntent = scenarios.length - INTENT_PRESETS.length
 
@@ -102,14 +110,18 @@ function selectExample(key, updateHash = true) {
   $('pg-docs').href = isIntent ? '/docs/intent' : '/docs/extract'
   if (isIntent) {
     currentIntent = index - firstIntent
+    selectPalette(id === 'memories' ? tutorial : editor)
+    if (palette === tutorial) {
+      $('pg-guide').textContent = 'Teach Funcs what “one more like this” means, then check the result.'
+      $('pg-docs').href = '/docs/memories'
+    }
     $('cmdk-input').value = intentDrafts.get(currentIntent) ?? INTENT_PRESETS[currentIntent].q
-    if (updateHash || cmdkInstance) runCmdk()
+    if (updateHash || palette.instance || palette === tutorial) runCmdk()
     else updateIntentInput()
   } else {
     extDomain = domains.find(d => d.id === id)
     showExtractMethod()
     populateExtractPresets()
-    if (extDomain) populateExtractTeachFields()
     runExtract()
   }
   if (updateHash) history.replaceState(null, '', '#' + (id === 'notes' || id === 'match' ? fn : id))
@@ -130,7 +142,13 @@ function updateExtractCode() {
     code = extractExample($('ext-input').value, syncSchema)
   } else {
     const text = JSON.stringify($('ext-input').value)
-    const run = `const extractor = await extract.create(schema, { cartridge: '${extDomain.id}' })
+    const preset = extDomain.presets[$('ext-presets').selectedIndex]
+    const correction = preset?.correction && $('ext-input').value === preset.text ? preset.correction : null
+    const teach = correction ? `
+const before = await extractor.run(text)
+console.log(before.fields.${correction.field})
+await extractor.learn(text, ${JSON.stringify(correction)})` : ''
+    const run = `const extractor = await extract.create(schema, { cartridge: '${extDomain.id}' })${teach}
 const result = await extractor.run(text)
 extractor.dispose()`
     const schema = JSON.stringify(extDomain.schema, null, 2)
@@ -156,13 +174,24 @@ const presetIndices = new Map()
 function populateExtractPresets() {
   const key = extDomain?.id ?? 'notes'
   const presets = extDomain?.presets ?? SYNC_EXTRACT_PRESETS
+  if (key === 'booking' && !presetIndices.has(key) && new URLSearchParams(location.search).get('learn') === '1') {
+    presetIndices.set(key, presets.findIndex(p => p.correction))
+  }
   const select = $('ext-presets')
   select.replaceChildren(...presets.map(p => new Option(p.label.replace(/ \(.*\)$/, ''), p.text)))
   select.selectedIndex = presetIndices.get(key) || 0
   const input = $('ext-input')
   input.value = drafts.get(key) ?? select.value
   input.scrollTop = 0
+  function showCorrection() {
+    if (!extDomain) return
+    const correction = presets[select.selectedIndex]?.correction
+    populateExtractTeachFields(correction ?? extDomain.learnDefault)
+    $('ext-teach-drawer').open = !!correction
+  }
+  showCorrection()
   function restore() {
+    showCorrection()
     presetIndices.set(key, select.selectedIndex)
     input.value = select.value
     input.scrollTop = 0
@@ -201,7 +230,7 @@ function showSchema() {
   }
 }
 
-function populateExtractTeachFields() {
+function populateExtractTeachFields(correction) {
   $('ext-mem-badge').textContent = learnedSizes.get(extDomain.id) || 'No corrections'
   $('ext-learn-status').textContent = ''
   const fields = flattenSchemaFields(extDomain.schema)
@@ -219,9 +248,9 @@ function populateExtractTeachFields() {
     o2.textContent = f
     notSel.append(o2)
   }
-  targetSel.value = extDomain.learnDefault.field
-  notSel.value = extDomain.learnDefault.notField
-  $('ext-learn-span').value = extDomain.learnDefault.span
+  targetSel.value = correction.field
+  notSel.value = correction.notField ?? ''
+  $('ext-learn-span').value = correction.span
 }
 
 function getCartridgeExtractor(domain) {
@@ -387,7 +416,7 @@ function initExtractPane() {
 }
 
 // Pass availability on every call so a disabled command can also be re-enabled.
-const commands = PALETTE_COMMANDS.map(({ id, label }) => ({ id, label }))
+const commands = editor.commands
 const disabled = new Set(PALETTE_COMMANDS.flatMap((cmd, i) => cmd.disabled ? [i] : []))
 const disabledIndices = () => [...disabled].sort((a, b) => a - b)
 
@@ -399,6 +428,10 @@ function updateIntentCode() {
   const learn = {
     phrase: $('learn-phrase').value.trim(),
     target: $('learn-target').value
+  }
+  if (palette === tutorial) {
+    setCodeBlock($('cmdk-code'), memoryExample(learn.phrase || MEMORY_PHRASE, learn.target, query))
+    return
   }
   const code = intentExample(query, cmdkTau, { cartridge: 'editor', learn, commands, disabled: disabledIndices() })
   setCodeBlock($('cmdk-code'), code)
@@ -491,8 +524,12 @@ function renderPaletteList(selectedLabel = null, blockedLabel = null) {
 }
 
 function updateLearnStorageBadge() {
-  const saved = readSavedMemory()
   const badge = $('learn-storage-badge')
+  if (palette === tutorial) {
+    badge.textContent = 'This tab only'
+    return
+  }
+  const saved = readSavedMemory()
   if (!saved) {
     badge.textContent = '0 B saved'
     return
@@ -510,16 +547,47 @@ function readSavedMemory() {
   }
 }
 
-let loadingIntent
-async function getCmdkInstance() {
-  if (cmdkInstance) return cmdkInstance
-  const saved = readSavedMemory()
-  const opts = { cartridge: '/cartridges/intent-editor.func' }
-  if (saved) opts.memory = saved
-  loadingIntent ??= intent.create(commands, opts).finally(() => { loadingIntent = null })
-  cmdkInstance = await loadingIntent
+function selectPalette(next) {
+  if (next === palette) return
+  cmdkSerial++
+  if (palette) {
+    palette.phrase = $('learn-phrase').value
+    palette.target = $('learn-target').value
+  }
+  palette = next
+  const guided = next === tutorial
+  $('cmdk-size').textContent = modelSize('intent', guided ? null : 'editor')
+  $('cmdk-commands').hidden = guided
+  $('cmdk-tau-group').closest('details').hidden = guided
+  $('cmdk-teach').open = guided
+  $('learn-status').textContent = ''
+  $('learn-phrase').value = next.phrase ?? MEMORY_PHRASE
+  $('cmdk-teach').querySelector('p').textContent = guided
+    ? 'Choose a command and select Teach phrase. Reset Memories lets you start over.'
+    : 'Map a phrase to a command. This browser saves corrections when storage is available.'
+  const targets = $('learn-target')
+  targets.replaceChildren()
+  for (const [i, command] of next.commands.entries()) {
+    const option = guided ? new Option(command, command) : new Option(command.label, command.id)
+    option.disabled = !guided && disabled.has(i)
+    targets.append(option)
+  }
+  if (next.target) targets.value = next.target
+  updateLearnStorageBadge()
+}
+
+async function getCmdkInstance(active = palette) {
+  if (active.instance) return active.instance
+  const opts = {}
+  if (active === editor) {
+    opts.cartridge = '/cartridges/intent-editor.func'
+    const saved = readSavedMemory()
+    if (saved) opts.memory = saved
+  }
+  active.loading ??= intent.create(active.commands, opts).finally(() => { active.loading = null })
+  active.instance = await active.loading
   markRuntimeLoaded()
-  return cmdkInstance
+  return active.instance
 }
 
 async function runCmdk() {
@@ -528,23 +596,26 @@ async function runCmdk() {
   const footer = $('cmdk-footer')
   updateIntentInput()
   if (!query) return
-  footer.textContent = cmdkInstance ? 'Running locally…' : 'Loading the intent model…'
+  footer.textContent = palette.instance ? 'Running locally…' : 'Loading the intent model…'
 
   $('cmdk-json').textContent = footer.textContent
   try {
-    const setup = cmdkInstance ? null : performance.now()
+    const setup = palette.instance ? null : performance.now()
     const inst = await getCmdkInstance()
     if (serial !== cmdkSerial) return
     const t0 = performance.now()
-    const res = await inst.run(query, { disabled: disabledIndices(), escalateBelow: cmdkTau || undefined })
+    const res = palette === tutorial
+      ? await inst.run(query)
+      : await inst.run(query, { disabled: disabledIndices(), escalateBelow: cmdkTau || undefined })
     if (serial !== cmdkSerial) return
     const ms = (performance.now() - t0).toFixed(1)
 
+    const commandLabel = index => palette === tutorial ? MEMORY_COMMANDS[index] : commands[index]?.label
     const matchedLabel = res.status === 'resolved'
-      ? (res.value ?? (Number.isInteger(res.index) ? PALETTE_COMMANDS[res.index]?.label : null))
+      ? (res.value ?? (Number.isInteger(res.index) ? commandLabel(res.index) : null))
       : null
     const blockedLabel = res.status === 'unavailable' && Number.isInteger(res.blocked)
-      ? PALETTE_COMMANDS[res.blocked]?.label
+      ? commandLabel(res.blocked)
       : null
     const resolved = res.status === 'resolved'
     const percent = n => (n > 0.995 && n < 1) ? '>99%' : (n > 0 && n < 0.005) ? '<1%' : Math.round(n * 100) + '%'
@@ -557,7 +628,7 @@ async function runCmdk() {
     const label = matchedLabel || blockedLabel
     footer.innerHTML = `<strong>${title}${label ? ': ' + escapeHtml(label) : ''}</strong>${escapeHtml(detail)}`
     $('cmdk-candidates').innerHTML = (res.ranked || res.candidates || []).slice(0, 3).map(item => {
-      return `<div><span>${escapeHtml(commands[item.index]?.label || item.value)}</span>
+      return `<div><span>${escapeHtml(commandLabel(item.index) ?? item.value)}</span>
         <meter min="0" max="100" value="${item.score * 100}" aria-label="Match score"></meter><span>${escapeHtml(percent(item.score))}</span></div>`
     }).join('')
     $('cmdk-status-pill').textContent = res.status
@@ -587,7 +658,7 @@ function updateIntentInput() {
 }
 
 function initIntentPane() {
-  updateLearnStorageBadge()
+  selectPalette(editor)
   $('cmdk-reset').addEventListener('click', () => {
     intentDrafts.delete(currentIntent)
     $('cmdk-input').value = INTENT_PRESETS[currentIntent].q
@@ -599,14 +670,6 @@ function initIntentPane() {
     updateIntentInput()
   })
   const targetSel = $('learn-target')
-  for (const cmd of PALETTE_COMMANDS) {
-    const opt = document.createElement('option')
-    opt.disabled = cmd.disabled
-    opt.value = cmd.id
-    opt.textContent = cmd.label
-    targetSel.append(opt)
-  }
-  targetSel.value = 'delete_selection'
   targetSel.addEventListener('change', updateIntentCode)
   $('learn-phrase').addEventListener('input', updateIntentCode)
   populateCommands()
@@ -642,9 +705,10 @@ function initIntentPane() {
   $('learn-teach').addEventListener('click', async () => {
     const phrase = $('learn-phrase').value.trim()
     const targetId = targetSel.value
-    const targetCmd = PALETTE_COMMANDS.find(c => c.id === targetId)
+    const active = palette
+    const label = active === tutorial ? targetId : commands.find(c => c.id === targetId)?.label
     const statusEl = $('learn-status')
-    if (!phrase || !targetCmd) {
+    if (!phrase || !label) {
       statusEl.textContent = 'Enter a phrase and choose a command.'
       return
     }
@@ -657,21 +721,24 @@ function initIntentPane() {
       const t0 = performance.now()
       await inst.learn(phrase, targetId)
       const us = ((performance.now() - t0) * 1000).toFixed(0)
-      const memBytes = inst.exportMemory()
-      let saved
-      try {
-        localStorage.setItem(CMDK_STORAGE_KEY, bytesToBase64(memBytes))
-        saved = 'Saved locally.'
-      } catch {
-        saved = 'Storage unavailable. This correction lasts until you leave the page.'
+      let saved = 'This correction lasts until you leave the page.'
+      if (active === editor) {
+        try {
+          localStorage.setItem(CMDK_STORAGE_KEY, bytesToBase64(inst.exportMemory()))
+          saved = 'Saved locally.'
+        } catch {
+          saved = 'Storage unavailable. ' + saved
+        }
       }
+      if (active !== palette) return
       updateLearnStorageBadge()
-      statusEl.textContent = `Taught "${phrase}" → ${targetCmd.label} in ${us} µs. ${saved}`
+      statusEl.textContent = `Taught "${phrase}" → ${label} in ${us} µs. ${saved}`
       if (serial === cmdkSerial) {
         $('cmdk-input').value = phrase
         await runCmdk()
       }
     } catch (err) {
+      if (active !== palette) return
       statusEl.textContent = `Error: ${sanitizePublicObject(err.message)}`
     } finally {
       $('learn-teach').disabled = false
@@ -690,9 +757,10 @@ function initIntentPane() {
   })
 
   $('learn-mem-dl').addEventListener('click', async () => {
+    const active = palette
     try {
-      const inst = await getCmdkInstance()
-      downloadBytes(inst.exportMemory(), 'editor.mem.func')
+      const inst = await getCmdkInstance(active)
+      downloadBytes(inst.exportMemory(), active === tutorial ? 'commands.mem.func' : 'editor.mem.func')
     } catch (err) {
       $('learn-status').textContent = sanitizePublicObject(err.message)
     }
@@ -700,16 +768,17 @@ function initIntentPane() {
 
   $('learn-reset').addEventListener('click', () => {
     try {
-      localStorage.removeItem(CMDK_STORAGE_KEY)
+      if (palette === editor) localStorage.removeItem(CMDK_STORAGE_KEY)
     } catch {
       // The in-memory model can still be reset when storage is unavailable.
     }
     cmdkSerial++
     updateIntentInput()
-    if (cmdkInstance) cmdkInstance.resetMemory()
-    else loadingIntent?.then(inst => inst.resetMemory()).catch(() => {})
+    if (palette.instance) palette.instance.resetMemory()
+    else palette.loading?.then(inst => inst.resetMemory()).catch(() => {})
     updateLearnStorageBadge()
     $('learn-status').textContent = 'Memories cleared.'
+    if (palette === tutorial) runCmdk()
   })
 }
 
@@ -753,7 +822,6 @@ function boot() {
   })
   $('pg-close-code').addEventListener('click', () => dialog.close())
   initExtractPane()
-  $('cmdk-size').textContent = modelSize('intent', 'editor')
   initIntentPane()
   selectExample('notes', false)
   window.addEventListener('hashchange', readLocation)

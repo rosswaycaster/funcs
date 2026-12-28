@@ -196,51 +196,53 @@ try {
           <h1>Cartridges</h1>
           <a href="/trainer">Open Trainer <span aria-hidden="true">↗</span></a>
         </div>
-        <p>A <strong>Cartridge</strong> is a small file that helps a model find the fields you care about. You train it by labeling examples. The same model can use one Cartridge for invoices and another for bookings.</p>
-        <h2>Try a prebuilt Cartridge</h2>
-        <p>Use <code>invoice</code>, <code>booking</code> or <code>support</code> with the matching schema. Funcs downloads and verifies the files on first use and caches them when storage is available.</p>
+        <p>A <strong>Cartridge</strong> is a small file trained on labeled examples. It helps a model recognize fields like the vendor, tax and total on an invoice. Use one Cartridge across your app and <a href="/docs/memories">Memories</a> for each user’s corrections.</p>
+        <h2>Read an invoice</h2>
+        <p><a href="/docs">Install Funcs</a>, save this as <code>invoice.mjs</code> and run <code>node invoice.mjs</code>. Funcs downloads the model and matching Cartridge on first use.</p>
         <div class="code-card">
           <div class="code-window-bar"><span>invoice.mjs</span><button type="button" data-mobile-copy>Copy</button></div>
           <pre class="code-block" id="prebuilt-example"><!-- content:prebuilt-example --></pre>
         </div>
-        <p>Start with <strong>Light</strong> (11.3 MB) for the smallest download and fastest runs on our mixed benchmark. <strong>Standard</strong> (19.4 MB) balances size and accuracy. <strong>Pro</strong> (38.8 MB) scored highest on that benchmark. With one prebuilt Cartridge the totals are 11.4 MB, 19.5 MB and 39.0 MB. Set <code>tier: 'pro'</code> alongside <code>cartridge: 'invoice'</code> to switch both together.</p>
-        <p>For commands use <code>intent.create(commands, { cartridge: 'editor' })</code> or choose <code>commerce</code>. The intent model takes 17.9 MB, or 18.0 MB with either Cartridge.</p>
-        <h2>Train your own</h2>
-        <p>For example, an invoice might say “Subtotal $100, tax $8, total $108.” You label <strong>$108</strong> as <code>total</code>. After seeing examples with different amounts and wording, the Cartridge helps the model pick out the total on a new invoice.</p>
-        <p>Use the same model tier and field definitions you trained with. You can change which fields are <code>required</code> without retraining. <a href="/playground#invoice">Try the invoice Cartridge</a> to see how the fields map to the text.</p>
+        <p>The output is <code>INV-104 432</code>. <a href="/playground#invoice">Try another invoice in the Playground</a>.</p>
+        <details>
+          <summary>Choose a prebuilt Cartridge and model</summary>
+          <p>For extraction, import <code>invoice</code>, <code>booking</code> or <code>support</code> from <code>@rosswaycaster/funcs/schemas</code> and pass that schema and its name to <a href="/docs/extract"><code>extract.create()</code></a>. Keep the field names, types and order intact.</p>
+          <p>Light (11.3 MB) is the default. Standard (19.4 MB) balances size and accuracy. Pro (38.8 MB) scored highest on our <a href="/#benchmarks">mixed benchmark</a>. Add <code>tier: 'pro'</code> next to <code>cartridge: 'invoice'</code> to switch both files together.</p>
+          <p>For commands, <a href="/docs/intent"><code>intent.create(commands, { cartridge: 'editor' })</code></a> uses the Intent model (17.9 MB). Use <code>commerce</code> for shopping commands.</p>
+        </details>
         <details>
           <summary>What does Required change?</summary>
           <p>In <a href="/playground#booking">Bookings</a>, remove “for Nadia Chen” from the first example and select <strong>Extract</strong>. The result is partial because <code>customer</code> is required. Uncheck <strong>Required</strong> for that field and the same text resolves. The model can still return a customer name when one is present.</p>
-          <p>In JavaScript, set <code>required: true</code> or <code>required: false</code> on the field. A required field inside a list applies to each item found. It doesn’t require the list itself to appear.</p>
+          <p>In JavaScript, set <code>required: true</code> or <code>required: false</code> on the field. A required field inside a list applies to each item found. The list itself can still be absent.</p>
         </details>
         <details>
           <summary>How does this compare with fine-tuning or LoRA?</summary>
           <p>Like LoRA, a Funcs Cartridge lets you specialize a model while keeping its original weights unchanged. LoRA learns small updates inside the model. Funcs trains a separate classifier that reads the model’s output to predict where each field starts and ends. You can train it locally in your browser or with the CLI.</p>
         </details>
-        <div class="doc-columns">
-          <div>
-            <h2>In the browser</h2>
+        <h2>Train your own</h2>
+        <p>Choose the Trainer or the CLI for a custom extraction task with up to 20 individual fields. The training tools don’t support nested objects, lists or commands.</p>
+        <details>
+          <summary>Label examples in the browser</summary>
             <ol>
               <li>Open the <a href="/trainer">Trainer</a> and choose <strong>Load example</strong> to try bird sightings. For your own task, choose <strong>Create fields</strong> or <strong>Import examples</strong>.</li>
               <li>Under <strong>Training</strong>, add at least four examples. Select the words in each sentence and click the corresponding field name. Leave missing values blank.</li>
-              <li>Under <strong>Test</strong>, label different examples. Choose Light, Standard or Pro and click <strong>Train Cartridge</strong>. The browser downloads model files as needed. Your text stays in the tab.</li>
+              <li>Under <strong>Test</strong>, label different examples. Choose Light, Standard or Pro and click <strong>Train Cartridge</strong>. Training runs in your browser.</li>
               <li>Review the comparison and try a new sentence. Download the Cartridge and copy the JavaScript under <strong>Use this Cartridge in JavaScript</strong>. Return to <strong>Edit examples</strong> and choose <strong>Save examples</strong> to keep an editable copy before leaving.</li>
             </ol>
-          </div>
-          <div>
-            <h2>From the command line</h2>
+        </details>
+        <details open>
+          <summary>Train from the command line</summary>
             <p>Use Node.js 24 or later. Run these commands in your app to create a sample hiking log and train a Cartridge for each model tier.</p>
             <div class="code-card">
               <div class="code-window-bar"><span>Terminal</span><button type="button" id="cli-train-copy">Copy</button></div>
               <pre class="code-block" id="cli-train-code"><!-- content:cli-train-code --></pre>
             </div>
             <p>Already saved a task in the browser? Skip <code>train init</code> and replace <code>hikes.json</code> with your file. The CLI writes the Cartridges and test results to a new folder next to your task.</p>
-          </div>
-        </div>
-        <h2>Prepare a task</h2>
-        <div class="doc-columns">
+        </details>
+        <details>
+          <summary>Write your own task.json</summary>
           <div>
-            <p>A task has a <code>schema</code>, labeled <code>examples</code> and an optional <code>test</code> set. With a separate test set, supply at least four training messages and one test message. Both tools train up to 20 individual fields. The prebuilt Playground Cartridges also handle nested objects and lists. You can’t train those structures or intent commands in this Trainer.</p>
+            <p>A task has a <code>schema</code>, labeled <code>examples</code> and an optional <code>test</code> set. With a separate test set, supply at least four training messages and one test message. Save the example below and run <code>npx funcs train task.json</code>.</p>
             <p>Use <code>string</code>, <code>number</code>, <code>money</code>, <code>duration</code>, <code>percent</code>, <code>email</code>, <code>url</code>, <code>date</code>, <code>boolean</code> or <code>enum</code>. For an enum, supply <code>values</code>. For a currency or duration, specify the target <code>unit</code> if needed.</p>
             <p>Include every field at least once in training. Use <code>{}</code> as the output for text with no matches. Vary the wording and include corrections and distracting values.</p>
             <p>If you omit <code>test</code>, supply at least five examples. The last 20%, rounded up, become the test set. The example here is deliberately small.</p>
@@ -249,12 +251,21 @@ try {
             <div class="code-window-bar"><span>task.json</span><button type="button" id="cli-task-copy">Copy</button></div>
             <pre class="code-block" id="cli-task-code"><!-- content:cli-task-code --></pre>
           </div>
-        </div>
-        <h2>Read the results</h2>
+        </details>
+        <details>
+          <summary>Run the trained hiking example</summary>
+          <p>Copy the whole <code>hikes.trained/</code> folder into your app. Keep <code>task.mjs</code> alongside <code>standard-hikes.func</code>.</p>
+          <div class="code-card">
+            <div class="code-window-bar"><span>hike.mjs</span><button type="button" id="cli-use-copy">Copy</button></div>
+            <pre class="code-block" id="cli-use-code"><!-- content:cli-use-code --></pre>
+          </div>
+          <p>Run <code>node hike.mjs</code> next to <code>hikes.trained/</code>. Expect <code>trail</code> to be Willow Pass and <code>miles</code> to be 5.</p>
+        </details>
+        <h2>Check your results</h2>
         <p><strong>Precision</strong> asks how many returned values were correct. <strong>Recall</strong> asks how many expected values were found. A dash means there were no values to score. Open <strong>Cartridge scores by field</strong> in the Trainer to see which fields need work. Test on unfamiliar values, different wording and messages with no matching fields. A high score on a handful of examples can be misleading.</p>
         <details>
           <summary>What do the homepage scores measure?</summary>
-          <p>The <a href="/#benchmarks">comparison</a> uses 192 synthetic messages from development. To reproduce the Funcs results, install <code>@rosswaycaster/funcs@0.1.3</code> and use the same model tier and schema. Each “+ Cartridge” row uses a prebuilt Cartridge for the task. Test your own Cartridge on messages you held back from training.</p>
+          <p>The <a href="/#benchmarks">comparison</a> covers 192 synthetic bookings, invoices and support tickets. Each “+ Cartridge” row uses the matching prebuilt Cartridge. Results on your data may differ.</p>
           <p>Funcs ran in Node.js, GLiNER2 in Python and Qwen3 with MLX. Timings vary by runtime and device. The separate browser speed test runs JavaScript rules without loading a model.</p>
         </details>
         <details>
@@ -267,14 +278,6 @@ try {
             <li><code>--json</code> prints a machine-readable summary. The output folder contains <code>report.json</code>, <code>models.manifest.json</code> for verification, a <code>.func</code> for each tier, <code>task.mjs</code> and <code>task.d.mts</code>.</li>
             <li>The CLI can also execute trusted <code>.ts</code> or <code>.mjs</code> files with a default export. Use JSON for data from other people.</li>
           </ul>
-        </details>
-        <details>
-          <summary>Use the generated files in JavaScript</summary>
-          <p>Keep the generated module beside its Cartridges. Copy the output folder into your app. This example uses <code>standard-hikes.func</code> from the CLI walkthrough. The browser Trainer gives you code with the schema embedded.</p>
-          <div class="code-card">
-            <div class="code-window-bar"><span>extract.js</span><button type="button" id="cli-use-copy">Copy</button></div>
-            <pre class="code-block" id="cli-use-code"><!-- content:cli-use-code --></pre>
-          </div>
         </details>
         <details>
           <summary>Use a trained Cartridge in React Native</summary>
@@ -301,21 +304,21 @@ try {
         <article class="doc-section" id="memory">
           <div class="docs-heading">
             <h1>Memories</h1>
-            <a href="/playground#match">Try it in the Playground →</a>
+            <a href="/playground#memories">Try it in the Playground →</a>
           </div>
-          <p>Memories let Funcs learn from corrections without retraining the model. For example, you can teach an editor that “one more like this” means “Duplicate Selection.”</p>
-          <p>Use a <a href="/docs/cartridges">Cartridge</a> to teach a task shared by everyone. Use Memories for each user’s phrases and field corrections.</p>
-
+          <p>Memories let each user teach Funcs new phrases and correct extracted fields at runtime. Use a <a href="/docs/cartridges">Cartridge</a> for a shared task and Memories to personalize it without retraining the model.</p>
+          <p>Corrections live on the current instance until you reset or dispose of it. Your app decides what to save between sessions.</p>
           <h2>Teach a command</h2>
-          <p>After <a href="/docs">installing Funcs</a>, run each example in its own <code>.mjs</code> file with Node.js 24+. The first example uses <a href="/docs/intent"><code>intent.create()</code></a> to keep the same commands and corrections across calls.</p>
+          <p>Open the <a href="/playground#memories">phrase example</a>. The first result is <code>unknown</code>. Click <strong>Teach phrase</strong> and “one more like this” will match <strong>Duplicate Selection</strong>.</p>
+          <p>To run it locally, <a href="/docs">install Funcs</a> and run <code>node commands.mjs</code> with Node.js 24+.</p>
           <div class="code-card">
             <div class="code-window-bar"><span>commands.mjs</span><button type="button" data-example-copy>Copy</button></div>
             <pre class="code-block" id="memory-intent"><!-- content:memory-intent --></pre>
           </div>
-          <p>Call <code>learn()</code> when someone confirms a command. Check that <code>match.status</code> is <code>resolved</code> before your app acts.</p>
+          <p>Call <code>learn()</code> after the user confirms a command. Before acting, check that <code>match.status</code> is <code>resolved</code> and <code>match.route</code> is <code>act</code>.</p>
 
           <h2>Correct a field</h2>
-          <p>For <a href="/docs/extract"><code>extract.create()</code></a>, pass the original text, the field name and the exact phrase to learn. Here the booking model initially misses “Bring a dolly.”</p>
+          <p>Run <code>node booking.mjs</code> or open the <a href="/playground?learn=1#booking">booking example</a> and click <strong>Teach locally</strong>. The field <code>specialInstructions</code> changes from <code>null</code> to <code>Bring a dolly</code>. Pass the exact phrase from the original text.</p>
           <div class="code-card">
             <div class="code-window-bar"><span>booking.mjs</span><button type="button" data-example-copy>Copy</button></div>
             <pre class="code-block" id="memory-extract">import { extract } from '@rosswaycaster/funcs'
@@ -346,13 +349,41 @@ try {
           <p>Check the whole result after a correction. Learned corrections can change other fields, and Funcs skips its extra check for missing fields while corrections are active.</p>
 
           <h2>Keep corrections between sessions</h2>
-          <p>Both examples keep corrections on the current instance. Your app decides what to save and when to delete it.</p>
+          <p>Store corrections separately for each user and task. Use the same model, Cartridge and command list or schema when you restore them.</p>
           <ul>
             <li><strong>Save.</strong> Before calling <code>dispose()</code>, use <code>exportMemory()</code> to get a <code>Uint8Array</code>. Store the bytes in IndexedDB or a local <code>.mem.func</code> file. Keep each user’s corrections private and separate by task.</li>
-            <li><strong>Restore.</strong> Create a new instance with the same model and commands or schema. Pass the saved bytes as the <code>memory</code> option or call <code>await model.loadMemory(saved)</code>. Loading replaces the current corrections.</li>
+            <li><strong>Restore.</strong> Pass the saved bytes as the <code>memory</code> option or call <code>await model.loadMemory(saved)</code>. Loading replaces the current corrections.</li>
             <li><strong>Clear.</strong> Call <code>resetMemory()</code> on the instance. Delete any stored copies separately so the corrections stay cleared next time.</li>
           </ul>
-          <p>In the Playground, <a href="/playground#match">Teach a phrase</a> saves command corrections in browser storage when available. <a href="/playground#booking">Teach a field correction</a> keeps changes until you leave or reload the page. Download the file first to reuse it in your app.</p>
+          <details>
+            <summary>Save and restore a phrase in Node.js</summary>
+            <p>Run <code>node remember.mjs</code> twice in the same folder. The first run teaches the phrase and writes a file. The second reads that file. Both print <code>Duplicate Selection</code>. Delete <code>commands.mem.func</code> to start over.</p>
+            <div class="code-card">
+              <div class="code-window-bar"><span>remember.mjs</span><button type="button" data-example-copy>Copy</button></div>
+              <pre class="code-block" id="memory-save">import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { intent } from '@rosswaycaster/funcs'
+
+const file = 'commands.mem.func'
+const memory = existsSync(file) ? readFileSync(file) : undefined
+const commands = ['Duplicate Selection', 'Group Selection', 'Undo']
+const palette = await intent.create(commands, { memory })
+const phrase = 'one more like this'
+
+try {
+  if (!memory) {
+    await palette.learn(phrase, 'Duplicate Selection')
+    writeFileSync(file, palette.exportMemory(), { flag: 'wx', mode: 0o600 })
+  }
+  console.log((await palette.run(phrase)).value)
+} finally {
+  palette.dispose()
+}</pre>
+            </div>
+          </details>
+          <details>
+            <summary>What does the Playground save?</summary>
+            <p>The linked phrase and booking examples keep corrections until you reload or leave the Playground. Other command examples save corrections in browser storage when available. Use <strong>Reset Memories</strong> to clear the current example’s corrections.</p>
+          </details>
         </article>
         <!-- endpage -->
 
@@ -361,10 +392,9 @@ try {
         <div class="docs-heading">
           <h1>Self-hosting &amp; offline deployment</h1>
         </div>
-        <div class="doc-columns">
-          <div>
-            <h2>Download model files</h2>
-            <p>Skip this step for automatic downloads. To host your own files, run these commands with Node.js 24 or later. Add <code>--cartridges</code> to include the prebuilt Cartridges for those models.</p>
+        <p>By default, Funcs downloads models on first use and caches them when storage is available. Follow these steps to serve the files yourself or run without a network connection. For native apps, use the <a href="/docs/mobile">Mobile guide</a>.</p>
+        <h2>1. Download and verify the files</h2>
+        <p><a href="/docs">Install Funcs</a>, then run these commands in your project with Node.js 24+. They download Light, Intent and their prebuilt Cartridges, verify the files and inspect the invoice Cartridge.</p>
             <div class="code-card">
               <div class="code-window-bar">
                 <span>Terminal</span>
@@ -372,10 +402,19 @@ try {
               </div>
               <pre class="code-block" id="cli-pull-code"><!-- content:cli-pull-code --></pre>
             </div>
+        <h2>2. Choose where to load them</h2>
+        <p>Call <a href="/docs/configure"><code>configure()</code></a> before the first model call. Use the same Cartridge name on both platforms. Funcs selects the matching file for your tier.</p>
+        <details open>
+          <summary>Node.js · Read local files</summary>
+          <p>Save this file in your project root, alongside <code>public/</code>. Run <code>node offline.mjs</code> from that directory with the network off. Expect <code>INV-104 432</code>.</p>
+          <div class="code-card">
+            <div class="code-window-bar"><span>offline.mjs</span><button type="button" data-example-copy>Copy</button></div>
+            <pre class="code-block" id="offline-node"><!-- content:offline-node --></pre>
           </div>
-          <div>
-            <h2>Load from your app</h2>
-            <p>Serve those files at <code>/funcs</code> in a browser. For Node.js, use <code>configure({ modelDir: './public/funcs' })</code> instead. With a custom URL, your app handles offline caching.</p>
+        </details>
+        <details>
+          <summary>Browser · Serve files from your site</summary>
+          <p>Serve <code>public/funcs/</code> at <code>/funcs/</code>. Import this module from your app’s entry point with an ES module bundler. The console should print <code>INV-104 432</code>.</p>
             <div class="code-card">
               <div class="code-window-bar">
                 <span>setup.js</span>
@@ -383,9 +422,12 @@ try {
               </div>
               <pre class="code-block" id="cli-config-code"><!-- content:cli-config-code --></pre>
             </div>
-          </div>
-        </div>
-        <h2>CLI reference</h2>
+          <p>For offline use, have your service worker cache the page, all JavaScript chunks including dynamic imports, WebAssembly files and the files under <code>/funcs/</code>. Serve those responses from the cache when offline. <a href="/docs/preload"><code>preload()</code></a> loads the model early for this session. It doesn’t cache the whole app.</p>
+          <p>Load the app online once and wait for caching to finish. Switch the browser to offline mode, reload and run the example again. If it fails, check the Network panel for a missing file or a URL that returns HTML.</p>
+        </details>
+        <h2>Reference</h2>
+        <details>
+          <summary>CLI commands and options</summary>
         <table class="doc-table" aria-label="CLI commands">
           <tbody>
             <tr><th scope="row"><code>pull</code></th><td>Choose one or more of <code>light</code>, <code>standard</code>, <code>pro</code> and <code>intent</code>, or use <code>all</code>. Set <code>--out</code> to a folder. Use <code>--source</code> with a local folder or URL to supply your own mirror.</td></tr>
@@ -394,16 +436,16 @@ try {
             <tr><th scope="row"><code>train</code></th><td>See the <a href="/docs/cartridges">training guide</a> for the task format, commands and evaluation.</td></tr>
           </tbody>
         </table>
-        <h2>Which Cartridge goes with which model?</h2>
-        <p>The original Cartridges <code>booking.func</code>, <code>invoice.func</code> and <code>support.func</code> fit Light. The <code>editor.func</code> and <code>commerce.func</code> files fit the intent model.</p>
-        <p>The newer filenames start with the model. Choose <code>light-invoice.func</code>, <code>standard-invoice.func</code> or <code>pro-invoice.func</code> and copy the schema from <strong>View JavaScript</strong> in the <a href="/playground#invoice">invoice example</a>. Keep the original field order. With a short name, Funcs selects the file for your tier. If you pass a path or URL, choose the file yourself. Booking and support follow the same pattern. Use <code>intent-editor.func</code> or <code>intent-commerce.func</code> for intent.</p>
-        <p>With Funcs v0.1.1 or later installed, <code>npx funcs pull all --out ./public/funcs --cartridges</code> downloads all tiers and keeps the five original filenames. For offline use, cache the runtime, WebAssembly, model, vocabulary and Cartridge in your app.</p>
-        <h2>File formats</h2>
+        </details>
+        <details>
+          <summary>Files to include in your app</summary>
+          <p>Keep the downloaded directory intact, or bundle just the files for your task. For this invoice example, include <code>light.base.func</code>, <code>ettin.vocab.json</code> and <code>light-invoice.func</code> alongside the installed runtime.</p>
+          <p>Use the matching schema from <code>@rosswaycaster/funcs/schemas</code>. For a custom path or URL, match the tier and task yourself, for example <code>pro-invoice.func</code> or <code>intent-editor.func</code>.</p>
         <table class="doc-table" aria-label="Model file formats">
           <tbody>
             <tr>
               <th scope="row"><code>*.base.func</code></th>
-              <td>Model. By default, Funcs downloads missing weights and vocabulary on first use and caches them when storage is available. Synchronous extraction skips these downloads.</td>
+              <td>Model weights. Include <code>ettin.vocab.json</code> for extraction or <code>minilm6.vocab.txt</code> for Intent so the model can read the text.</td>
             </tr>
             <tr>
               <th scope="row"><code>*.func</code></th>
@@ -415,8 +457,10 @@ try {
             </tr>
           </tbody>
         </table>
-        <h2>Default model sources</h2>
-        <p>By default, browsers fetch model files from Hugging Face. Node.js and the CLI can fall back to GitHub Releases. The CLI uses the v0.1.1 mirrors for Cartridges with a model prefix, such as <code>light-invoice.func</code> and <code>intent-editor.func</code>.</p>
+        </details>
+        <details>
+          <summary>Download sources and mirrors</summary>
+          <p>Browsers use Hugging Face by default. Node.js and the CLI can also use GitHub Releases. To host a mirror, copy the verified files and keep their names unchanged.</p>
         <table class="doc-table" aria-label="Model sources">
           <tbody>
             <tr>
@@ -429,52 +473,62 @@ try {
             </tr>
           </tbody>
         </table>
+        <p>For model-specific Cartridges, the download paths end in <code>resolve/v0.1.1/</code> on Hugging Face and <code>download/v0.1.1/</code> on GitHub.</p>
+        </details>
         </article>
         <!-- endpage -->
 
         <!-- page:mobile -->
         <article class="doc-section" id="mobile">
-        <div class="doc-header">
+        <div class="docs-heading">
           <h1>Mobile</h1>
           <a href="https://github.com/rosswaycaster/funcs/releases/tag/mobile-v0.1.1">Downloads ↗</a>
         </div>
-        <p>Extract fields and match commands on the device. Bundle the models you need when you build your app. The first call works offline.</p>
+        <p>Bundle the models with your app so the first call works offline. Choose your platform below. Each example reads a coffee note and returns <code>Colombia</code> for origin, <code>washed</code> for process and <code>320</code> for grams.</p>
         <details open id="react-native">
           <summary>React Native</summary>
           <p>Use React Native 0.82 or later with the New Architecture and Node.js 22+ for setup. Use a native build or an Expo development build. Expo Go can’t load the native module.</p>
-          <div class="doc-columns">
-            <div>
-              <div class="code-card">
-                <div class="code-window-bar"><span>Terminal</span><button type="button" data-mobile-copy>Copy</button></div>
+          <p>In your app directory, install the package and prepare the sample tasks. This adds about 29.2 MB to <code>funcs/</code>.</p>
+          <div class="code-card">
+            <div class="code-window-bar"><span>Terminal</span><button type="button" data-mobile-copy>Copy</button></div>
                 <pre class="code-block">npm install @rosswaycaster/funcs-react-native
 npx funcs-mobile setup --demo
 npx funcs-mobile verify</pre>
-              </div>
-              <p>Run these commands in your app directory. Setup adds about 29.2 MB of models and examples to <code>funcs/</code>.</p>
-              <p>On iOS run <code>pod install</code> in <code>ios/</code>. Android picks up the files on the next Gradle build. Rebuild the native app whenever you change the files.</p>
-            </div>
-            <div>
-              <div class="code-card">
-                <div class="code-window-bar"><span>App.tsx</span><button type="button" data-mobile-copy>Copy</button></div>
-                <pre class="code-block">import { extract } from '@rosswaycaster/funcs-react-native'
-
-async function readNote() {
-  const note = 'Roasted 320 grams of washed Colombia.'
-  const result = await extract.async(
-    note, 'coffee.mobile.json'
-  )
-  return result.fields
-}</pre>
-              </div>
-              <p>Call <code>readNote()</code> from a button handler. Expect <code>origin</code> to be Colombia, <code>process</code> to be washed and <code>grams</code> to be 320.</p>
-            </div>
           </div>
-          <p>By default, the mobile extractor checks for fields it may have missed. This can also add incorrect values. To skip that check, pass <code>{ recoverMissing: false }</code> as the third argument to <code>extract.async()</code>.</p>
+          <p>On iOS, run <code>pod install</code> in <code>ios/</code>. Android picks up the files on the next Gradle build. Replace the starter <code>App.tsx</code> with this example, rebuild the native app and tap <strong>Read note</strong>. Rebuild whenever you change bundled files.</p>
+          <div class="code-card">
+            <div class="code-window-bar"><span>App.tsx</span><button type="button" data-mobile-copy>Copy</button></div>
+            <pre class="code-block">import React, { useState } from 'react'
+import { Button, Text, View } from 'react-native'
+import { extract } from '@rosswaycaster/funcs-react-native'
+
+export default function App() {
+  const [output, setOutput] = useState('')
+
+  async function readNote() {
+    try {
+      const note = 'Roasted 320 grams of washed Colombia.'
+      const result = await extract.async(note, 'coffee.mobile.json')
+      setOutput(JSON.stringify(result.fields, null, 2))
+    } catch (error) {
+      setOutput(String(error))
+    }
+  }
+
+  return (
+    &lt;View style={{ padding: 48 }}&gt;
+      &lt;Button title="Read note" onPress={readNote} /&gt;
+      &lt;Text&gt;{output}&lt;/Text&gt;
+    &lt;/View&gt;
+  )
+}</pre>
+          </div>
+          <p>The extractor checks for missed fields by default. If this adds incorrect values, pass <code>{ recoverMissing: false }</code> as the third argument to <code>extract.async()</code>.</p>
         </details>
         <details id="swift">
           <summary>Swift for iOS</summary>
           <p><a href="https://github.com/rosswaycaster/funcs/releases/download/mobile-v0.1.1/FuncsDemo-iOS-0.1.1.zip">Download the Xcode demo ↗</a>, unzip it and open <code>FuncsDemo.xcodeproj</code>. Choose an iPhone simulator running iOS 16+ and press Run. Tap <strong>Run device checks</strong> to try both models.</p>
-          <p>For your own iOS 15.1+ app, add <code>Packages/Funcs</code> as a local Swift package and link the Funcs product. Add the lowercase <code>funcs/</code> folder as a folder reference in Copy Bundle Resources.</p>
+          <p>For your own iOS 15.1+ app, add <code>Packages/Funcs</code> as a local Swift package and link the Funcs product. Add the demo’s <code>funcs/</code> folder as a folder reference in Copy Bundle Resources. Add this file to the app target and call <code>try await readNote()</code> from an async throwing context on the main actor. Check the Xcode console for the fields.</p>
           <div class="code-card">
             <div class="code-window-bar"><span>Roast.swift</span><button type="button" data-mobile-copy>Copy</button></div>
             <pre class="code-block">import Funcs
@@ -497,7 +551,7 @@ func readNote() async throws {
     implementation(files("libs/funcs-0.1.1.aar"))
 }</pre>
           </div>
-          <p>From the Android project, run the setup command with Node.js 22+. Rebuild the app and call <code>readNote()</code> in an Activity. Close the engine when the Activity is destroyed.</p>
+          <p>From the Android project, run the setup command with Node.js 22+. Paste the Kotlin methods inside your Activity and call <code>readNote()</code> after <code>super.onCreate(savedInstanceState)</code>. If you already override <code>onDestroy()</code>, add <code>engine.close()</code> there. Rebuild and look for the fields in Logcat.</p>
           <div class="code-card">
             <div class="code-window-bar"><span>Terminal</span><button type="button" data-mobile-copy>Copy</button></div>
             <pre class="code-block">npx --package=@rosswaycaster/funcs-react-native funcs-mobile setup --demo --out app/src/main/assets/funcs</pre>
@@ -520,8 +574,12 @@ override fun onDestroy() {
 }</pre>
           </div>
         </details>
-        <p>For a prebuilt invoice example, run <code>npx funcs-mobile setup light --cartridge invoice</code> before rebuilding and use <code>await extract.create('invoice.mobile.json', { tier: 'light' })</code>. Mobile setup bundles the files before the app runs.</p>
+        <details>
+          <summary>Use another task in React Native</summary>
+          <p>For a prebuilt invoice example, run <code>npx funcs-mobile setup light --cartridge invoice</code> before rebuilding and use <code>await extract.create('invoice.mobile.json', { tier: 'light' })</code>. Mobile setup bundles the files before the app runs.</p>
         <p>Ready to use your own data? <a href="/docs/cartridges">Train a Cartridge</a> and download the mobile task. Keep examples and saved corrections outside the bundled <code>funcs/</code> folder. See the <a href="https://github.com/rosswaycaster/funcs/blob/main/mobile/README.md">mobile guide ↗</a> for command matching and reusable sessions.</p>
+        </details>
+        <p>The React Native package ships through npm. The standalone Swift and Android downloads have their own release numbers.</p>
         </article>
         <!-- endpage -->
 
@@ -530,10 +588,13 @@ override fun onDestroy() {
         <div class="docs-heading">
           <h1>Specs</h1>
         </div>
-        <p>Sizes use uncompressed decimal MB and include all files needed for each model. Cartridges and saved corrections vary by task.</p>
+        <p>Rule-based extraction needs no model. Sizes below include all required model files, uncompressed. Cartridges and Memories are optional.</p>
         <table class="doc-table" aria-label="Package size, runtimes and performance">
           <tbody id="specs-footprint-tbody"><!-- content:specs-footprint-tbody --></tbody>
         </table>
+        <h2>Choose a model</h2>
+        <p>Start with <strong>Light</strong> for extraction. It was the fastest Funcs model on our <a href="/#benchmarks">192 synthetic messages</a>. <strong>Standard</strong> balances size and accuracy. <strong>Pro</strong> with a Cartridge had the highest precision and recall among the Funcs runs. Test your own examples before choosing a tier.</p>
+        <p>For command matching, <a href="/docs/intent"><code>intent()</code></a> uses a separate model. It uses MiniLM, which its authors released under Apache 2.0. The Funcs library and extraction models use MIT. See the <a href="https://github.com/rosswaycaster/funcs/blob/main/NOTICES.txt">license notices</a>.</p>
         <div class="doc-columns">
           <div>
             <h2>Where Funcs works well</h2>

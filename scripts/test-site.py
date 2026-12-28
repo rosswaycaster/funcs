@@ -937,6 +937,24 @@ def run_desktop_playground_interactions(page, base_url: str, screenshot_dir: str
     intent_dl = intent_dl_info.value
     assert intent_dl.suggested_filename.endswith('.mem.func'), f'Unexpected filename: {intent_dl.suggested_filename}'
 
+    # The guide has its own command list, threshold and corrections.
+    stored = page.evaluate("JSON.stringify(localStorage)")
+    page.click('[data-example="memories"]')
+    page.wait_for_function("document.querySelector('#cmdk-status-pill').textContent === 'unknown'")
+    assert page.locator('#cmdk-size').text_content() == '17.9 MB total'
+    assert page.locator('#cmdk-teach[open]').count() == 1
+    assert page.input_value('#cmdk-input') == page.input_value('#learn-phrase') == 'one more like this'
+    assert page.input_value('#learn-target') == 'Duplicate Selection'
+    page.click('#learn-teach')
+    page.wait_for_function("document.querySelector('#cmdk-footer').textContent.includes('Matched: Duplicate Selection')")
+    page.click('#learn-reset')
+    page.wait_for_function("document.querySelector('#cmdk-status-pill').textContent === 'unknown'")
+    assert page.evaluate("JSON.stringify(localStorage)") == stored
+    page.click('[data-example="match"]')
+    page.click('#cmdk-teach summary')
+    assert page.input_value('#learn-target') == 'delete_selection'
+    page.click('#learn-recall')
+    page.wait_for_function("document.querySelector('#cmdk-footer').textContent.includes('Matched: Delete Selection')")
     page.locator('#learn-reset').click()
     page.wait_for_function(
         "document.getElementById('learn-storage-badge').textContent.includes('0 B saved')",
@@ -1093,9 +1111,22 @@ def run_desktop_docs_interactions(page, base_url: str, screenshot_dir: str | Non
 
     run_example('#prebuilt-example', ['INV-104 432'])
     page.click('#docs-sidebar-list a[href="/docs/memories"]')
-    assert page.locator('#memory [data-example-copy]').count() == 2
+    assert page.locator('#memory [data-example-copy]').count() == 3
     run_example('#memory-intent', ['unknown', 'resolved Duplicate Selection'])
     run_example('#memory-extract', ['null', 'Bring a dolly'])
+    guide_code = page.text_content('#memory-intent')
+    page.click('#memory .docs-heading a')
+    page.wait_for_function("document.querySelector('#cmdk-status-pill').textContent === 'unknown'")
+    assert page.text_content('#cmdk-code') == guide_code
+    page.go_back()
+    page.click('#memory a[href*="booking"]')
+    page.wait_for_function("document.querySelector('#ext-status-pill').textContent === 'resolved'")
+    assert page.locator('#ext-teach-drawer[open]').count() == 1
+    assert json.loads(page.text_content('#ext-json'))['fields']['specialInstructions'] is None
+    page.click('#ext-learn-run')
+    page.wait_for_function("document.querySelector('#ext-json').textContent.includes('Bring a dolly')")
+    assert json.loads(page.text_content('#ext-json'))['fields']['specialInstructions'] == 'Bring a dolly'
+    page.go_back()
     page.click('#docs-sidebar-list a[href="/docs/mobile"]')
     assert page.locator('#mobile [data-mobile-copy]').count() == 6
     assert page.locator('#react-native pre').first.text_content().splitlines() == [
@@ -1150,6 +1181,7 @@ def run_desktop_docs_interactions(page, base_url: str, screenshot_dir: str | Non
     page.wait_for_url('**/docs/offline')
 
     # Verify #cli and #specs content (including 2-mirror HF + GitHub Releases preservation)
+    page.locator('#cli details').filter(has_text='Download sources').locator('summary').click()
     cli_text = page.locator('#cli').inner_text()
     page.click('#docs-sidebar-list a[href="/docs/specs"]')
     assert page.locator('#specs-footprint-tbody tr').count() >= 4
@@ -1157,6 +1189,7 @@ def run_desktop_docs_interactions(page, base_url: str, screenshot_dir: str | Non
         'Extraction models', 'Intent model'
     ]
     specs_text = page.locator('#specs').inner_text()
+    assert '18.0 MB' not in specs_text and 'With one prebuilt' not in specs_text
     combined = f'{cli_text}\n{specs_text}'
     assert 'npx @rosswaycaster/funcs pull' in cli_text, 'Missing npx @rosswaycaster/funcs pull in #cli'
     assert 'Self-hosting & offline deployment' in cli_text

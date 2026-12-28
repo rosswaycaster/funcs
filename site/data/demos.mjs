@@ -47,6 +47,11 @@ export const CARTRIDGE_DOMAINS = [
         text: '📦 Order ORD-7710 for Hannah Berg: reschedule delivery to 2026-09-02, wait no make that 2026-09-09 in Seattle (98101).'
       },
       {
+        label: 'Teach a field correction',
+        text: 'Order ORD-811 for Sam Lee: reroute to Austin. Bring a dolly.',
+        correction: { field: 'specialInstructions', span: 'Bring a dolly' }
+      },
+      {
         label: 'No order (safe refusal)',
         text: 'Just checking our warehouse holiday hours for December — we have not placed any shipment or order change yet.'
       }
@@ -129,12 +134,16 @@ export const PALETTE_COMMANDS = [
   { id: 'delete_selection', label: 'Delete Selection', description: 'Remove selected elements from the canvas', disabled: false }
 ]
 
+export const MEMORY_COMMANDS = ['Duplicate Selection', 'Group Selection', 'Undo']
+export const MEMORY_PHRASE = 'one more like this'
+
 export const INTENT_PRESETS = [
   { label: 'Match a command', q: 'Make an exact copy of the selected card frame' },
   { label: 'Disabled command', q: 'Flatten all visible layers down into one bitmap image' },
   { label: 'Change of mind', q: 'Turn the badge 90 degrees clockwise, wait no, mirror it left to right instead' },
   { label: 'Ambiguous request', q: 'Export the selected artboard as an image file' },
-  { label: 'Negation', q: "Never delete the selected layer, don't touch anything" }
+  { label: 'Negation', q: "Never delete the selected layer, don't touch anything" },
+  { label: 'Teach a phrase', q: MEMORY_PHRASE }
 ]
 
 // Sample fixture for @rosswaycaster/funcs/core resolve, targets, pipe, and compose sandboxes
@@ -201,6 +210,30 @@ ${commands.join(',\n')}
 }
 
 
+// The homepage, guide and Playground use the same three-command demonstration.
+export function memoryExample(phrase = MEMORY_PHRASE, target = MEMORY_COMMANDS[0], query = phrase) {
+  const original = phrase === MEMORY_PHRASE && target === MEMORY_COMMANDS[0] && query === phrase
+  const literal = value => "'" + value.replaceAll("'", "\\'") + "'"
+  const input = query === phrase ? 'phrase' : JSON.stringify(query)
+  return `import { intent } from '@rosswaycaster/funcs'
+
+const commands = [
+  ${MEMORY_COMMANDS.map(literal).join(', ')}
+]
+const palette = await intent.create(commands)
+const phrase = ${JSON.stringify(phrase)}
+
+try {
+  const before = await palette.run(${input})
+  console.log(before.status)${original ? ' // unknown' : ''}
+  await palette.learn(phrase, ${literal(target)})
+  const match = await palette.run(${input})
+  console.log(match.status, match.value)${original ? '\n  // resolved Duplicate Selection' : ''}
+} finally {
+  palette.dispose()
+}`
+}
+
 export const SETUP_SNIPPETS = {
   extract: `import { extract } from '@rosswaycaster/funcs'
 
@@ -255,31 +288,27 @@ export async function suggest(text, askLLM) {
   return match
 }`,
 
-  memory: `import { intent } from '@rosswaycaster/funcs'
+  memory: memoryExample(),
 
-const commands = [
-  'Duplicate Selection', 'Group Selection', 'Undo'
-]
-const palette = await intent.create(commands)
-const phrase = 'one more like this'
-
-try {
-  const before = await palette.run(phrase)
-  console.log(before.status) // unknown
-  await palette.learn(phrase, 'Duplicate Selection')
-  const match = await palette.run(phrase)
-  console.log(match.status, match.value)
-  // resolved Duplicate Selection
-} finally {
-  palette.dispose()
-}`,
-
-  selfHost: `# Download and verify the models for your site
-npx @rosswaycaster/funcs pull light intent --out ./public/funcs --cartridges
+  selfHost: `npx @rosswaycaster/funcs pull light intent --out ./public/funcs --cartridges
 npx @rosswaycaster/funcs verify ./public/funcs
+npx @rosswaycaster/funcs inspect ./public/funcs/light-invoice.func`
+}
 
-# Inspect a Cartridge
-npx @rosswaycaster/funcs inspect ./public/funcs/booking.func`
+function offlineExample(source) {
+  return `import { configure, extract, preload } from '@rosswaycaster/funcs'
+import { invoice } from '@rosswaycaster/funcs/schemas'
+
+configure({ ${source} })
+await preload('light')
+
+const model = await extract.create(invoice, { cartridge: 'invoice' })
+try {
+  const { fields } = await model.run('Invoice INV-104 from Harbor Paper. Total $432.00.')
+  console.log(fields.invoiceNumber, fields.total)
+} finally {
+  model.dispose()
+}`
 }
 
 export const CLI_SNIPPETS = {
@@ -313,15 +342,8 @@ try {
 } finally {
   model.dispose()
 }`,
-  configureAndPreload: `import { configure, preload } from '@rosswaycaster/funcs'
-
-configure({ modelBaseUrl: '/funcs' })
-
-await preload('light', {
-  onProgress: ({ phase, percent }) => {
-    console.log(phase, percent)
-  }
-})`
+  browser: offlineExample("modelBaseUrl: '/funcs'"),
+  node: offlineExample("modelDir: './public/funcs'")
 }
 
 // API Reference: 4 primary exports from '@rosswaycaster/funcs' + 9 secondary helpers from '@rosswaycaster/funcs/core' (13 total)
@@ -623,11 +645,9 @@ export const SPECS_DATA = {
     ['npm package', 'About 131 KB packed · No runtime dependencies · MIT'],
     ['Runtimes', 'Chrome, Safari and Firefox with WebGPU or WebAssembly · Node.js 24 and later'],
     ['Extraction models', 'Light 11.3 MB · Standard 19.4 MB · Pro 38.8 MB · MIT', '/docs/offline'],
-    ['With one prebuilt extraction Cartridge', 'Light 11.4 MB · Standard 19.5 MB · Pro 39.0 MB', '/docs/cartridges'],
-    ['Intent model', '17.9 MB · 18.0 MB with editor or commerce · Apache-2.0', '/docs/offline'],
-    ['Cartridges', 'Prebuilt files range from 48 to 179 KB. Files you train can differ in size.', '/docs/cartridges'],
-    ['Memories', 'Saved corrections use about 4 KB with int8 or 17 KB with float32 for the booking example. Size also depends on field names and count.', '/docs/memories'],
-    ['Latency', 'Depends on the device, model, text and schema. See the homepage for measured examples.']
+    ['Intent model', '17.9 MB · Apache-2.0', '/docs/offline'],
+    ['Cartridges', '48–179 KB per prebuilt Cartridge', '/docs/cartridges'],
+    ['Memories', 'About 4–17 KB for the booking example', '/docs/memories'],
   ],
   goodFit: [
     'Fill a form from an email or extract line items from an invoice.',

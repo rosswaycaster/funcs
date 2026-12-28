@@ -122,9 +122,12 @@ function renderDocs(html, route) {
   }
   if (doc === guides.cartridges) content['prebuilt-example'] = highlightCode(SETUP_SNIPPETS.cartridge)
   if (doc === guides.memories) content['memory-intent'] = highlightCode(SETUP_SNIPPETS.memory)
+  if (doc === guides.offline) {
+    content['offline-node'] = highlightCode(CLI_SNIPPETS.node)
+  }
   if (doc === guides.cartridges || doc === guides.offline) {
     for (const [name, source] of Object.entries({
-      pull: CLI_SNIPPETS.pullAndVerify, config: CLI_SNIPPETS.configureAndPreload,
+      pull: CLI_SNIPPETS.pullAndVerify, config: CLI_SNIPPETS.browser,
       train: CLI_SNIPPETS.train, task: CLI_SNIPPETS.task, use: CLI_SNIPPETS.use
     })) content['cli-' + name + '-code'] = highlightCode(source)
   }
