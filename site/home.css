@@ -471,7 +471,9 @@ h2 + p { color: var(--ink-muted); margin-top: 14px; font-size: 18px; max-width: 
 .setup .code-card { min-height: 348px; }
 #setup-code { white-space: pre-wrap; overflow-wrap: anywhere; }
 .architecture .container { padding-block: 76px; }
-.architecture a { display: inline-block; margin-top: 18px; font-weight: 600; }
+.architecture dt a { color: inherit; text-decoration: underline; text-underline-offset: 4px; }
+.architecture dt a:hover { color: var(--funcs-brick-red-shadow); }
+.architecture p + a { display: inline-block; margin-top: 18px; font-weight: 600; }
 dl { margin: 0; }
 dl div {
   display: grid;

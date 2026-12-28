@@ -201,7 +201,8 @@
 #training .doc-columns { align-items: start; }
 #training ol { margin: 0; padding-left: 20px; color: var(--ink-muted); }
 #training li::marker { color: var(--funcs-brick-red-shadow); font-weight: 600; }
-#training .code-card + p { margin-top: 16px; }
+#memory p a, #memory li a { color: var(--funcs-brick-red-shadow); text-decoration: underline; text-underline-offset: 3px; }
+#memory .code-card + p, #training .code-card + p { margin-top: 16px; }
 #training details { border-top: 1px solid var(--border); padding-block: 16px; }
 #training summary { cursor: pointer; font-weight: 590; }
 #training summary:hover, #training p a, #training .doc-columns a, #training details a, #cli td a { color: var(--funcs-brick-red-shadow); }

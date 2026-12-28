@@ -306,6 +306,65 @@ try {
         </article>
         <!-- endpage -->
 
+        <!-- page:memory -->
+        <article class="doc-section" id="memory">
+          <div class="docs-heading">
+            <h1>Memory</h1>
+            <a href="/playground#match">Try it in the Playground →</a>
+          </div>
+          <p>Memory lets Funcs learn from a correction without retraining the model. For example, you can teach an editor that “one more like this” means “Duplicate Selection.”</p>
+          <p>Use a <a href="/docs/cartridges">cartridge</a> to teach a task shared by everyone. Use Memory for each user’s phrases and field corrections.</p>
+
+          <h2>Teach a command</h2>
+          <p>After <a href="/docs">installing Funcs</a>, run each example in its own <code>.mjs</code> file with Node.js 24+. The first example uses <a href="/docs/intent"><code>intent.create()</code></a> to keep the same commands and corrections across calls.</p>
+          <div class="code-card">
+            <div class="code-window-bar"><span>commands.mjs</span><button type="button" data-example-copy>Copy</button></div>
+            <pre class="code-block" id="memory-intent"><!-- content:memory-intent --></pre>
+          </div>
+          <p>Call <code>learn()</code> when someone confirms a command. Check that <code>match.status</code> is <code>resolved</code> before your app acts.</p>
+
+          <h2>Correct a field</h2>
+          <p>For <a href="/docs/extract"><code>extract.create()</code></a>, pass the original text, the field name and the exact phrase to learn. Here the booking model initially misses “Bring a dolly.”</p>
+          <div class="code-card">
+            <div class="code-window-bar"><span>booking.mjs</span><button type="button" data-example-copy>Copy</button></div>
+            <pre class="code-block" id="memory-extract">import { extract } from '@rosswaycaster/funcs'
+import { booking } from '@rosswaycaster/funcs/schemas'
+
+const model = await extract.create(booking, { cartridge: 'booking' })
+const text = 'Order ORD-811 for Sam Lee: reroute to Austin. Bring a dolly.'
+
+try {
+  const before = await model.run(text)
+  console.log(before.fields.specialInstructions) // null
+
+  await model.learn(text, {
+    field: 'specialInstructions',
+    span: 'Bring a dolly'
+  })
+
+  const saved = model.exportMemory()
+  model.resetMemory()
+  await model.loadMemory(saved)
+
+  const after = await model.run(text)
+  console.log(after.fields.specialInstructions) // Bring a dolly
+} finally {
+  model.dispose()
+}</pre>
+          </div>
+          <p>Check the whole result after a correction. Learned corrections can change other fields, and Funcs skips its extra check for missing fields while corrections are active.</p>
+
+          <h2>Keep corrections between sessions</h2>
+          <p>Both examples keep corrections on the current instance. Your app decides what to save and when to delete it.</p>
+          <ul>
+            <li><strong>Save.</strong> Before calling <code>dispose()</code>, use <code>exportMemory()</code> to get a <code>Uint8Array</code>. Store the bytes in IndexedDB or a local <code>.mem.func</code> file. Keep each user’s corrections private and separate by task.</li>
+            <li><strong>Restore.</strong> Create a new instance with the same model and commands or schema. Pass the saved bytes as the <code>memory</code> option or call <code>await model.loadMemory(saved)</code>. Loading replaces the current corrections.</li>
+            <li><strong>Clear.</strong> Call <code>resetMemory()</code> on the instance. Delete any stored copies separately so the corrections stay cleared next time.</li>
+          </ul>
+          <p>In the Playground, <a href="/playground#match">Teach a phrase</a> saves command corrections in browser storage when available. <a href="/playground#booking">Teach a field correction</a> keeps changes until you leave or reload the page. Download the file first to reuse it in your app.</p>
+        </article>
+        <!-- endpage -->
+
         <!-- page:offline -->
         <article class="doc-section" id="cli">
         <div class="docs-heading">
@@ -361,7 +420,7 @@ try {
             </tr>
             <tr>
               <th scope="row"><code>*.mem.func</code></th>
-              <td>Saved corrections. Save the bytes from <code>exportMemory()</code> after calling <code>learn()</code> and restore them with <code>loadMemory()</code>.</td>
+              <td>Saved corrections. See how to <a href="/docs/memory">save, restore and clear Memory</a>.</td>
             </tr>
           </tbody>
         </table>

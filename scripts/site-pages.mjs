@@ -28,6 +28,10 @@ const guides = {
     name: 'Cartridges', title: 'Use and train cartridges',
     description: 'Try a prebuilt Funcs cartridge or train one on your own examples with the browser Trainer or CLI. Learn how to test it on new messages.'
   },
+  memory: {
+    name: 'Memory', title: 'Memory – Teach commands and save field corrections',
+    description: 'Teach Funcs a new phrase or correct a field without retraining. Run JavaScript examples to save, restore and clear corrections on your device.'
+  },
   offline: {
     name: 'Offline setup', title: 'Self-hosting and offline setup',
     description: 'Download and verify Funcs models, serve them from your own app and configure local paths and caching for offline use.'
@@ -116,6 +120,7 @@ function renderDocs(html, route) {
       content['model-options'] = optionRows(doc.modelOptions)
     }
   }
+  if (doc === guides.memory) content['memory-intent'] = highlightCode(SETUP_SNIPPETS.memory)
   if (doc === guides.cartridges || doc === guides.offline) {
     for (const [name, source] of Object.entries({
       pull: CLI_SNIPPETS.pullAndVerify, config: CLI_SNIPPETS.configureAndPreload,

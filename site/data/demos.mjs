@@ -242,15 +242,22 @@ export async function suggest(text, askLLM) {
 
   memory: `import { intent } from '@rosswaycaster/funcs'
 
-const palette = await intent.create([
-  'Duplicate Selection', 'Delete Selection'
-])
+const commands = [
+  'Duplicate Selection', 'Group Selection', 'Undo'
+]
+const palette = await intent.create(commands)
+const phrase = 'one more like this'
 
-await palette.learn('one more like this', 'Duplicate Selection')
-const match = await palette.run('one more like this')
-console.log(match.value)
-const memory = palette.exportMemory()
-palette.dispose()`,
+try {
+  const before = await palette.run(phrase)
+  console.log(before.status) // unknown
+  await palette.learn(phrase, 'Duplicate Selection')
+  const match = await palette.run(phrase)
+  console.log(match.status, match.value)
+  // resolved Duplicate Selection
+} finally {
+  palette.dispose()
+}`,
 
   selfHost: `# Download and verify the models for your site
 npx @rosswaycaster/funcs pull light intent --out ./public/funcs --cartridges

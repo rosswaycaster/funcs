@@ -259,12 +259,12 @@
     <section id="how-it-works" class="container setup">
       <div>
         <h2>How it works</h2>
-        <p>Define the <a href="/docs/extract">fields to extract</a> or the <a href="/docs/intent">commands to match</a>. Your code decides what to do with the result.</p>
+        <p>Define the <a href="/docs/extract">fields to extract</a> or the <a href="/docs/intent">commands to match</a>. With <a href="/docs/memory">Memory</a>, you can teach Funcs new phrases and correct fields locally without retraining the model.</p>
         <div class="patterns" id="setup-tabs" role="group" aria-label="Example">
           <button type="button" data-setup="extract" aria-pressed="true">Extract fields</button>
           <button type="button" data-setup="intent" aria-pressed="false">Match a command</button>
+          <button type="button" data-setup="memory" aria-pressed="false">Teach a phrase with Memory</button>
           <button type="button" data-setup="fallback" aria-pressed="false">Add an LLM fallback</button>
-          <button type="button" data-setup="memory" aria-pressed="false">Teach a phrase</button>
           <button type="button" data-setup="selfHost" aria-pressed="false">Self-host models</button>
         </div>
       </div>
@@ -287,7 +287,7 @@
         <dl>
           <div><dt>Model</dt><dd>Understands text</dd><dd>11.3–38.8 MB</dd></div>
           <div><dt>Cartridge</dt><dd>Specializes the model for a task</dd><dd>48–179 KB</dd></div>
-          <div><dt>Saved corrections</dt><dd>Remembers your edits</dd><dd>~4–17 KB</dd></div>
+          <div><dt><a href="/docs/memory">Memory</a></dt><dd>Stores your corrections</dd><dd>~4–17 KB</dd></div>
         </dl>
       </div>
     </section>

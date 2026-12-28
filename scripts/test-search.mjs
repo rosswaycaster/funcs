@@ -16,11 +16,11 @@ try {
   const urls = [...read('sitemap.xml').matchAll(/<loc>(.*?)<\/loc>/g)].map(match => match[1])
   assert.match(read('robots.txt'), /^Sitemap: https:\/\/funcs\.com\/sitemap\.xml$/m)
   assert.deepEqual(urls, [...pages.keys()].map(route => origin + route))
-  assert.equal(pages.size, 8 + API_DOCS.length)
+  assert.equal(pages.size, 9 + API_DOCS.length)
   const titles = new Set()
   const descriptions = new Set()
   const redirects = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url))).redirects
-  const guideIds = { cartridges: 'training', offline: 'cli', mobile: 'mobile', specs: 'specs' }
+  const guideIds = { cartridges: 'training', memory: 'memory', offline: 'cli', mobile: 'mobile', specs: 'specs' }
   for (const [route, file] of pages) {
     const html = read(file)
     const title = html.match(/<title>(.+?)<\/title>/)?.[1]
@@ -42,6 +42,8 @@ try {
       const groups = [...sidebar.matchAll(/class="docs-cat-label">([^<]+)/g)].map(match => match[1])
       assert.deepEqual(groups, ['Primary API', 'Guides', 'Core utilities'], route)
       const links = [...sidebar.matchAll(/href="([^"]+)"([^>]*)>/g)]
+      const guideLinks = links.filter(link => !link[2].includes('data-fn') && link[1] !== '/docs')
+      assert.deepEqual(guideLinks.map(link => link[1]), Object.keys(guideIds).map(slug => '/docs/' + slug))
       assert.deepEqual(links.map(link => link[1]), [...pages.keys()].filter(path => path.startsWith('/docs')))
       assert.deepEqual(links.filter(link => link[2].includes('aria-current="page"')).map(link => link[1]), [route])
       assert.equal(html.includes('id="extraction-models"'), route === '/docs/extract', route)

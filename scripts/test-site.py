@@ -54,7 +54,7 @@ FORBIDDEN_RE = re.compile(r'\bmilestone\s+\d+\b', re.IGNORECASE)
 VIEWPORTS = [(1280, 900), (390, 844), (320, 700)]
 ROUTES = ['/', '/playground', '/trainer', '/docs']
 DOC_COUNT = 13  # 4 primary exports and 9 core utilities
-DOC_PAGES = DOC_COUNT + 5  # Overview and four guides
+DOC_PAGES = DOC_COUNT + 6  # Overview and five guides
 
 
 def http_get(base_url: str, path: str) -> tuple[int, str, bytes]:
@@ -457,7 +457,7 @@ def run_desktop_landing_interactions(page, base_url: str, screenshot_dir: str | 
     columns = table.locator('thead th').all_text_contents()[1:]
     assert columns == ['Size', 'Median time', 'Precision', 'Recall']
     assert 'F1' not in page.locator('#benchmarks').inner_text()
-    assert page.locator('.architecture dt').all_text_contents() == ['Model', 'Cartridge', 'Saved corrections']
+    assert page.locator('.architecture dt').all_text_contents() == ['Model', 'Cartridge', 'Memory']
     assert page.locator('#score-context').inner_text().startswith(
         'Tested on 192 synthetic bookings, invoices and support tickets.'
     )
@@ -489,6 +489,9 @@ def run_desktop_landing_interactions(page, base_url: str, screenshot_dir: str | 
         ]
     assert page.locator('#benchmarks details').count() == 0
     assert page.locator('#score-method a').get_attribute('href') == '/playground#invoice'
+    assert page.locator('#how-it-works a[href="/docs/memory"]').inner_text() == 'Memory'
+    page.locator('[data-setup="memory"]').click()
+    assert "palette.learn(phrase, 'Duplicate Selection')" in page.locator('#setup-code').inner_text()
     page.locator('[data-setup="fallback"]').click()
     assert "match.route === 'escalate'" in page.locator('#setup-code').inner_text()
 
@@ -1060,6 +1063,21 @@ def run_desktop_docs_interactions(page, base_url: str, screenshot_dir: str | Non
     assert "cartridge: 'invoice'" in page.locator('#prebuilt-example').text_content()
     assert '@rosswaycaster/funcs/schemas' in page.locator('#prebuilt-example').text_content()
     assert 'npx funcs-mobile setup standard --task ./hikes.trained' in page.text_content('#training')
+    page.click('#docs-sidebar-list a[href="/docs/memory"]')
+    assert page.locator('#memory [data-example-copy]').count() == 2
+    # Run the displayed modules against the same local runtime and schemas as the Playground.
+    for example, expected in [('intent', ['unknown', 'resolved Duplicate Selection']),
+                              ('extract', ['null', 'Bring a dolly'])]:
+        output = page.locator('#memory-' + example).evaluate('''async block => {
+            const source = block.textContent
+                .replace('@rosswaycaster/funcs/schemas', location.origin + '/site/data/schemas.mjs')
+                .replace('@rosswaycaster/funcs', location.origin + '/dist/index.mjs')
+            const capture = 'export const lines = []; const console = { log: (...args) => lines.push(args.map(String).join(" ")) };'
+            const url = URL.createObjectURL(new Blob([capture, source], {type: 'text/javascript'}))
+            try { return (await import(url)).lines }
+            finally { URL.revokeObjectURL(url) }
+        }''')
+        assert output == expected, (example, output)
     page.click('#docs-sidebar-list a[href="/docs/mobile"]')
     assert page.locator('#mobile [data-mobile-copy]').count() == 6
     assert page.locator('#react-native pre').first.text_content().splitlines() == [
