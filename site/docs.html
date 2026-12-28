@@ -291,11 +291,11 @@
             <div>
               <div class="code-card">
                 <div class="code-window-bar"><span>Terminal</span><button type="button" data-mobile-copy>Copy</button></div>
-                <pre class="code-block">npm install @rosswaycaster/funcs-react-native
+                <pre class="code-block">npm install https://github.com/rosswaycaster/funcs/releases/download/mobile-v0.1.1/rosswaycaster-funcs-react-native-0.1.1.tgz
 npx funcs-mobile setup --demo
 npx funcs-mobile verify</pre>
               </div>
-              <p>Run these commands in your app directory. Setup adds about 29 MB of model files and examples to <code>funcs/</code>.</p>
+              <p>Run these commands in your app directory to install the package from GitHub. Setup adds about 29 MB of model files and examples to <code>funcs/</code>.</p>
               <p>On iOS run <code>pod install</code> in <code>ios/</code>. Android picks up the files on the next Gradle build. Rebuild the native app whenever you change the files.</p>
             </div>
             <div>
@@ -345,7 +345,7 @@ func readNote() async throws {
           <p>From the Android project, run the setup command with Node.js 22+. Rebuild the app and call <code>readNote()</code> in an Activity. Close the engine when the Activity is destroyed.</p>
           <div class="code-card">
             <div class="code-window-bar"><span>Terminal</span><button type="button" data-mobile-copy>Copy</button></div>
-            <pre class="code-block">npx --package=@rosswaycaster/funcs-react-native funcs-mobile setup --demo --out app/src/main/assets/funcs</pre>
+            <pre class="code-block">npx --package=https://github.com/rosswaycaster/funcs/releases/download/mobile-v0.1.1/rosswaycaster-funcs-react-native-0.1.1.tgz funcs-mobile setup --demo --out app/src/main/assets/funcs</pre>
           </div>
           <div class="code-card">
             <div class="code-window-bar"><span>Inside MainActivity.kt</span><button type="button" data-mobile-copy>Copy</button></div>
