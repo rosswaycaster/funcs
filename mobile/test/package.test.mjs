@@ -10,7 +10,7 @@ test('the npm artifact contains both native hosts and no staged models or traini
     'android/src/main/consumer-rules.pro', 'THIRD_PARTY.txt',
     'bin/funcs-mobile.mjs', 'models.manifest.json', 'example/App.tsx', 'example/FuncsDemo.swift',
     'example/coffee/models.manifest.json', 'example/coffee/coffee.mobile.json', 'example/coffee/light-coffee.func',
-    'dist/index.js', 'dist/index.d.ts', 'dist/shared.d.ts', 'dist/core.d.ts',
+    'dist/index.js', 'dist/intent-head.mjs', 'dist/index.d.ts', 'dist/shared.d.ts', 'dist/core.d.ts',
     'specs/NativeFuncsMobile.ts', 'FuncsMobile.podspec', 'Package.swift', 'ios/FuncsEngine.swift', 'ios/RCTFuncsMobile.mm',
     'android/build.gradle', 'android/src/main/java/com/rosswaycaster/funcs/FuncsEngine.kt',
     'android/src/main/java/com/rosswaycaster/funcs/FuncsMobilePackage.kt',

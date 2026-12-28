@@ -1,5 +1,5 @@
 {
-  "version": "0.2.0",
+  "version": "0.2.1",
   "mirrors": [
     "https://huggingface.co/rosswaycaster/funcs-v0.1/resolve/main/",
     "https://github.com/rosswaycaster/funcs/releases/download/v0.1.0/"

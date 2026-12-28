@@ -214,7 +214,7 @@ try {
           <li><a href="/trainer">Extract fields</a> — Highlight the bird, count and location in a sighting.</li>
           <li><a href="/trainer#intent">Match commands</a> — Show Funcs that “silence me” means <strong>Mute Microphone</strong>. Choose <strong>No match</strong> for actions your app can’t take.</li>
         </ul>
-        <p>Click <strong>Train Cartridge</strong>, try a new sentence, then download the file and copy the JavaScript. To keep an editable copy, go back to <strong>Edit examples</strong> and choose <strong>Save examples</strong>.</p>
+        <p>Click <strong>Train Cartridge</strong>, try a new sentence, then choose the JavaScript or <a href="#train-mobile">mobile</a> instructions. To keep an editable copy, go back to <strong>Edit examples</strong> and choose <strong>Save examples</strong>.</p>
         <h2>Train from the command line</h2>
         <p>Use Node.js 24+ in your project. Pick a starter below, or skip <code>train init</code> and train the JSON file you saved in the Trainer.</p>
         <details id="train-fields">
@@ -238,7 +238,7 @@ try {
 npx funcs train init calls.json --intent
 npx funcs train calls.json</pre>
           </div>
-          <p>Save this next to <code>calls.trained/</code> and run <code>node call.js</code>. Keep the original command IDs and labels. Custom command Cartridges work in browsers and Node.js.</p>
+          <p>Save this next to <code>calls.trained/</code> and run <code>node call.js</code>. Keep the original command IDs and labels. For <a href="/docs/mobile#mobile-tasks">iOS and Android</a>, setup includes them automatically.</p>
           <div class="code-card">
             <div class="code-window-bar"><span>call.js</span><button type="button" data-example-copy>Copy</button></div>
             <pre class="code-block" id="cli-match-code">import { intent } from '@rosswaycaster/funcs'
@@ -304,18 +304,18 @@ console.log(match.status, match.id)
             <li><code>--out &lt;new-directory&gt;</code> defaults to <code>&lt;task&gt;.trained</code>. Choose an unused path for each run.</li>
             <li><code>--model-dir &lt;directory&gt;</code> reads the matching base files and vocabulary locally for offline training. See <a href="/docs/offline">model downloads</a>.</li>
             <li><code>--augment</code> swaps field values between extraction examples. Use this only when the values are interchangeable.</li>
-            <li><code>--json</code> prints a machine-readable summary. The output folder contains <code>report.json</code>, <code>models.manifest.json</code> for verification, a <code>.func</code> file per model, <code>task.mjs</code> and <code>task.d.mts</code>. Run <code>npx funcs verify calls.trained</code> or <code>npx funcs verify hikes.trained</code> to check the files.</li>
+            <li><code>--json</code> prints a machine-readable summary. The output folder contains <code>report.json</code>, <code>models.manifest.json</code> for verification, a <code>.func</code> file per model, a <code>.mobile.json</code> task, <code>task.mjs</code> and <code>task.d.mts</code>. Run <code>npx funcs verify calls.trained</code> or <code>npx funcs verify hikes.trained</code> to check the files.</li>
             <li>The CLI can also execute trusted <code>.ts</code> or <code>.mjs</code> files with a default export. Use JSON for data from other people.</li>
           </ul>
         </details>
-        <details>
-          <summary>Use a trained extraction Cartridge in React Native</summary>
-          <p>After <a href="/docs/mobile">installing the mobile package</a>, setup copies the schema, Cartridge and matching model into <code>funcs/</code>. Training examples stay out of the app.</p>
+        <details id="train-mobile">
+          <summary>Use a trained Cartridge on iOS or Android</summary>
+          <p>After <a href="/docs/mobile#mobile-tasks">installing the mobile package</a>, choose the task you trained. Setup bundles the matching model, Cartridge and field or command definitions. Your examples stay out of the app.</p>
           <ul>
             <li><strong>Browser Trainer</strong> — Under <strong>Use this Cartridge in a mobile app</strong>, choose <strong>Download mobile task</strong>. Copy the setup command and run it from your app directory.</li>
-            <li><strong>CLI</strong> — For the hiking example, run <code>npx funcs-mobile setup light --task ./hikes.trained</code>.</li>
+            <li><strong>CLI</strong> — Run <code>npx funcs-mobile setup --task ./calls.trained</code> for commands or <code>npx funcs-mobile setup light --task ./hikes.trained</code> for fields.</li>
           </ul>
-          <p>Run <code>npx funcs-mobile verify</code>. On iOS run <code>pod install</code> in <code>ios/</code>. Rebuild the app, then call <code>await extract.create('hikes.mobile.json', { tier: 'light' })</code> using the mobile package. Use your task’s filename and tier.</p>
+          <p>Run <code>npx funcs-mobile verify</code>. On iOS run <code>pod install</code> in <code>ios/</code>. Rebuild your app. In React Native, use <code>await intent.create('calls.mobile.json')</code> or <code>await extract.create('hikes.mobile.json')</code>.</p>
         </details>
         <details>
           <summary>Fix missing fields, invalid labels or a mismatched model</summary>
@@ -512,9 +512,9 @@ try {
         <article class="doc-section" id="mobile">
         <div class="docs-heading">
           <h1>Mobile</h1>
-          <a href="https://github.com/rosswaycaster/funcs/releases/tag/mobile-v0.1.1">Downloads ↗</a>
+          <a href="https://github.com/rosswaycaster/funcs/releases/tag/mobile-v0.2.1">Downloads ↗</a>
         </div>
-        <p>Extract fields and match commands on iOS and Android. Bundle models with your app so the first call works offline. Choose your platform below to read a coffee note, or jump to <a href="#mobile-commands">command matching and Memories</a>.</p>
+        <p>Extract fields and match commands on iOS and Android. Bundle models with your app so the first call works offline. Try the coffee example below or <a href="#mobile-tasks">use your own Cartridge</a>.</p>
         <p>The coffee examples return <code>Colombia</code> for origin, <code>washed</code> for process and <code>320</code> for grams.</p>
         <details open id="react-native">
           <summary>React Native</summary>
@@ -559,7 +559,7 @@ export default function App() {
         </details>
         <details id="swift">
           <summary>Swift for iOS</summary>
-          <p><a href="https://github.com/rosswaycaster/funcs/releases/download/mobile-v0.1.1/FuncsDemo-iOS-0.1.1.zip">Download the Xcode demo ↗</a>, unzip it and open <code>FuncsDemo.xcodeproj</code>. Choose an iPhone simulator running iOS 16+ and press Run. Tap <strong>Run device checks</strong> to try both models.</p>
+          <p><a href="https://github.com/rosswaycaster/funcs/releases/download/mobile-v0.2.1/FuncsDemo-iOS-0.2.1.zip">Download the Xcode demo ↗</a>, unzip it and open <code>FuncsDemo.xcodeproj</code>. Choose an iPhone simulator running iOS 16+ and press Run. Tap <strong>Run device checks</strong> to try both models.</p>
           <p>For your own iOS 15.1+ app, add <code>Packages/Funcs</code> as a local Swift package and link the Funcs product. Add the demo’s <code>funcs/</code> folder as a folder reference in Copy Bundle Resources. Add this file to the app target and call <code>try await readNote()</code> from an async throwing context on the main actor. Check the Xcode console for the fields.</p>
           <div class="code-card">
             <div class="code-window-bar"><span>Roast.swift</span><button type="button" data-mobile-copy>Copy</button></div>
@@ -576,11 +576,11 @@ func readNote() async throws {
         </details>
         <details id="kotlin">
           <summary>Kotlin for Android</summary>
-          <p>Use Android API 24+ on arm64-v8a or x86_64. Save <a href="https://github.com/rosswaycaster/funcs/releases/download/mobile-v0.1.1/funcs-0.1.1.aar">the Android archive ↗</a> in <code>app/libs/</code>. Add the dependency below and sync Gradle.</p>
+          <p>Use Android API 24+ on arm64-v8a or x86_64. Save <a href="https://github.com/rosswaycaster/funcs/releases/download/mobile-v0.2.1/funcs-0.2.1.aar">the Android archive ↗</a> in <code>app/libs/</code>. Add the dependency below and sync Gradle.</p>
           <div class="code-card">
             <div class="code-window-bar"><span>app/build.gradle.kts</span><button type="button" data-mobile-copy>Copy</button></div>
             <pre class="code-block">dependencies {
-    implementation(files("libs/funcs-0.1.1.aar"))
+    implementation(files("libs/funcs-0.2.1.aar"))
 }</pre>
           </div>
           <p>From the Android project, run the setup command with Node.js 22+. Paste the Kotlin methods inside your Activity and call <code>readNote()</code> after <code>super.onCreate(savedInstanceState)</code>. If you already override <code>onDestroy()</code>, add <code>engine.close()</code> there. Rebuild and look for the fields in Logcat.</p>
@@ -605,6 +605,27 @@ override fun onDestroy() {
     super.onDestroy()
 }</pre>
           </div>
+        </details>
+        <details id="mobile-tasks">
+          <summary>Use your own Cartridge for fields or commands</summary>
+          <p>Train once in the <a href="/trainer">Trainer</a> or <a href="/docs/cartridges#train">CLI</a>. In your app folder, install <code>@rosswaycaster/funcs-react-native</code> and choose one way to bring in your task.</p>
+          <ul>
+            <li><strong>Trainer</strong> — Try <a href="/trainer#intent">Match commands</a> with the video call example. After training, open <strong>Use this Cartridge in a mobile app</strong> and choose <strong>Download mobile task</strong>. Run <code>npx funcs-mobile setup --task ~/Downloads/calls.mobile.json</code>.</li>
+            <li><strong>CLI</strong> — Point setup at your training folder with <code>npx funcs-mobile setup --task ./calls.trained</code>.</li>
+          </ul>
+          <p>Setup includes your commands and the Intent model. Run <code>npx funcs-mobile verify</code>. On iOS, run <code>pod install</code> in <code>ios/</code>. Rebuild the app, then call this function from a React Native screen.</p>
+          <div class="code-card">
+            <div class="code-window-bar"><span>calls.js</span><button type="button" data-mobile-copy>Copy</button></div>
+            <pre class="code-block" id="mobile-calls">import { intent } from '@rosswaycaster/funcs-react-native'
+
+export async function matchCall(text) {
+  const match = await intent(text, 'calls.mobile.json')
+  return match.status === 'resolved' ? match.id : null
+}</pre>
+          </div>
+          <p>With the example, <code>await matchCall('Let me see the sidebar')</code> returns <code>chat</code>. Confirm the suggestion before acting. For repeated requests or <a href="#mobile-commands">Memories</a>, use <code>await intent.create('calls.mobile.json')</code>.</p>
+          <p>For fields, follow the same steps with the <a href="/docs/cartridges#train-fields">hiking example</a>. Use <code>npx funcs-mobile setup --task ./hikes.trained</code> and <code>await extract.create('hikes.mobile.json')</code>.</p>
+          <p>Building a standalone app? Use the <a href="https://github.com/rosswaycaster/funcs/blob/main/mobile/README.md#bring-your-own-cartridge">Swift and Kotlin instructions ↗</a>.</p>
         </details>
         <details id="mobile-commands">
           <summary>Match commands and use Memories in React Native</summary>
@@ -632,11 +653,10 @@ export async function matchCommand(text) {
           <p>Both command and extraction sessions support <a href="/docs/memories">Memories</a>. Save the bytes from <code>await palette.exportMemory()</code> in your app’s storage. Restore with <code>await palette.loadMemory(bytes)</code>, clear with <code>await palette.resetMemory()</code> and finish with <code>await palette.dispose()</code>.</p>
         </details>
         <details>
-          <summary>Use another task in React Native</summary>
-          <p>For a prebuilt invoice example, run <code>npx funcs-mobile setup light --cartridge invoice</code> before rebuilding and use <code>await extract.create('invoice.mobile.json', { tier: 'light' })</code>. Mobile setup bundles the files before the app runs.</p>
-        <p>For custom fields, <a href="/docs/cartridges#train-fields">train an extraction Cartridge</a> and download the mobile task. Mobile supports the prebuilt editor and commerce command Cartridges. Custom command Cartridges currently run in browsers and Node.js. Keep examples and saved corrections outside the bundled <code>funcs/</code> folder. See the <a href="https://github.com/rosswaycaster/funcs/blob/main/mobile/README.md">mobile guide ↗</a> for command matching and reusable sessions.</p>
+          <summary>Use a prebuilt invoice Cartridge in React Native</summary>
+          <p>Run <code>npx funcs-mobile setup light --cartridge invoice</code> before rebuilding and use <code>await extract.create('invoice.mobile.json', { tier: 'light' })</code>.</p>
         </details>
-        <p>The React Native package ships through npm. The standalone Swift and Android downloads have their own release numbers.</p>
+        <p>Install React Native support from npm or download the matching Swift and Android files from GitHub.</p>
         </article>
         <!-- endpage -->
 

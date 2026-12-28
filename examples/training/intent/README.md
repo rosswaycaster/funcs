@@ -11,6 +11,8 @@ node bin/funcs.mjs verify ./mail.trained
 node bin/funcs.mjs inspect ./mail.trained/intent-mail.func --json
 ```
 
+To use this task on [iOS or Android](../../../mobile/README.md#bring-your-own-cartridge), run `npx funcs-mobile setup --task ./mail.trained` from your app directory, adjusting the path as needed. If you trained in the browser, choose **Download mobile task** and use the setup command shown there. After rebuilding, load it with `await intent.create('mail.mobile.json')` from the React Native package.
+
 For offline training, add `--model-dir site/funcs` if you have already downloaded the Intent weights and vocabulary. See [the developer guide](../../../GUIDE.md#train-a-command-palette) for the other options.
 
 ```js

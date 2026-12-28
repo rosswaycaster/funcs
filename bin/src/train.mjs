@@ -142,7 +142,8 @@ export async function train(args) {
   outputs.set('models.manifest.json', JSON.stringify({ cartridges }, null, 2) + '\n')
   outputs.set('report.json', JSON.stringify(report, null, 2) + '\n')
   const files = Object.fromEntries(models.map(tier => [tier, cartridges[tier].file]))
-  if (!isIntent) outputs.set(name + '.mobile.json', JSON.stringify({ schema: task.schema, files }, null, 2) + '\n')
+  const definition = isIntent ? { commands: task.commands } : { schema: task.schema }
+  outputs.set(name + '.mobile.json', JSON.stringify({ ...definition, files }, null, 2) + '\n')
   if (isIntent) {
     outputs.set('task.mjs', `export const commands = ${JSON.stringify(task.commands,null,2)}
 export function options() { return { cartridge: new URL('./${files.intent}', import.meta.url) } }
@@ -167,6 +168,7 @@ export declare function options(tier?: Tier): { tier: Tier, cartridge: URL }
   }
   if (values.json) return console.log(JSON.stringify({ out, ...report }))
   console.log('\nSaved ' + out)
+  console.log('Run this in your mobile app folder\nnpx funcs-mobile setup --task ' + JSON.stringify(out) + '\n')
   const pkg = JSON.parse(await fs.readFile(new URL('../../package.json', import.meta.url), 'utf8'))
   if (isIntent) {
     const entry = './' + path.relative('.', path.join(out, 'task.mjs')).split(path.sep).join('/')

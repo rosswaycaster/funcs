@@ -511,6 +511,7 @@ def run_desktop_landing_interactions(page, base_url: str, screenshot_dir: str | 
     assert trainer_link.is_hidden()
     page.locator('[data-setup="cartridge"]').click()
     assert trainer_link.is_visible()
+    assert page.locator('#how-it-works a[href="/docs/mobile#mobile-tasks"]').is_visible()
     setup = page.locator('#setup-code').inner_text()
     assert 'npx funcs train init hikes.json\nnpx funcs train hikes.json' in setup
     assert 'npx funcs train init calls.json --intent\nnpx funcs train calls.json' in setup
@@ -1093,7 +1094,16 @@ def run_trainer(page, screenshot_dir):
     page.click('#tr-start')
     page.wait_for_selector('#tr-results')
     assert '0 of 3 unsupported' in page.inner_text('#tr-advice')
-    assert page.is_hidden('#tr-mobile')
+    page.click('#tr-mobile summary')
+    assert 'npx funcs-mobile setup --task ~/Downloads/calls.mobile.json' in page.inner_text('#tr-mobile-command')
+    assert "intent(text, 'calls.mobile.json')" in page.inner_text('#tr-mobile-code')
+    with page.expect_download() as mobile:
+        page.click('#tr-mobile-download')
+    assert mobile.value.suggested_filename == 'calls.mobile.json'
+    mobile_task = json.loads(mobile.value.path().read_text())
+    assert set(mobile_task) == {'commands', 'files', 'cartridgeBase64'}
+    assert mobile_task['commands'] == task['commands']
+    assert mobile_task['files'] == {'intent': 'intent-calls.func'}
     page.click('#tr-misses summary')
     assert page.locator('#tr-review article').count() == len(task['test'])
     page.fill('#tr-query', 'Let me see the sidebar')
@@ -1103,6 +1113,7 @@ def run_trainer(page, screenshot_dir):
         page.click('#tr-download')
     assert download.value.suggested_filename == 'intent-calls.func'
     cartridge = list(download.value.path().read_bytes())
+    assert list(base64.b64decode(mobile_task['cartridgeBase64'], validate=True)) == cartridge
     matches = page.evaluate("""async ({commands, cartridge}) => {
         const {intent} = await import('/dist/index.mjs')
         const p = await intent.create(commands, {cartridge: new Uint8Array(cartridge)})
@@ -1189,7 +1200,11 @@ def run_desktop_docs_interactions(page, base_url: str, screenshot_dir: str | Non
     assert json.loads(page.text_content('#ext-json'))['fields']['specialInstructions'] == 'Bring a dolly'
     page.go_back()
     page.click('#docs-sidebar-list a[href="/docs/mobile"]')
-    assert page.locator('#mobile [data-mobile-copy]').count() == 7
+    assert page.locator('#mobile [data-mobile-copy]').count() == 8
+    page.click('#mobile-tasks summary')
+    assert 'npx funcs-mobile setup --task ./calls.trained' in page.inner_text('#mobile-tasks')
+    assert "intent(text, 'calls.mobile.json')" in page.inner_text('#mobile-calls')
+    page.click('#mobile-tasks summary')
     assert page.locator('#react-native pre').first.text_content().splitlines() == [
         'npm install @rosswaycaster/funcs-react-native',
         'npx funcs-mobile setup --demo',

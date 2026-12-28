@@ -10,6 +10,11 @@ copyFileSync('../types/index.d.ts', 'dist/shared.d.ts')
 copyFileSync('../types/core.d.ts', 'dist/core.d.ts')
 copyFileSync('src/index.d.ts', 'dist/index.d.ts')
 
+// The offline installer uses the same Cartridge reader as the native engine.
+await build({
+  entryPoints: ['../src/intent-head.mjs'], outfile: 'dist/intent-head.mjs',
+  bundle: true, format: 'esm', platform: 'node', target: 'node22'
+})
 await build({
   absWorkingDir: process.cwd(), entryPoints: ['src/index.js'], outfile: 'dist/index.js', bundle: true, format: 'cjs',
   external: ['react-native'], target: 'es2020'

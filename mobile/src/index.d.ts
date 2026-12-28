@@ -59,6 +59,6 @@ export const extract: {
 }
 
 export const intent: {
-  (text: string, commands: CommandInput[], config?: PaletteOptions): Promise<IntentResult>
-  create(commands: CommandInput[], config?: PaletteOptions): Promise<Palette>
+  (text: string, commands: CommandInput[] | string, config?: PaletteOptions): Promise<IntentResult>
+  create(commands: CommandInput[] | string, config?: PaletteOptions): Promise<Palette>
 }

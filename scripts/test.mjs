@@ -1678,6 +1678,8 @@ test('Intent CLI, Trainer and public palette agree offline, including rejection,
         assert.equal(trained.byCommand.chat.correct, 2)
         assert.equal(run('verify', out).status, 0)
         const { commands, options } = await import(pathToFileURL(path.join(out,'task.mjs')))
+        assert.deepEqual(JSON.parse(fs.readFileSync(path.join(out, 'calls.mobile.json'))),
+          { commands, files: { intent: 'intent-calls.func' } })
         const cartridge = fs.readFileSync(options().cartridge)
         const info = JSON.parse(run('inspect', fileURLToPath(options().cartridge), '--json').stdout)
         assert.deepEqual(info.commands, commands)

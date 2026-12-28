@@ -145,6 +145,52 @@ test('editor cartridge, disabled commands, isolated palettes and portable memory
   assert.equal(result.learned, true)
 })
 
+test('trained commands load by task filename, with availability and portable corrections', { skip: !hasModels }, async t => {
+  const { root, intent, extract } = harness(t)
+  const web = await import('../../src/index.mjs')
+  const { prepareIntent, trainIntent } = await import('../../src/train-intent.mjs')
+  const { intentExample } = await import('../../src/intent-example.mjs')
+  web.configure({ modelDir: models, backend: 'wasm' })
+  const task = prepareIntent(intentExample)
+  const model = await trainIntent(task, () => {})
+  t.after(() => model.dispose())
+  const filename = 'calls.mobile.json'
+  const file = 'intent-calls.func'
+  const save = commands => writeFileSync(join(root, filename), JSON.stringify({ commands, files: { intent: file } }))
+  save(task.commands)
+  writeFileSync(join(root, file), model.bytes)
+  const text = 'Let me see the sidebar'
+  assert.equal((await intent(text, task.commands)).status, 'unknown')
+  assert.equal((await intent(text, filename)).id, 'chat')
+  assert.equal((await intent(text, filename, { disabled: [2] })).status, 'unavailable')
+  const palette = await intent.create(filename)
+  assert.deepEqual(Array.from(palette.commands, c => c.id), ['mute', 'share', 'chat'])
+  for (const { input, output } of task.test) {
+    const match = await palette.run(input)
+    assert.equal(match.status, output === null ? 'unknown' : 'resolved')
+    assert.equal(match.id ?? null, output)
+  }
+  const phrase = 'open the peanut gallery'
+  await palette.learn(phrase, 'chat')
+  const memory = await palette.exportMemory()
+  await palette.resetMemory()
+  assert.ok(!(await palette.run(phrase)).learned)
+  await palette.dispose()
+  await assert.rejects(palette.run(text), /disposed/)
+  const restored = await intent(phrase, filename, { memory })
+  assert.equal(restored.id, 'chat')
+  assert.equal(restored.learned, true)
+  await assert.rejects(intent.create('../' + filename), /filename/)
+  await assert.rejects(intent.create(filename, { cartridge: 'editor' }), /already specifies/)
+  await assert.rejects(intent.create('shipment.mobile.json'), /intent task/)
+  await assert.rejects(extract.create(filename), /extraction task/)
+  save(task.commands.slice(1))
+  await assert.rejects(intent.create(filename), /command mismatch/)
+  save(task.commands)
+  copyFileSync(join(root, 'editor.func'), join(root, file))
+  await assert.rejects(intent.create(filename), /trained intent/)
+})
+
 test('native and WASM agree on the same inputs and exchange learned memory', { skip: !hasModels }, async t => {
   const web = await import('../../src/index.mjs')
   const native = harness(t)

@@ -1,6 +1,6 @@
 {
   "name": "@rosswaycaster/funcs-react-native",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Offline extraction and intent routing with Funcs cartridges for React Native, Swift and Kotlin",
   "license": "MIT",
   "repository": {
@@ -19,6 +19,7 @@
     "FuncsMobile.podspec",
     "Package.swift",
     "dist/index.js",
+    "dist/intent-head.mjs",
     "dist/schemas.mjs",
     "dist/*.d.ts",
     "dist/FuncsNative.xcframework",
