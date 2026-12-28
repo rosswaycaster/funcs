@@ -483,6 +483,15 @@ h2 + p { color: var(--ink-muted); margin-top: 14px; font-size: 18px; max-width: 
 .architecture dt a { color: inherit; text-decoration: underline; text-underline-offset: 4px; }
 .architecture dt a:hover { color: var(--funcs-brick-red-shadow); }
 .architecture p + a { display: inline-block; margin-top: 18px; font-weight: 600; }
+@media (min-width: 521px) {
+  .architecture dl {
+    display: grid;
+    grid-template-columns: 1fr 1.5fr max-content;
+    column-gap: 10px;
+  }
+  .architecture dl div { grid-column: 1 / -1; grid-template-columns: subgrid; }
+  .architecture dd:last-child { text-align: right; }
+}
 dl { margin: 0; }
 dl div {
   display: grid;
