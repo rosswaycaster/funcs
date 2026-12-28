@@ -1,5 +1,6 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+import base64
 import os
 import json
 import re
@@ -10,7 +11,8 @@ import urllib.parse
 import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
-CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+MAC_CHROME = Path('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
+CHROME = os.getenv('FUNCS_CHROME_PATH') or (str(MAC_CHROME) if MAC_CHROME.is_file() else None)
 
 FORBIDDEN_TERMS = [
     'Milestone 114',
@@ -32,6 +34,13 @@ FORBIDDEN_TERMS = [
     'compiler104',
     '57.85',
     'preview.async',
+    'decide()',
+    'TinyDecide',
+    'Reader · preview',
+    'Compact · preview',
+    'Hybrid · preview',
+    'stage:readers',
+    'stage:compact',
     'compilePreview',
     'TaskSpec Compiler',
     '[ preview ]',
@@ -43,6 +52,7 @@ FORBIDDEN_RE = re.compile(r'\bmilestone\s+\d+\b', re.IGNORECASE)
 
 VIEWPORTS = [(1280, 900), (390, 844), (320, 700)]
 ROUTES = ['/', '/playground', '/trainer', '/docs']
+DOC_COUNT = 13  # 4 primary exports and 9 core utilities
 
 
 def http_get(base_url: str, path: str) -> tuple[int, str, bytes]:
@@ -199,7 +209,7 @@ def wait_for_route_ready(page, route: str):
         page.wait_for_selector('#tr-welcome')
         assert page.is_hidden('#tr-editor') and page.locator('#tr-list mark').count() == 0
     elif route == '/docs':
-        page.wait_for_function("document.querySelectorAll('#docs-sidebar-list .doc-nav-btn').length === 13")
+        page.wait_for_function(f"document.querySelectorAll('#docs-sidebar-list .doc-nav-btn').length === {DOC_COUNT}")
         page.wait_for_function("document.getElementById('doc-sig').textContent.trim().length > 0")
         page.wait_for_function("document.getElementById('specs-footprint-tbody').children.length >= 4")
 
@@ -261,6 +271,9 @@ def assert_common_view_invariants(page, route: str, width: int, height: int, req
     assert not heavy_fetches, f'Initial load of {route} must keep WASM/models lazy, fetched: {heavy_fetches}'
 
     if route == '/':
+        assert page.locator('.compatibility a').all_text_contents() == [
+            'Browser', 'Node.js', 'Mobile', 'MIT License'
+        ]
         assert page.locator('[data-hero-tab="preview"]').count() == 0, 'Removed [data-hero-tab="preview"] must not exist on /'
         assert page.locator('[data-hero-tab]').count() == 2, 'Expected strictly 2 hero tabs ([ extract ], [ intent ])'
     elif route == '/playground':
@@ -272,9 +285,7 @@ def assert_common_view_invariants(page, route: str, width: int, height: int, req
         assert page.locator('[data-pg-tab="preview"]').count() == 0, 'Removed preview tab must not exist'
         assert page.locator('[data-pg-tab="compiler"]').count() == 0, 'Removed compiler tab must not exist'
     elif route == '/docs':
-        assert page.locator('#docs-sidebar-list .doc-nav-btn').count() == 13, (
-            'Expected strictly 13 .doc-nav-btn entries (4 primary + 9 @rosswaycaster/funcs/core)'
-        )
+        assert page.locator('#docs-sidebar-list .doc-nav-btn').count() == DOC_COUNT
 
     assert_meta_and_font(page, route)
 
@@ -342,6 +353,13 @@ def audit_links_and_fragments(browser, base_url: str):
                     assert_http_ok(base_url, target_path)
                     checked_paths.add(target_path)
                 if parsed.fragment:
+                    if target_path == '/playground' and parsed.fragment not in ids_by_path[target_path]:
+                        # Examples use the URL fragment to select a scenario.
+                        page.goto(resolved)
+                        wait_for_route_ready(page, target_path)
+                        selected = page.locator('[data-example][aria-pressed="true"]')
+                        assert selected.get_attribute('data-example') == parsed.fragment, link
+                        continue
                     if target_path not in ids_by_path:
                         page.goto(base_url.rstrip('/') + target_path)
                         ids = page.evaluate("Array.from(document.querySelectorAll('[id]'), el => el.id)")
@@ -355,7 +373,7 @@ def audit_links_and_fragments(browser, base_url: str):
         ctx.close()
 
 
-def run_desktop_landing_interactions(page, base_url: str, screenshot_dir: str | None):
+def run_desktop_landing_interactions(page, base_url: str, screenshot_dir: str | None, requested_urls: list[str]):
     page.goto(base_url.rstrip('/') + '/')
     wait_for_route_ready(page, '/')
 
@@ -374,39 +392,51 @@ def run_desktop_landing_interactions(page, base_url: str, screenshot_dir: str | 
     if screenshot_dir:
         page.screenshot(path=str(Path(screenshot_dir) / 'desktop_home.png'))
 
+    assert page.locator('a[href="#benchmarks"]').text_content() == 'Benchmarks ↓'
     page.locator('a[href="#benchmarks"]').click()
+    speed_test = page.locator('#benchmark-title + p').inner_text()
+    assert 'JavaScript rules' in speed_test and 'without a model' in speed_test
+    # Chromium may refetch the tab icon after navigating to #benchmarks.
+    favicon = page.locator('link[rel="icon"]').evaluate('link => link.href')
+    before_run = len(requested_urls)
     page.locator('#bench-run').click()
     timing = page.locator('#bench-result').inner_text()
     assert re.fullmatch(r'100 calls in (<1|[0-9]+\.[0-9]) ms', timing)
+    run_requests = [url for url in requested_urls[before_run:] if url != favicon]
+    assert not run_requests, f'Speed test made network requests: {run_requests}'
     assert 'partial' not in page.locator('#benchmarks').inner_text()
     table = page.locator('#benchmarks table')
     columns = table.locator('thead th').all_text_contents()[1:]
     assert columns == ['Size', 'Median time', 'Precision', 'Recall']
     assert 'F1' not in page.locator('#benchmarks').inner_text()
+    assert '192 synthetic' in page.locator('#score-context').inner_text()
+    assert page.locator('#score-definitions').inner_text() == (
+        'Precision is the share of returned values that were correct. '
+        'Recall is the share of expected values the model found.'
+    )
+    assert page.locator('#score-method').inner_text() == 'Try the Funcs models in the Playground'
+    assert page.locator('#benchmarks [data-sample], #score-recovery').count() == 0
     scores = [
-        ('Funcs Light', '9.4 MB', '86 ms', 285, 470),
-        ('Funcs Light + cartridge', '9.5 MB', '69 ms', 861, 940),
-        ('Funcs Standard', '17.5 MB', '226 ms', 489, 797),
-        ('Funcs Standard + cartridge', '17.7 MB', '164 ms', 890, 955),
-        ('Funcs Pro', '36.9 MB', '675 ms', 433, 654),
-        ('Funcs Pro + cartridge', '37.1 MB', '478 ms', 965, 1018),
+        ('Funcs Light', '9.4 MB', '88 ms', 513, 705),
+        ('Funcs Light + cartridge', '9.5 MB', '78 ms', 1117, 1194),
+        ('Funcs Standard', '17.5 MB', '229 ms', 651, 962),
+        ('Funcs Standard + cartridge', '17.7 MB', '204 ms', 1141, 1201),
+        ('Funcs Pro', '36.9 MB', '739 ms', 644, 870),
+        ('Funcs Pro + cartridge', '37.1 MB', '586 ms', 1174, 1217),
         ('GLiNER2 Base', '834 MB', '110 ms', 1131, 1366),
         ('Qwen3 4B', '2.26 GB', '2,845 ms', 1167, 1349),
     ]
     assert table.locator('tbody tr').count() == len(scores)
     for row, (name, size, latency, correct, returned) in zip(table.locator('tbody tr').all(), scores):
         header = row.locator('th')
-        assert header.text_content() == name + ''.join(header.locator('small').all_text_contents())
+        assert header.text_content() == name
         cells = row.locator('td')
         assert [cell.get_attribute('data-label') for cell in cells.all()] == columns
         assert cells.all_text_contents() == [
             size, latency, f'{correct / returned:.1%}', f'{correct / 1267:.1%}'
         ]
-    page.locator('#benchmarks summary').press('Enter')
-    assert page.locator('#benchmarks details p').first.is_visible()
-    methods = page.locator('#benchmarks details').inner_text()
-    for _, _, _, correct, returned in scores:
-        assert f'{2 * correct / (returned + 1267):.1%}' in methods
+    assert page.locator('#benchmarks details').count() == 0
+    assert page.locator('#score-method a').get_attribute('href') == '/playground#invoice'
     page.locator('[data-setup="fallback"]').click()
     assert "match.route === 'escalate'" in page.locator('#setup-code').inner_text()
 
@@ -540,6 +570,8 @@ def run_desktop_playground_interactions(page, base_url: str, screenshot_dir: str
 
     # --- 1. EXTRACT (#pane-extract) ---
     assert page.locator('#runtime-pill').get_attribute('data-wasm') == 'lazy'
+    assert page.locator('#model-detail').is_hidden()
+    assert page.locator('#cmdk-size').text_content() == '18.0 MB total'
     check_source()
     ext_sync_json = page.locator('#ext-json').text_content() or ''
     assert 'resolved' in ext_sync_json and 'nadia@northstar.io' in ext_sync_json
@@ -590,6 +622,47 @@ def run_desktop_playground_interactions(page, base_url: str, screenshot_dir: str
             page.locator('#ext-fields summary', has_text='lineItems').click()
             page.locator('#ext-fields button', has_text='Espresso Filter Packs').click()
             assert source.evaluate('el => el.value.slice(el.selectionStart, el.selectionEnd)') == 'Espresso Filter Packs'
+            # Each visible value has its own color, including individual line item cells.
+            colors = page.locator('#ext-fields button.field-row').evaluate_all("""rows => rows.map(row => {
+                const mark = document.querySelector('#ext-spans mark[data-color="' + row.dataset.color + '"]')
+                return [getComputedStyle(row, '::before').backgroundColor, getComputedStyle(mark).backgroundColor]
+            })""")
+            assert len(colors) > 10 and len({color for color, _ in colors}) == len(colors)
+            assert all(color == mark for color, mark in colors)
+            id_color = page.locator('#ext-fields button', has_text='invoiceNumber').get_attribute('data-color')
+            # The default and the copyable example should both work without a preview switch.
+            assert page.locator('#ext-recovery, #ext-recovery-option').count() == 0
+            assert 'Recover missing fields' not in page.locator('#pane-extract').inner_text()
+            assert page.locator('#model-detail').inner_text() == 'Funcs Light · 11.4 MB total'
+            page.locator('#ext-presets').select_option(label='Short invoice')
+            page.wait_for_function("document.getElementById('ext-json').textContent.includes('F137')")
+            short = json.loads(page.locator('#ext-json').text_content())['fields']
+            assert (short['invoiceNumber'], short['total']) == ('F137', 209.41)
+            assert 'await extractor.run(text)' in page.locator('#ext-code').text_content()
+            assert 'recoverMissing' not in page.locator('#ext-code').text_content()
+            check_source()
+            # The invoice pass must preserve identical rows at distinct source offsets.
+            source.fill('Vendor: Pine Studio\nInvoice #0042\nQty | Service | Amount | Price\n'
+                        '2 | Fabric | 18 | 9\n2 | Fabric | 18 | 9\nGrand total USD 36')
+            page.locator('#ext-run').click()
+            page.wait_for_function("document.getElementById('ext-json').textContent.includes('Fabric')")
+            result = json.loads(page.locator('#ext-json').text_content())['fields']
+            row = {'description': 'Fabric', 'qty': 2, 'unitPrice': 9, 'lineTotal': 18}
+            assert result['lineItems'] == [row, row]
+            assert (result['invoiceNumber'], result['vendor'], result['total']) == ('0042', 'Pine Studio', 36)
+            check_source()
+            # The hyphenated identifier must resolve in General AI, without a cartridge.
+            page.locator('[data-ext-engine="zeroshot"]').click()
+            page.locator('#ext-presets').select_option(label='Net 30 invoice')
+            page.wait_for_function("document.getElementById('ext-json').textContent.includes('INV-2026-104')")
+            invoice = json.loads(page.locator('#ext-json').text_content())
+            assert invoice['status'] == 'resolved' and invoice['fields']['invoiceNumber'] == 'INV-2026-104'
+            assert page.locator('#model-detail').inner_text() == 'Funcs Light · 11.3 MB total'
+            code = page.locator('#ext-code').text_content()
+            assert 'await extract.async(' in code and 'recoverMissing' not in code and 'cartridge:' not in code
+            assert page.locator('#ext-fields button', has_text='invoiceNumber').get_attribute('data-color') == id_color
+            page.locator('#ext-fields button', has_text='invoiceNumber').click()
+            assert source.evaluate('el => el.value.slice(el.selectionStart, el.selectionEnd)') == 'INV-2026-104'
 
     # Switch to zeroshot (light.base.func) -> verify execution
     page.locator('[data-example="booking"]').click()
@@ -624,7 +697,7 @@ def run_desktop_playground_interactions(page, base_url: str, screenshot_dir: str
     page.locator('#ext-learn-span').fill('Leave at dock B')
     page.locator('#ext-learn-run').click()
     page.wait_for_function(
-        "!document.getElementById('ext-mem-badge').textContent.includes('0 B / 16 KB')",
+        "!document.getElementById('ext-mem-badge').textContent.includes('0 B saved')",
         timeout=25000,
     )
     page.wait_for_function(
@@ -641,7 +714,7 @@ def run_desktop_playground_interactions(page, base_url: str, screenshot_dir: str
 
     page.locator('#ext-mem-reset').click()
     page.wait_for_function(
-        "document.getElementById('ext-mem-badge').textContent.includes('0 B / 16 KB')",
+        "document.getElementById('ext-mem-badge').textContent.includes('0 B saved')",
         timeout=15000,
     )
 
@@ -684,7 +757,7 @@ def run_desktop_playground_interactions(page, base_url: str, screenshot_dir: str
     )
     page.locator('#cmdk-tau-group button[data-tau="0.85"]').click()
     page.wait_for_function(
-        "/escalate/i.test(document.getElementById('cmdk-footer').textContent)",
+        "/needs review/i.test(document.getElementById('cmdk-footer').textContent)",
         timeout=20000,
     )
     page.locator('#cmdk-tau-group button[data-tau="0"]').click()
@@ -699,7 +772,7 @@ def run_desktop_playground_interactions(page, base_url: str, screenshot_dir: str
     page.locator('#learn-target').select_option(label='Delete Selection')
     page.locator('#learn-teach').click()
     page.wait_for_function(
-        "!document.getElementById('learn-storage-badge').textContent.includes('0 B / 16 KB')",
+        "!document.getElementById('learn-storage-badge').textContent.includes('0 B saved')",
         timeout=20000,
     )
 
@@ -707,7 +780,7 @@ def run_desktop_playground_interactions(page, base_url: str, screenshot_dir: str
     wait_for_route_ready(page, '/playground')
     assert page.locator('#pane-intent').is_visible()
     page.wait_for_function(
-        "!document.getElementById('learn-storage-badge').textContent.includes('0 B / 16 KB')",
+        "!document.getElementById('learn-storage-badge').textContent.includes('0 B saved')",
         timeout=15000,
     )
     assert page.locator('#runtime-pill').get_attribute('data-wasm') == 'lazy'
@@ -725,7 +798,7 @@ def run_desktop_playground_interactions(page, base_url: str, screenshot_dir: str
 
     page.locator('#learn-reset').click()
     page.wait_for_function(
-        "document.getElementById('learn-storage-badge').textContent.includes('0 B / 16 KB')",
+        "document.getElementById('learn-storage-badge').textContent.includes('0 B saved')",
         timeout=15000,
     )
 
@@ -799,12 +872,31 @@ def run_trainer(page, screenshot_dir):
         finally { model.dispose() }
     }""", {'schema': task['schema'], 'cartridge': cartridge})
     assert fields == reloaded
+    page.click('#tr-breakdown summary')
+    assert page.locator('#tr-by-field tr').count() == len(task['schema'])
     page.click('#tr-misses summary')
     assert page.locator('#tr-review article').count() == len(task['test'])
     page.click('#tr-usage summary')
     assert 'light-saved.func' in page.inner_text('#tr-code')
+    page.click('#tr-mobile summary')
+    assert 'npx funcs-mobile setup --task ~/Downloads/saved.mobile.json' in page.inner_text('#tr-mobile-command')
+    assert 'saved.mobile.json' in page.inner_text('#tr-mobile-code')
+    with page.expect_download() as mobile_download:
+        page.click('#tr-mobile-download')
+    assert mobile_download.value.suggested_filename == 'saved.mobile.json'
+    mobile = json.loads(mobile_download.value.path().read_text())
+    assert list(base64.b64decode(mobile.pop('cartridgeBase64'), validate=True)) == cartridge
+    assert mobile == {'schema': task['schema'], 'files': {'light': 'light-saved.func'}}
+    assert list(mobile['schema']) == list(task['schema'])
     assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
     page.click('#tr-back')
+    assert page.locator('#tr-architecture, #tr-pick, #tr-kit').count() == 0
+    task['architecture'] = 'unsupported'
+    page.set_input_files('#tr-file', {
+        'name': 'unsupported.json', 'mimeType': 'application/json', 'buffer': json.dumps(task).encode()
+    })
+    page.wait_for_function("document.querySelector('#tr-error').textContent.includes('different trainer')")
+    assert page.is_visible('#tr-editor')
     page.click('.top-nav a[href="/playground"]')
     wait_for_route_ready(page, '/playground')
     assert page.is_visible('#pane-extract') and page.is_visible('#pg-show-code')
@@ -816,10 +908,16 @@ def run_desktop_docs_interactions(page, base_url: str, screenshot_dir: str | Non
 
     page.click('a[href="#training"]')
     assert page.locator('#training a[href="/trainer"]').count() >= 1
-    assert 'node bin/funcs.mjs train' in page.inner_text('#training')
+    assert 'npx funcs train init hikes.json' in page.inner_text('#training')
     assert 'extract.create' in page.text_content('#cli-use-code')
+    assert page.locator('#mobile [data-mobile-copy]').count() == 6
+    for platform in ['swift', 'kotlin']:
+        page.locator('#' + platform + ' summary').click()
+        assert page.locator('#' + platform + ' pre').first.is_visible()
+        page.locator('#' + platform + ' summary').click()
+    assert 'npx funcs-mobile setup standard --task ./hikes.trained' in page.text_content('#training')
     total_btns = page.locator('#docs-sidebar-list .doc-nav-btn').count()
-    assert total_btns == 13, f'Expected strictly 13 .doc-nav-btn entries, got {total_btns}'
+    assert total_btns == DOC_COUNT, f'Expected {DOC_COUNT} .doc-nav-btn entries, got {total_btns}'
 
     if screenshot_dir:
         page.screenshot(path=str(Path(screenshot_dir) / 'desktop_docs.png'))
@@ -890,6 +988,7 @@ def main():
         if not url:
             stderr_out = proc.stderr.read()
             raise RuntimeError(f'serve-site.mjs failed to emit URL: {stderr_out}')
+        print('site-test', url)
         assert url.startswith('http://127.0.0.1:') and url.endswith('/'), f'Unexpected server URL: {url!r}'
 
         # 1. HTTP security, clean routes & exact MIME checks
@@ -898,7 +997,7 @@ def main():
         with sync_playwright() as pw:
             browser = pw.chromium.launch(executable_path=CHROME, headless=True)
             try:
-                # 2. Multi-viewport baseline verification across /, /playground, /docs
+                # 2. Multi-viewport baseline verification across all pages
                 for width, height in VIEWPORTS:
                     for route in ROUTES:
                         ctx = browser.new_context(viewport={'width': width, 'height': height})
@@ -915,9 +1014,16 @@ def main():
                                     page.screenshot(path=str(Path(screenshot_dir) / 'mobile_home_390.png'))
                                 elif width == 390 and route == '/playground':
                                     page.screenshot(path=str(Path(screenshot_dir) / 'mobile_playground_390.png'))
+                                elif width == 390 and route in ('/trainer', '/docs'):
+                                    page.screenshot(path=str(Path(screenshot_dir) / f'mobile_{route[1:]}_390.png'))
                                 elif width == 320 and route == '/':
                                     page.screenshot(path=str(Path(screenshot_dir) / 'mobile_home_320.png'))
 
+                            if route == '/':
+                                assert page.locator('.scores tbody tr:visible').count() == 8
+                                assert page.locator('.scores .with-cartridge th').all_text_contents() == [
+                                    'Funcs Light + cartridge', 'Funcs Standard + cartridge', 'Funcs Pro + cartridge'
+                                ]
                             if width <= 390 and route == '/trainer':
                                 page.click('#tr-load')
                                 page.wait_for_selector('#tr-list mark')
@@ -939,7 +1045,7 @@ def main():
                             assert not errors, f'Browser errors on {route} at {width}x{height}: {errors}'
                         finally:
                             ctx.close()
-                    print(f'site-test {width}x{height} baseline OK (4 views, 0 errors, 0 overflow, lazy WASM)')
+                    print(f'site-test {width}x{height} baseline OK ({len(ROUTES)} views, 0 errors, 0 overflow, lazy WASM)')
 
                 # 3. Exhaustive link & fragment audit
                 audit_links_and_fragments(browser, url)
@@ -951,7 +1057,7 @@ def main():
                 page.set_default_timeout(30000)
                 errors, requested_urls = attach_network_and_error_guards(page, url)
                 try:
-                    run_desktop_landing_interactions(page, url, screenshot_dir)
+                    run_desktop_landing_interactions(page, url, screenshot_dir, requested_urls)
                     run_desktop_playground_interactions(page, url, screenshot_dir)
                     run_trainer(page, screenshot_dir)
                     run_desktop_docs_interactions(page, url, screenshot_dir)

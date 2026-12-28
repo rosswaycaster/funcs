@@ -31,6 +31,13 @@ jobs:
       - name: Run test suite
         run: npm test
 
+      - name: Build and test the mobile bundles
+        working-directory: mobile
+        run: |
+          npm ci
+          npm test
+          ../node_modules/.bin/tsc --noEmit --strict --target es2022 --moduleResolution bundler --module esnext dist/index.d.ts
+
       - name: Verify npm tarball budget and contents
         run: |
           node -e '

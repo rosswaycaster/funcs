@@ -172,7 +172,7 @@ pub unsafe extern "C" fn fnc2_init(ptr: *const u8, byte_len: usize) -> i32 {
         Ok(m) => m,
         Err(code) => return code,
     };
-    let sc = match alloc_scratch(&parsed, alloc_bytes) {
+    let sc = match alloc_scratch(&parsed, |len| alloc_bytes(len)) {
         Ok(s) => s,
         Err(code) => return code,
     };

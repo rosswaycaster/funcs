@@ -138,6 +138,11 @@
 [data-color="2"] { --tint: #ffedb6; }
 [data-color="3"] { --tint: #e6ddfc; }
 [data-color="4"] { --tint: #ffded1; }
+[data-color="5"] { --tint: #ffbcd9; }
+[data-color="6"] { --tint: #9de6ef; }
+[data-color="7"] { --tint: #e6c398; }
+[data-color="8"] { --tint: #d6ed90; }
+[data-color="9"] { --tint: #b7bffd; }
 #ext-spans mark {
   color: transparent;
   font: inherit;

@@ -1,0 +1,82 @@
+{
+  "name": "@rosswaycaster/funcs-react-native",
+  "version": "0.1.1",
+  "description": "Offline extraction and intent routing with Funcs cartridges for React Native, Swift and Kotlin",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rosswaycaster/funcs.git",
+    "directory": "mobile"
+  },
+  "main": "dist/index.js",
+  "react-native": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "android/build.gradle",
+    "android/src",
+    "ios",
+    "specs",
+    "FuncsMobile.podspec",
+    "Package.swift",
+    "dist/index.js",
+    "dist/*.d.ts",
+    "dist/FuncsNative.xcframework",
+    "dist/jniLibs",
+    "THIRD_PARTY.txt",
+    "example/App.tsx",
+    "example/Benchmark.swift",
+    "LICENSE",
+    "NOTICES.txt",
+    "bin/funcs-mobile.mjs",
+    "models.manifest.json",
+    "example/FuncsDemo.swift",
+    "example/coffee/models.manifest.json",
+    "example/coffee/coffee.mobile.json",
+    "example/coffee/light-coffee.func"
+  ],
+  "codegenConfig": {
+    "name": "FuncsMobileSpec",
+    "type": "modules",
+    "jsSrcsDir": "specs",
+    "android": {
+      "javaPackageName": "com.rosswaycaster.funcs"
+    },
+    "ios": {
+      "modulesProvider": {
+        "FuncsMobile": "RCTFuncsMobile"
+      }
+    }
+  },
+  "peerDependencies": {
+    "react-native": ">=0.82"
+  },
+  "peerDependenciesMeta": {
+    "react-native": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  },
+  "scripts": {
+    "build:js": "node build.mjs",
+    "build:ios": "npm run build:js && bash build-ios.sh",
+    "demo:ios": "node build-swift-demo.mjs",
+    "build:android": "npm run build:js && bash build-android.sh",
+    "aar": "bash android/build-aar.sh",
+    "build": "npm run build:js && bash build-ios.sh && bash build-android.sh",
+    "prepack": "npm run build && npm run check:release",
+    "test": "npm run build:js && cargo build --locked --manifest-path native/Cargo.toml --target-dir native/target/host --example runner --release && node --test test/*.test.mjs",
+    "check:release": "node check-release.mjs"
+  },
+  "homepage": "https://funcs.com",
+  "bin": {
+    "funcs-mobile": "bin/funcs-mobile.mjs"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

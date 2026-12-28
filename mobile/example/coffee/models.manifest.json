@@ -1,0 +1,11 @@
+{
+  "cartridges": {
+    "light": {
+      "name": "coffee",
+      "base": "light",
+      "file": "light-coffee.func",
+      "rawBytes": 15264,
+      "sha256": "12208421a69ece5ea077a243f9ee68518eae4a868e2cabc4c9376c0e7d020d38"
+    }
+  }
+}

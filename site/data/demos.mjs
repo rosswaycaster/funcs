@@ -31,7 +31,6 @@ export const CARTRIDGE_DOMAINS = [
     label: 'Shipping & Bookings',
     file: 'light-booking.func',
     url: '/cartridges/light-booking.func',
-    sizeLabel: '100 KB',
     schema: {
       orderId: { type: 'string', description: 'booking, shipment, or order identifier', aliases: ['booking id', 'order #', 'shipment id'], required: true },
       customer: { type: 'string', description: 'customer or recipient name for the order or booking', aliases: ['recipient', 'client', 'customer name'], required: true },
@@ -86,7 +85,6 @@ export const CARTRIDGE_DOMAINS = [
     label: 'Invoices & Receipts',
     file: 'light-invoice.func',
     url: '/cartridges/light-invoice.func',
-    sizeLabel: '101 KB',
     schema: {
       vendor: { type: 'string', description: 'merchant, supplier, or vendor company name issuing the invoice or receipt', aliases: ['merchant', 'supplier', 'biller', 'from'], required: true },
       invoiceNumber: { type: 'string', description: 'unique invoice or receipt identifier or number', aliases: ['invoice id', 'invoice #', 'receipt number', 'inv'], required: true },
@@ -126,6 +124,10 @@ export const CARTRIDGE_DOMAINS = [
         text: 'Bill #INV-3341 from Kestrel Security: subtotal $600.00, no tax applies (do not add $48.00 tax), total $600.00, Due on receipt, not yet paid.'
       },
       {
+        label: 'Short invoice',
+        text: 'Invoice F137 from Copper Mill was settled yesterday. Total USD 209.41.'
+      },
+      {
         label: 'Draft estimate (refusal)',
         text: 'Draft estimate only: thinking about hiring a vendor next quarter, maybe around $1,200 to $1,500 total, no invoice issued yet.'
       }
@@ -137,7 +139,6 @@ export const CARTRIDGE_DOMAINS = [
     label: 'Support Tickets',
     file: 'light-support.func',
     url: '/cartridges/light-support.func',
-    sizeLabel: '100 KB',
     schema: {
       customerName: { type: 'string', description: 'name of the customer or user reporting the issue', aliases: ['customer', 'reporter', 'user'], required: true },
       accountTier: { type: 'enum', values: ['free', 'starter', 'pro', 'enterprise'], description: 'subscription plan or account tier of the customer', aliases: ['tier', 'plan'] },
@@ -262,6 +263,7 @@ const query = ${JSON.stringify(query)}
 const commands = getCommands()
 ${options.cartridge ? `// Serve editor.func at ${options.cartridge}\n` : ''}${intentCall(threshold, options)}
 console.log(match.status, match.value, match.confidence)
+palette.dispose()
 
 function getCommands() {
   return [
@@ -319,7 +321,8 @@ const palette = await intent.create([
 await palette.learn('one more like this', 'Duplicate Selection')
 const match = await palette.run('one more like this')
 console.log(match.value)
-const memory = palette.exportMemory()`,
+const memory = palette.exportMemory()
+palette.dispose()`,
 
   selfHost: `# Download and verify the models for your site
 npx @rosswaycaster/funcs pull light intent --out ./public/funcs --cartridges
@@ -331,9 +334,9 @@ npx @rosswaycaster/funcs inspect ./public/funcs/booking.func`
 
 export const CLI_SNIPPETS = {
   pullAndVerify: SETUP_SNIPPETS.selfHost,
-  train: `npm run build
-node bin/funcs.mjs train init hikes.json
-node bin/funcs.mjs train hikes.json --tier all`,
+  train: `npm install @rosswaycaster/funcs
+npx funcs train init hikes.json
+npx funcs train hikes.json --tier all`,
   task: `{
   "schema": { "trail": "string" },
   "examples": [
@@ -378,7 +381,7 @@ export const API_DOCS = [
     name: 'extract',
     category: 'Primary API',
     badge: 'Sync + async',
-    tagline: 'Read typed fields from text. Each span points back to the original value with UTF-16 offsets.',
+    tagline: 'Read dates, amounts and email addresses in plain JavaScript. Use a model when the meaning of a field depends on the surrounding words.',
     signature: `extract(text: string, schema: ExtractSchema, options?: ExtractOptions): ExtractResult
 extract.async(text: string, schema: ExtractSchema, options?: ExtractAsyncOptions): Promise<ExtractResult>
 extract.create(schema: ExtractSchema, options?: ExtractAsyncOptions): Promise<ExtractorInstance>`,
@@ -393,12 +396,13 @@ const result = extract(text, {
 
 console.log(result.fields)`,
     options: [
-      ['text', 'string', 'Source text. Use text.slice(start, end) to recover a span.'],
-      ['schema', 'ExtractSchema', 'Map each field name to a type and optional constraints such as required, unit or values.'],
-      ['options', 'ExtractOptions | ExtractAsyncOptions', 'Use extract() for synchronous parsing, extract.async() for a single model call or extract.create() to reuse a model across calls to run(). The options below apply to model calls.'],
+      ['text', 'string', 'Source text. Use text.slice(start, end) to recover a span from its UTF-16 offsets.'],
+      ['schema', 'ExtractSchema', 'Use email, url, date, money, duration, percent, number, enum or string. Strings need a field label or a pattern. Model calls also support boolean, object and array.'],
+      ['options', 'ExtractOptions | ExtractAsyncOptions', 'Use extract() for synchronous parsing, extract.async() for one model call or extract.create() for repeated calls to run(). Call dispose() when finished. The options below apply to model calls.'],
       ['tier', "'light' | 'standard' | 'pro'", 'Choose the extraction model size.'],
       ['cartridge', 'BinarySource', 'Task cartridge as a URL, file path, Uint8Array or ArrayBuffer.'],
-      ['memory', 'BinarySource', 'Optional 4–16 KB .mem.func per-user correction memory.'],
+      ['memory', 'BinarySource', 'Use extract.create() to restore corrections from a .mem.func file.'],
+      ['recoverMissing', 'boolean', 'Classic automatically checks the text for missing fields with or without a cartridge. Set false to skip this step. It requires the default confidence and presence thresholds, the presence gate and no learned corrections.'],
       ['escalateBelow', 'number', 'Flag low-confidence results for your app to handle.'],
       ['backend', "'auto' | 'webgpu' | 'wasm'", 'Cartridges use WebAssembly. For extraction without a cartridge, auto can select WebGPU.']
     ],
@@ -410,7 +414,7 @@ console.log(result.fields)`,
     name: 'intent',
     category: 'Primary API',
     badge: 'Async',
-    tagline: 'Match a request to an available command. Check the status before acting on the result.',
+    tagline: 'Match a request to a command. Only act when match.status is "resolved".',
     signature: `intent(text: string, commands: CommandInput[], config?: IntentOptions): Promise<IntentResult>
 intent.create(commands: CommandInput[], config?: IntentOptions): Promise<IntentPaletteInstance>`,
     example: `import { intent } from '@rosswaycaster/funcs'
@@ -426,11 +430,11 @@ console.log(match.status, match.id)`,
     options: [
       ['text', 'string', 'The request to match against your commands.'],
       ['commands', 'CommandInput[]', 'One to 32 distinct strings or objects with a label and optional id, disabled and description properties.'],
-      ['config', 'IntentOptions', 'Pass the options below to intent() or build a reusable palette with intent.create(). Call palette.run(text) to match a command or palette.learn(text, id) to teach a phrase.'],
+      ['config', 'IntentOptions', 'Pass the options below to intent() or build a reusable palette with intent.create(). Call palette.run(text) to match a command or palette.learn(text, id) to teach a phrase. Call palette.dispose() when finished.'],
       ['cartridge', 'BinarySource', 'Optional task cartridge such as editor.func.'],
       ['memory', 'BinarySource', 'Optional .mem.func file restoring learned phrases.'],
       ['disabled', 'number[]', 'Zero-based indices of commands currently disabled in UI state.'],
-      ['escalateBelow', 'number', 'Returns status/route "escalate" when top confidence is below threshold.']
+      ['escalateBelow', 'number', 'Flag low-confidence matches for review. Unknown and disabled commands can still return "unknown" or "unavailable".']
     ],
     tryMode: 'lazy',
     sampleInput: 'Duplicate this layer'
@@ -452,7 +456,7 @@ const cfg = configure({
       ['modelBaseUrl', 'string | null', 'Same-origin or custom CDN prefix serving .base.func weights in browsers.'],
       ['modelDir', 'string | null', 'Local directory path for air-gapped Node >= 24 environments.'],
       ['cacheDir', 'string | null', 'Override Node disk cache path (defaults to ~/.cache/funcs/v0.1 or FUNCS_CACHE_DIR).'],
-      ['mirrors', 'string[]', 'Ordered failover mirror URLs (default: Hugging Face Hub → GitHub Releases v0.1.0).'],
+      ['mirrors', 'string[]', 'Browsers use Hugging Face by default. Node.js can fall back to GitHub Releases.'],
       ['defaultTier', "'light' | 'standard' | 'pro'", 'Default model for asynchronous extraction.'],
       ['backend', "'auto' | 'webgpu' | 'wasm'", 'Choose automatic WebGPU with WASM fallback or force a specific backend.']
     ],
@@ -668,10 +672,10 @@ export const SPECS_DATA = {
   footprint: [
     ['npm package', 'Under 140 KB packed · No runtime dependencies · MIT'],
     ['Runtimes', 'Chrome, Safari and Firefox with WebGPU or WebAssembly · Node.js 24 and later'],
-    ['Extraction models', 'Compressed sizes · Light 8.3 MB · Standard 15.3 MB · Pro 32.1 MB · MIT'],
-    ['Intent model', '15.8 MB compressed · Apache-2.0'],
+    ['Extraction models', 'Light 9.4 MB · Standard 17.5 MB · Pro 36.9 MB · Shared vocabulary 1.9 MB · MIT'],
+    ['Intent model', '17.7 MB · Vocabulary 232 KB · Apache-2.0'],
     ['Cartridges', 'Demo files range from 48 to 179 KB uncompressed, depending on the task and model'],
-    ['User memory', '4–16 KB per user · About 19 µs to update'],
+    ['User memory', 'About 4–17 KB per file, depending on encoding'],
     ['Latency', 'Depends on the device, model, text and schema. See the homepage for measured examples.']
   ],
   goodFit: [

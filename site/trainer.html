@@ -49,7 +49,7 @@
     <div class="pg-heading">
       <h1 class="page-title" id="train">Train a cartridge</h1>
       <div class="pg-row">
-        <p class="page-description">Teach <code>extract()</code> to recognize fields in your text. A cartridge is a small file your app loads alongside a Funcs model.</p>
+        <p class="page-description">Label examples of the fields your app needs. The Trainer turns them into a small file you can load with <code>extract.create()</code>.</p>
         <span id="runtime-pill" data-wasm="lazy">Runs in your browser</span>
       </div>
     </div>
@@ -141,6 +141,14 @@
             </table>
             <p class="pg-detail" id="tr-advice"></p>
             <p class="pg-detail"><strong>Precision</strong> is the share of returned values that were correct.<br><strong>Recall</strong> is the share of expected values the model found.</p>
+            <details id="tr-breakdown">
+              <summary>Cartridge scores by field</summary>
+              <table>
+                <thead><tr><th>Field</th><th>Found</th><th>Precision</th><th>Recall</th></tr></thead>
+                <tbody id="tr-by-field"></tbody>
+              </table>
+              <p class="pg-detail">Found shows correct values out of all expected values. A dash means there was nothing to score.</p>
+            </details>
             <details id="tr-misses"><summary>Review test results</summary><div id="tr-review"></div></details>
           </div>
           <div class="pg-result">
@@ -156,6 +164,17 @@
           <p class="pg-detail" id="tr-instructions"></p>
           <button class="pg-link" id="tr-copy">Copy code</button>
           <pre class="code-block" id="tr-code"></pre>
+        </details>
+        <details class="pg-foot" id="tr-mobile">
+          <summary><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4.5" y="1.5" width="11" height="17" rx="2.5"/><path d="M8 15.5h4"/></svg>Use this cartridge in a mobile app</summary>
+          <p class="pg-detail" id="tr-mobile-help"></p>
+          <button class="pg-link" id="tr-mobile-download">Download mobile task</button>
+          <p class="pg-detail">With the <a href="/docs#mobile">Funcs mobile package</a> installed, run this in your app folder. Adjust the path to your downloads.</p>
+          <button class="pg-link" id="tr-setup-copy">Copy setup command</button>
+          <pre class="code-block" id="tr-mobile-command"></pre>
+          <p class="pg-detail">On iOS, run <code>pod install</code> in <code>ios/</code>. Rebuild your app to include the new files.</p>
+          <button class="pg-link" id="tr-mobile-copy">Copy React Native code</button>
+          <pre class="code-block" id="tr-mobile-code"></pre>
         </details>
       </div>
       <dialog id="tr-dialog" aria-labelledby="tr-dialog-title">
@@ -179,7 +198,7 @@
       </div>
       <div>
         <h2><span>2</span> Test on fresh text</h2>
-        <p>Label at least one different example under Test. Choose a model and train. Compare what it found with and without your cartridge.</p>
+        <p>Add at least one test message. Use new names and phrasing to check what the model can find with and without your cartridge.</p>
       </div>
       <div>
         <h2><span>3</span> Use it in your app</h2>

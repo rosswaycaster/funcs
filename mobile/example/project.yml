@@ -1,0 +1,28 @@
+name: FuncsDemo
+packages:
+  Funcs:
+    path: Packages/Funcs
+targets:
+  FuncsDemo:
+    type: application
+    platform: iOS
+    deploymentTarget: '16.0'
+    sources:
+      - FuncsDemo.swift
+      - Assets.xcassets
+      - path: funcs
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.funcsdemo
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Funcs
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_VERSION: '5.0'
+        CURRENT_PROJECT_VERSION: 1
+        TARGETED_DEVICE_FAMILY: 1
+    dependencies:
+      - package: Funcs

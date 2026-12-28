@@ -1,0 +1,59 @@
+apply plugin: 'com.android.library'
+apply plugin: 'org.jetbrains.kotlin.android'
+apply plugin: 'com.facebook.react'
+
+react {
+    jsRootDir = file('../specs')
+    libraryName = 'FuncsMobileSpec'
+    codegenJavaPackageName = 'com.rosswaycaster.funcs'
+}
+
+// Sync tasks skip empty inputs. Run a sync even when the app removes its
+// last model so an incremental build can't ship stale data.
+abstract class BundleFuncsModels extends DefaultTask {
+    @Internal abstract DirectoryProperty getSourceDir()
+    @OutputDirectory abstract DirectoryProperty getAssetsDirectory()
+    @javax.inject.Inject abstract FileSystemOperations getFileOps()
+
+    // Evaluate on every build, even with configuration caching. Keep examples,
+    // saved user memories and symlinks out of the Android bundle.
+    @InputFiles @PathSensitive(PathSensitivity.NAME_ONLY)
+    List<File> getModels() {
+        def folder = sourceDir.get().asFile
+        if (!java.nio.file.Files.isDirectory(folder.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS)) return []
+        folder.listFiles().findAll { entry ->
+            java.nio.file.Files.isRegularFile(entry.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS) &&
+                (entry.name in ['ettin.vocab.json', 'minilm6.vocab.txt'] ||
+                 entry.name ==~ /(light|standard|pro|intent)\.base\.func/ ||
+                 entry.name ==~ /[A-Za-z0-9_-]+\.(func|mobile\.json)/)
+        }
+    }
+
+    @TaskAction void bundle() {
+        fileOps.sync {
+            from(models) { into 'funcs' }
+            into assetsDirectory
+        }
+    }
+}
+
+def bundleModels = tasks.register('bundleFuncsModels', BundleFuncsModels) {
+    sourceDir.set(rootProject.layout.projectDirectory.dir('../funcs'))
+    assetsDirectory.set(layout.buildDirectory.dir('generated/funcsAssets'))
+}
+tasks.named('preBuild').configure { dependsOn(bundleModels) }
+
+android {
+    namespace 'com.rosswaycaster.funcs'
+    compileSdk rootProject.ext.compileSdkVersion
+    defaultConfig {
+        minSdk rootProject.ext.minSdkVersion
+        consumerProguardFiles 'src/main/consumer-rules.pro'
+    }
+    sourceSets.main.jniLibs.srcDirs += ['../dist/jniLibs']
+    sourceSets.main.assets.srcDir(bundleModels.flatMap { it.assetsDirectory })
+}
+
+dependencies {
+    implementation 'com.facebook.react:react-android'
+}

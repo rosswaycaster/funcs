@@ -1,0 +1,1 @@
+-keepclasseswithmembernames class com.rosswaycaster.funcs.FuncsEngine { native <methods>; }

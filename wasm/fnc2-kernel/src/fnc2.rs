@@ -96,17 +96,17 @@ pub const TAG_SPAN_PRESENCE_B1: u16 = 75;
 pub const TAG_SPAN_PRESENCE_W2: u16 = 76;
 pub const TAG_SPAN_PRESENCE_B2: u16 = 77;
 
-#[inline(always)]
+#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
 pub fn read_u16(buf: &[u8], off: usize) -> u16 {
     u16::from_le_bytes([buf[off], buf[off + 1]])
 }
 
-#[inline(always)]
+#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
 pub fn read_u32(buf: &[u8], off: usize) -> u32 {
     u32::from_le_bytes([buf[off], buf[off + 1], buf[off + 2], buf[off + 3]])
 }
 
-#[inline(always)]
+#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
 pub fn read_f32(buf: &[u8], off: usize) -> f32 {
     f32::from_bits(read_u32(buf, off))
 }

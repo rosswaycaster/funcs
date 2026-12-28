@@ -18,7 +18,7 @@ import { getConfig, resolveBinaryResource, resolveModelAssets } from './models.m
 import { inspectPltc } from './pltc-v2.mjs'
 import { buildOrthonormalMatrix } from './utils.mjs'
 
-const DEFAULT_WASM_URL = new URL('../assets/fnc2_kernel.wasm', import.meta.url).href
+const DEFAULT_WASM_URL = import.meta.funcsNative ? null : new URL('../assets/fnc2_kernel.wasm', import.meta.url).href
 
 const engineCache = new Map()
 const embeddingCache = new WeakMap()
@@ -46,6 +46,7 @@ function softmaxWithNone(logits, noneLogit) {
 }
 
 async function loadIntentBackend(cfg = {}) {
+  if (import.meta.funcsNative) return { kind: 'engine', engine: globalThis.funcsNative.intent() }
   if (cfg.backend && typeof cfg.backend.intent === 'function' && typeof cfg.backend.closest === 'function') {
     return { kind: 'backend', backend: cfg.backend }
   }

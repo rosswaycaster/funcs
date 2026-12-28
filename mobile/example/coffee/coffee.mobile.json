@@ -1,0 +1,23 @@
+{
+  "schema": {
+    "origin": {
+      "type": "string",
+      "description": "coffee growing region or country"
+    },
+    "process": {
+      "type": "enum",
+      "values": [
+        "washed",
+        "natural",
+        "honey"
+      ]
+    },
+    "grams": {
+      "type": "number",
+      "description": "weight of beans in grams"
+    }
+  },
+  "files": {
+    "light": "light-coffee.func"
+  }
+}

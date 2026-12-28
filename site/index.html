@@ -4,18 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>funcs — Intelligence you can import.</title>
-  <meta name="description" content="Local AI functions for JavaScript and TypeScript. Extract structured data from text and match requests to app commands in the browser or Node.js.">
+  <meta name="description" content="Extract fields and match commands locally with Funcs in JavaScript or TypeScript. Runs in browsers, Node.js and mobile apps.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="funcs">
   <meta property="og:title" content="funcs — Intelligence you can import.">
-  <meta property="og:description" content="Local AI functions for JavaScript and TypeScript. Extract structured data from text and match requests to app commands in the browser or Node.js.">
+  <meta property="og:description" content="Extract fields and match commands locally with Funcs in JavaScript or TypeScript. Runs in browsers, Node.js and mobile apps.">
   <meta property="og:url" content="https://funcs.com/">
   <meta property="og:image" content="https://funcs.com/site/brand/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="funcs — Intelligence you can import.">
-  <meta name="twitter:description" content="Local AI functions for JavaScript and TypeScript. Extract structured data from text and match requests to app commands in the browser or Node.js.">
+  <meta name="twitter:description" content="Extract fields and match commands locally with Funcs in JavaScript or TypeScript. Runs in browsers, Node.js and mobile apps.">
   <meta name="twitter:image" content="https://funcs.com/site/brand/og-image.png">
   <link rel="icon" type="image/svg+xml" href="/site/brand/icon/favicon.svg">
   <link rel="preload" href="/site/brand/fonts/GoogleSansFlex-Latin.ttf" as="font" type="font/ttf" crossorigin>
@@ -49,7 +49,7 @@
       <div class="container hero-grid">
         <div class="intro">
           <h1>Intelligence<br> you can <em>import.</em></h1>
-          <p>Extract fields and match app commands locally in JavaScript or TypeScript. Skip the LLM call when your app has what it needs.</p>
+          <p>Extract fields from text and match requests to app commands in JavaScript or TypeScript. Run locally, offline, and without an API key.</p>
           <div class="hero-actions">
             <button class="install" id="install-copy-btn" type="button" aria-label="Copy npm install @rosswaycaster/funcs">
               <code>npm install @rosswaycaster/funcs</code>
@@ -59,8 +59,14 @@
               <span class="install-copy-label" role="status"></span>
             </button>
             <a class="btn-brick" href="/playground">Try playground <span aria-hidden="true">→</span></a>
+            <a class="benchmark-link" href="#benchmarks">Benchmarks <span aria-hidden="true">↓</span></a>
           </div>
-          <div class="compatibility">Browser &amp; Node.js <span>·</span> MIT <span>·</span> <a href="#benchmarks">Run a benchmark ↓</a></div>
+          <nav class="compatibility" aria-label="Platform guides">
+            <a href="/docs#api">Browser</a>
+            <a href="/docs#cli">Node.js</a>
+            <a href="/docs#mobile">Mobile</a>
+            <a href="https://github.com/rosswaycaster/funcs/blob/main/LICENSE">MIT License</a>
+          </nav>
         </div>
 
         <section class="demo" aria-label="Interactive examples">
@@ -150,15 +156,15 @@
         <div class="bench-grid">
           <div>
             <h2 id="benchmark-title">How fast is extract()?</h2>
-            <p>See how quickly your browser can pull dates, amounts and email addresses from text. This test uses plain JavaScript and makes no network requests.</p>
+            <p>This speed test uses JavaScript rules to find dates, amounts and email addresses. It runs entirely in your browser without a model.</p>
             <button id="bench-run" class="btn-primary" type="button">Run 100 extractions</button>
             <output id="bench-result" for="bench-run" aria-live="polite"></output>
-            <p class="bench-hint">Four demo notes, 25 calls each. No model required.</p>
+            <p class="bench-hint">Four sample notes, 25 runs each.</p>
           </div>
           <div>
             <h3 id="comparison-title">How do local models compare?</h3>
-            <p>We tested all five models on the same 192 bookings, invoices and support tickets. We ran each Funcs model in Node.js with and without a cartridge, a small file trained for one task.</p>
-            <table class="scores" aria-labelledby="comparison-title">
+            <p id="score-context">We tested 192 synthetic bookings, invoices and support tickets during development.</p>
+            <table class="scores" aria-labelledby="comparison-title" aria-describedby="score-context score-definitions">
               <thead>
                 <tr>
                   <th scope="col">Model</th><th scope="col">Size</th><th scope="col">Median time</th>
@@ -168,62 +174,50 @@
               <tbody class="funcs-models">
                 <tr>
                   <th scope="row">Funcs Light</th>
-                  <td data-label="Size">9.4 MB</td><td data-label="Median time">86 ms</td>
-                  <td data-label="Precision">60.6%</td><td data-label="Recall">22.5%</td>
+                  <td data-label="Size">9.4 MB</td><td data-label="Median time">88 ms</td>
+                  <td data-label="Precision">72.8%</td><td data-label="Recall">40.5%</td>
                 </tr>
                 <tr class="with-cartridge">
                   <th scope="row"><span class="sr-only">Funcs Light </span>+ cartridge</th>
-                  <td data-label="Size">9.5 MB</td><td data-label="Median time">69 ms</td>
-                  <td data-label="Precision">91.6%</td><td data-label="Recall">68.0%</td>
+                  <td data-label="Size">9.5 MB</td><td data-label="Median time">78 ms</td>
+                  <td data-label="Precision">93.6%</td><td data-label="Recall">88.2%</td>
                 </tr>
                 <tr>
                   <th scope="row">Funcs Standard</th>
-                  <td data-label="Size">17.5 MB</td><td data-label="Median time">226 ms</td>
-                  <td data-label="Precision">61.4%</td><td data-label="Recall">38.6%</td>
+                  <td data-label="Size">17.5 MB</td><td data-label="Median time">229 ms</td>
+                  <td data-label="Precision">67.7%</td><td data-label="Recall">51.4%</td>
                 </tr>
                 <tr class="with-cartridge">
                   <th scope="row"><span class="sr-only">Funcs Standard </span>+ cartridge</th>
-                  <td data-label="Size">17.7 MB</td><td data-label="Median time">164 ms</td>
-                  <td data-label="Precision">93.2%</td><td data-label="Recall">70.2%</td>
+                  <td data-label="Size">17.7 MB</td><td data-label="Median time">204 ms</td>
+                  <td data-label="Precision">95.0%</td><td data-label="Recall">90.1%</td>
                 </tr>
                 <tr>
                   <th scope="row">Funcs Pro</th>
-                  <td data-label="Size">36.9 MB</td><td data-label="Median time">675 ms</td>
-                  <td data-label="Precision">66.2%</td><td data-label="Recall">34.2%</td>
+                  <td data-label="Size">36.9 MB</td><td data-label="Median time">739 ms</td>
+                  <td data-label="Precision">74.0%</td><td data-label="Recall">50.8%</td>
                 </tr>
                 <tr class="with-cartridge">
                   <th scope="row"><span class="sr-only">Funcs Pro </span>+ cartridge</th>
-                  <td data-label="Size">37.1 MB</td><td data-label="Median time">478 ms</td>
-                  <td data-label="Precision">94.8%</td><td data-label="Recall">76.2%</td>
+                  <td data-label="Size">37.1 MB</td><td data-label="Median time">586 ms</td>
+                  <td data-label="Precision">96.5%</td><td data-label="Recall">92.7%</td>
                 </tr>
               </tbody>
               <tbody>
                 <tr>
-                  <th scope="row">GLiNER2 Base<small>Tested in Python · Extraction library</small></th>
+                  <th scope="row">GLiNER2 Base</th>
                   <td data-label="Size">834 MB</td><td data-label="Median time">110 ms</td>
                   <td data-label="Precision">82.8%</td><td data-label="Recall">89.3%</td>
                 </tr>
                 <tr>
-                  <th scope="row">Qwen3 4B<small>Tested with MLX · 4-bit language model</small></th>
+                  <th scope="row">Qwen3 4B</th>
                   <td data-label="Size">2.26 GB</td><td data-label="Median time">2,845 ms</td>
                   <td data-label="Precision">86.5%</td><td data-label="Recall">92.1%</td>
                 </tr>
               </tbody>
             </table>
-            <div class="score-guide">
-              <p><strong>Precision</strong> measures what share of the returned values were correct.</p>
-              <p><strong>Recall</strong> measures what share of the expected values the model found.</p>
-            </div>
-            <details>
-              <summary>How we measured size, speed and accuracy</summary>
-              <p>Light with a cartridge returned 940 values and got 861 right (91.6% precision). Those 861 matches covered 68.0% of the 1,267 values we expected (recall).</p>
-              <p><strong>F1</strong> combines precision and recall into one score. We matched non-null values by field and list position across all records. With a cartridge, Light went from 32.8% to 78.0%, Standard from 47.4% to 80.1% and Pro from 45.1% to 84.5%. GLiNER2 scored 85.9% and Qwen scored 89.2%.</p>
-              <p>Size is the weight file on disk in decimal MB or GB, excluding tokenizers and runtimes. Each “+ cartridge” size includes the largest of the three task files for that model. We compared the versions we ran, which use different weight formats (Funcs INT4, GLiNER2 FP32 and Qwen 4-bit).</p>
-              <p>These are separate internal runs on 64 examples per task, with the same inputs and target fields. We timed one record at a time after model loading and report the upper median (97th of 192 sorted times). The live browser timer measures a separate task using the synchronous JavaScript extractor.</p>
-              <p>We ran Funcs 0.1.0 with WebAssembly in Node.js 24.11.1 on an Apple M1 Max. Funcs also runs in browsers. Each tier used its own booking, invoice and support cartridges, one at a time. We trained them on separate examples and supplied the task for each record.</p>
-              <p>We used earlier results for GLiNER2 Base v1 (threshold 0.45) and Qwen3-4B-Instruct-2507 (4-bit, 384 output tokens maximum). We used both models without fine-tuning them for these tasks. Qwen’s timer covered generation only. We counted 20 unparseable responses as empty results.</p>
-              <p>Results vary with hardware, runtime, schema and inputs.</p>
-            </details>
+            <p class="score-guide" id="score-definitions"><strong>Precision</strong> is the share of returned values that were correct. <strong>Recall</strong> is the share of expected values the model found.</p>
+            <p class="score-guide" id="score-method"><a href="/playground#invoice">Try the Funcs models in the Playground</a></p>
           </div>
         </div>
       </section>
@@ -232,7 +226,7 @@
     <section id="how-it-works" class="container setup">
       <div>
         <h2>How it works</h2>
-        <p>Define the fields you need or the commands your app supports. Funcs handles the wording.</p>
+        <p>Define the fields you need or the commands your app supports. Your code decides what to do with the result.</p>
         <div class="patterns" id="setup-tabs" role="group" aria-label="Example">
           <button type="button" data-setup="extract" aria-pressed="true">Extract fields</button>
           <button type="button" data-setup="intent" aria-pressed="false">Match a command</button>
@@ -254,12 +248,12 @@
       <div class="container">
         <div>
           <h2>Models load on demand</h2>
-          <p>Funcs has zero runtime dependencies. Async functions load a base model on first use. Add a cartridge for a specific task, or save corrections for each user.</p>
+          <p>Basic extraction runs in plain JavaScript. For model-based extraction and command matching, Funcs loads the model and its vocabulary on first use.</p>
           <a href="/docs#cli">Model setup and CLI <span aria-hidden="true">→</span></a>
         </div>
         <dl>
-          <div><dt>Base model</dt><dd>*.base.func</dd><dd>8.3–32.1 MB gz</dd></div>
-          <div><dt>Cartridge</dt><dd>*.func</dd><dd>48–179 KB</dd></div>
+          <div><dt>Base model</dt><dd>*.base.func</dd><dd>9.4–36.9 MB</dd></div>
+          <div><dt>Demo cartridge</dt><dd>*.func</dd><dd>48–179 KB</dd></div>
           <div><dt>User memory</dt><dd>*.mem.func</dd><dd>~4–17 KB</dd></div>
         </dl>
       </div>

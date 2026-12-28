@@ -130,7 +130,7 @@ function selectDoc(doc) {
   $('doc-kind').hidden = doc.id !== 'normalizeQuantity'
   $('doc-kind').value = 'duration'
   run.disabled = false
-  $('doc-try-mode-pill').textContent = doc.tryMode === 'lazy' ? '15.8 MB model on first run' : 'Runs locally'
+  $('doc-try-mode-pill').textContent = doc.tryMode === 'lazy' ? '~18 MB uncached' : 'Runs locally'
   if (doc.tryMode === 'sync') runDocSandbox()
   else result.textContent = 'Run to load the model and match a command.'
 }
@@ -141,7 +141,20 @@ function readLocation() {
   if (doc !== activeDoc) selectDoc(doc)
 }
 
+function openMobileGuide() {
+  const id = location.hash.slice(1)
+  if (['swift', 'kotlin', 'react-native'].includes(id)) $(id).open = true
+}
+window.addEventListener('hashchange', openMobileGuide)
+openMobileGuide()
+
 function initCliAndSpecs() {
+  for (const button of document.querySelectorAll('[data-mobile-copy]')) {
+    const block = button.closest('.code-card').querySelector('pre')
+    const code = block.textContent
+    setCodeBlock(block, code)
+    button.addEventListener('click', () => copyText(code, button))
+  }
   for (const [id, source] of Object.entries({
     pull: CLI_SNIPPETS.pullAndVerify, config: CLI_SNIPPETS.configureAndPreload,
     train: CLI_SNIPPETS.train, task: CLI_SNIPPETS.task, use: CLI_SNIPPETS.use

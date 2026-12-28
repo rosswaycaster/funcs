@@ -7,6 +7,7 @@ import {
   intent,
   configure
 } from '/dist/index.mjs'
+import { MANIFEST } from '/dist/models.mjs'
 import {
   extractExample, intentExample,
   SYNC_EXTRACT_SCHEMA,
@@ -52,6 +53,13 @@ let cmdkSerial = 0
 
 function markRuntimeLoaded() {
   $('runtime-pill').dataset.wasm = 'loaded'
+}
+
+function modelSize(tier, cartridge) {
+  const model = MANIFEST.models[tier]
+  const bytes = model.rawBytes + MANIFEST.vocabs[model.vocab].rawBytes
+    + (cartridge ? MANIFEST.cartridges[cartridge].rawBytes : 0)
+  return `${(bytes / 1e6).toFixed(1)} MB total`
 }
 
 const scenarios = [
@@ -116,13 +124,14 @@ function updateExtractCode() {
   } else {
     const text = JSON.stringify($('ext-input').value)
     const run = extEngine === 'zeroshot'
-      ? "const result = await extract.async(text, schema, { tier: 'light' })"
+      ? `const result = await extract.async(text, schema, { tier: 'light' })`
       : `// Serve ${extDomain.file} at ${extDomain.url}
 const extractor = await extract.create(schema, {
   tier: 'light',
   cartridge: '${extDomain.url}'
 })
-const result = await extractor.run(text)`
+const result = await extractor.run(text)
+extractor.dispose()`
     const schema = JSON.stringify(extDomain.schema, null, 2)
       .replace(/^([ ]*)"(\w+)":/gm, '$1$2:')
     code = `import { extract } from '@rosswaycaster/funcs'
@@ -195,7 +204,7 @@ function showSchema() {
 }
 
 function populateExtractTeachFields() {
-  $('ext-mem-badge').textContent = learnedSizes.get(extDomain.id) || '0 B / 16 KB'
+  $('ext-mem-badge').textContent = learnedSizes.get(extDomain.id) || '0 B saved'
   $('ext-learn-status').textContent = ''
   const fields = flattenSchemaFields(extDomain.schema)
   const targetSel = $('ext-learn-field')
@@ -244,7 +253,7 @@ function clearExtraction(message, kind = 'info') {
 
 function renderExtractResult(text, res, ms, backend) {
   $('ext-message').dataset.kind = 'ok'
-  renderFields(text, res)
+  renderFields(text, res, extEngine === 'sync' ? syncSchema : extDomain.schema)
   $('ext-status-pill').textContent = res.status
   $('ext-status-pill').dataset.tone = res.status === 'resolved' ? 'ok' : 'warn'
 
@@ -302,9 +311,8 @@ function setExtractEngineUI(nextEngine) {
   $('ext-sync').hidden = isNeural
   $('ext-engine-group').hidden = !isNeural
   $('model-detail').hidden = !isNeural
-  $('model-detail').textContent = extEngine === 'cartridge'
-    ? `8.3 MB model + ${extDomain.sizeLabel} ${extDomain.file}`
-    : '8.3 MB model without a task cartridge'
+  const cartridge = extEngine === 'cartridge' ? extDomain.id : null
+  $('model-detail').textContent = isNeural ? `Funcs Light · ${modelSize('light', cartridge)}` : ''
   $('ext-teach-drawer').hidden = extEngine !== 'cartridge'
   showSchema()
 }
@@ -352,7 +360,7 @@ function initExtractPane() {
       await inst.learn($('ext-input').value, { field, span, notField })
       const us = ((performance.now() - t0) * 1000).toFixed(0)
       const memBytes = inst.exportMemory()
-      learnedSizes.set(domain.id, `${(memBytes.byteLength / 1024).toFixed(1)} KB`)
+      learnedSizes.set(domain.id, `${(memBytes.byteLength / 1000).toFixed(1)} KB saved`)
       if (domain !== extDomain) return
       $('ext-mem-badge').textContent = learnedSizes.get(domain.id)
       msg.textContent = `Learned "${span}" → ${field} in ${us} µs.`
@@ -378,7 +386,7 @@ function initExtractPane() {
     inst?.resetMemory()
     learnedSizes.delete(domain.id)
     if (domain !== extDomain) return
-    $('ext-mem-badge').textContent = '0 B / 16 KB'
+    $('ext-mem-badge').textContent = '0 B saved'
     $('ext-learn-status').textContent = 'Memory cleared.'
     if (extEngine === 'cartridge') {
       await runExtract()
@@ -495,10 +503,10 @@ function updateLearnStorageBadge() {
   const saved = readSavedMemory()
   const badge = $('learn-storage-badge')
   if (!saved) {
-    badge.textContent = '0 B / 16 KB'
+    badge.textContent = '0 B saved'
     return
   }
-  const kb = (saved.byteLength / 1024).toFixed(1)
+  const kb = (saved.byteLength / 1000).toFixed(1)
   badge.textContent = `${kb} KB saved`
 }
 
@@ -549,10 +557,10 @@ async function runCmdk() {
     const resolved = res.status === 'resolved'
     const percent = n => (n > 0.995 && n < 1) ? '>99%' : (n > 0 && n < 0.005) ? '<1%' : Math.round(n * 100) + '%'
     renderPaletteList(matchedLabel, blockedLabel)
-    const title = blockedLabel ? 'Blocked' : resolved ? 'Matched' : res.status === 'escalate' ? 'Escalated' : 'No action taken'
+    const title = blockedLabel ? 'Blocked' : resolved ? 'Matched' : res.status === 'escalate' ? 'Needs review' : 'No action taken'
     const detail = blockedLabel ? 'This command is disabled. Enable it under Commands to try again.'
       : resolved ? `${percent(res.confidence)} confidence${res.learned ? ' · Learned phrase' : ''}`
-      : res.status === 'escalate' ? `Confidence falls below your ${cmdkTau} threshold.`
+      : res.status === 'escalate' ? `Confidence is below your ${cmdkTau} threshold. No request was sent.`
       : res.question || res.issues?.[0]?.reason || 'Try a more specific command.'
     const label = matchedLabel || blockedLabel
     footer.innerHTML = `<strong>${title}${label ? ': ' + escapeHtml(label) : ''}</strong>${escapeHtml(detail)}`
@@ -754,6 +762,7 @@ function boot() {
   })
   $('pg-close-code').addEventListener('click', () => dialog.close())
   initExtractPane()
+  $('cmdk-size').textContent = modelSize('intent', 'editor')
   initIntentPane()
   selectExample('notes', false)
   window.addEventListener('hashchange', readLocation)

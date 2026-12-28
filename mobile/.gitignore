@@ -1,0 +1,8 @@
+/android/build/
+/android/.gradle/
+/LICENSE
+/NOTICES.txt
+*.tgz
+/native/target/
+
+/models.manifest.json

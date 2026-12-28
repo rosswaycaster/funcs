@@ -16,6 +16,7 @@
   "types": "./types/index.d.ts",
   "dependencies": {},
   "devDependencies": {
+    "terser": "5.51.4",
     "typescript": "^5.9.3"
   },
   "files": [
@@ -46,7 +47,7 @@
   "scripts": {
     "dev": "node scripts/serve-site.mjs --dev",
     "build": "node scripts/build-dist.mjs",
-    "prepack": "npm run build",
+    "prepack": "node scripts/build-dist.mjs --compact",
     "pull:models": "node scripts/pull-models.mjs",
     "stage:release": "node scripts/stage-release-assets.mjs",
     "test:types": "node scripts/check-types.mjs",

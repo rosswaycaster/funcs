@@ -402,7 +402,8 @@ function minifyJs(source) {
   return out + '\n'
 }
 
-function buildDist() {
+async function buildDist() {
+  const terser = process.argv.includes('--compact') ? await import('terser') : null
   fs.mkdirSync(DIST_DIR, { recursive: true })
   const srcFiles = fs
     .readdirSync(SRC_DIR)
@@ -428,7 +429,9 @@ function buildDist() {
     const srcPath = path.join(SRC_DIR, file)
     const distPath = path.join(DIST_DIR, file)
     const raw = fs.readFileSync(srcPath, 'utf8')
-    const minified = minifyJs(raw)
+    const minified = terser
+      ? (await terser.minify(raw, { module: true, ecma: 2022 })).code
+      : minifyJs(raw)
     fs.writeFileSync(distPath, minified, 'utf8')
 
     const check = spawnSync(process.execPath, ['--check', distPath], { encoding: 'utf8' })
@@ -448,4 +451,4 @@ function buildDist() {
   }
 }
 
-buildDist()
+await buildDist()

@@ -51,6 +51,7 @@
         <nav aria-label="On this page">
           <a href="#training">Training <span aria-hidden="true">↓</span></a>
           <a href="#cli">CLI &amp; models <span aria-hidden="true">↓</span></a>
+          <a href="#mobile">Mobile <span aria-hidden="true">↓</span></a>
           <a href="#specs">Specs <span aria-hidden="true">↓</span></a>
         </nav>
       </div>
@@ -123,7 +124,7 @@
           <h2>Train a cartridge</h2>
           <a href="/trainer">Open Trainer <span aria-hidden="true">↗</span></a>
         </div>
-        <p>Use a cartridge when your app needs the same fields from many messages. The model reads each example. The Trainer learns where each field starts and ends and saves those patterns in a small <code>.func</code> file. The base model stays unchanged.</p>
+        <p>Use a cartridge when you need the same fields from many messages. The Trainer learns where each field starts and ends, then saves that pattern in a small <code>.func</code> file. The base model stays unchanged.</p>
         <div class="doc-columns">
           <div>
             <h3>In the browser</h3>
@@ -131,23 +132,23 @@
               <li>Open the <a href="/trainer">Trainer</a> and choose <strong>Load example</strong> to try bird sightings. For your own task, choose <strong>Create fields</strong> or <strong>Import JSON</strong>.</li>
               <li>Under <strong>Training</strong>, add at least four examples. Select the words in each sentence and click the corresponding field name. Leave missing values blank.</li>
               <li>Under <strong>Test</strong>, label different examples. Choose Light, Standard or Pro and click <strong>Train cartridge</strong>. The browser downloads model files as needed. Your text stays in the tab.</li>
-              <li>Review the comparison and try a new sentence. Download the cartridge and copy the JavaScript under <strong>Use this cartridge</strong>. Return to <strong>Edit examples</strong> and choose <strong>Save JSON</strong> to keep an editable copy before leaving.</li>
+              <li>Review the comparison and try a new sentence. Download the cartridge and copy the JavaScript under <strong>Use this cartridge in JavaScript</strong>. Return to <strong>Edit examples</strong> and choose <strong>Save JSON</strong> to keep an editable copy before leaving.</li>
             </ol>
           </div>
           <div>
             <h3>From the command line</h3>
-            <p>The training command is new in v0.1.1. The v0.1.0 package supports <code>pull</code>, <code>inspect</code> and <code>verify</code> only. From the repository root, use Node.js 24 or later.</p>
+            <p>Use Node.js 24 or later. Run these commands in your app to create a sample hiking log and train a cartridge for each model tier.</p>
             <div class="code-card">
               <div class="code-window-bar"><span>Terminal</span><button type="button" id="cli-train-copy">Copy</button></div>
               <pre class="code-block" id="cli-train-code"></pre>
             </div>
-            <p>With v0.1.1 installed in your app, skip the build and use <code>npx funcs train</code> in place of <code>node bin/funcs.mjs train</code>. Run the starter as written or substitute a JSON file from the Trainer for <code>hikes.json</code> and skip the <code>init</code> step. The CLI holds out test examples and compares each trained model against its base.</p>
+            <p>Already saved a task in the browser? Skip <code>train init</code> and replace <code>hikes.json</code> with your file. The CLI writes the cartridges and test results to a new folder next to your task.</p>
           </div>
         </div>
         <h3>Prepare a task</h3>
         <div class="doc-columns">
           <div>
-            <p>A task has a <code>schema</code>, labeled <code>examples</code> and a separate <code>test</code> set. Both tools train up to 20 scalar fields for extraction. Nested objects, lists and intent commands aren’t supported by this trainer.</p>
+            <p>A task has a <code>schema</code>, labeled <code>examples</code> and an optional <code>test</code> set. With a separate test set, supply at least four training messages and one test message. Both tools train up to 20 scalar fields for extraction. Nested objects, lists and intent commands aren’t supported by this trainer.</p>
             <p>Use <code>string</code>, <code>number</code>, <code>money</code>, <code>duration</code>, <code>percent</code>, <code>email</code>, <code>url</code>, <code>date</code>, <code>boolean</code> or <code>enum</code>. For an enum, supply <code>values</code>. For a currency or duration, specify the target <code>unit</code> if needed.</p>
             <p>Include every field at least once in training. Use <code>{}</code> as the output for text with no matches. Vary the wording and include corrections and distracting values.</p>
             <p>If you omit <code>test</code>, provide at least six examples. The last 20% rounded up become the test set. The example here is deliberately small.</p>
@@ -158,7 +159,7 @@
           </div>
         </div>
         <h3>Read the results</h3>
-        <p><strong>Precision</strong> asks how many returned values were correct. <strong>Recall</strong> asks how many expected values were found. A dash means there were no values to score. A cartridge can improve one measure while hurting the other. Test on representative messages that you kept out of training.</p>
+        <p><strong>Precision</strong> asks how many returned values were correct. <strong>Recall</strong> asks how many expected values were found. A dash means there were no values to score. Open <strong>Cartridge scores by field</strong> in the Trainer to see which fields need work. Test on unfamiliar values, different wording and messages with no matching fields. A high score on a handful of examples can be misleading.</p>
         <details>
           <summary>CLI options and output files</summary>
           <ul>
@@ -177,6 +178,15 @@
             <div class="code-window-bar"><span>extract.js</span><button type="button" id="cli-use-copy">Copy</button></div>
             <pre class="code-block" id="cli-use-code"></pre>
           </div>
+        </details>
+        <details>
+          <summary>Use a trained cartridge in React Native</summary>
+          <p>After <a href="#mobile">installing the mobile package</a>, setup copies the schema, cartridge and matching model into <code>funcs/</code>. Training examples stay out of the app.</p>
+          <ul>
+            <li><strong>Browser Trainer</strong> — Under <strong>Use this cartridge in a mobile app</strong>, choose <strong>Download mobile task</strong>. Copy the setup command and run it from your app directory.</li>
+            <li><strong>CLI</strong> — For the hiking example, run <code>npx funcs-mobile setup standard --task ./hikes.trained</code>.</li>
+          </ul>
+          <p>Run <code>npx funcs-mobile verify</code>. On iOS run <code>pod install</code> in <code>ios/</code>. Rebuild the app, then call <code>await extract.create('hikes.mobile.json', { tier: 'standard' })</code> using the mobile package. Use your task’s filename and tier.</p>
         </details>
         <details>
           <summary>Fix missing fields, invalid labels or a mismatched model</summary>
@@ -210,7 +220,7 @@
           </div>
           <div>
             <h3>Load from your app</h3>
-            <p>Point the browser at the same folder and preload a model. In Node.js, set <code>modelDir</code> to its local path.</p>
+            <p>Serve those files at <code>/funcs</code> in a browser. For Node.js, use <code>configure({ modelDir: './public/funcs' })</code> instead. With a custom URL, your app handles offline caching.</p>
             <div class="code-card">
               <div class="code-window-bar">
                 <span>setup.js</span>
@@ -226,12 +236,12 @@
             <tr><th scope="row"><code>pull</code></th><td>Choose one or more of <code>light</code>, <code>standard</code>, <code>pro</code> and <code>intent</code>, or use <code>all</code>. Set <code>--out</code> to a folder. Use <code>--source</code> with a local folder or URL to supply your own mirror.</td></tr>
             <tr><th scope="row"><code>inspect</code></th><td>Pass one <code>.func</code> file to check its format, size and integrity. Add <code>--json</code> for scripts.</td></tr>
             <tr><th scope="row"><code>verify</code></th><td>Pass the download directory. Checks recognized files against the manifest, checks binary integrity and looks for companion vocabularies. A successful check can cover a subset of models.</td></tr>
-            <tr><th scope="row"><code>train</code></th><td>Use the <a href="#training">training guide</a> for the source checkout, task format and evaluation.</td></tr>
+            <tr><th scope="row"><code>train</code></th><td>See the <a href="#training">training guide</a> for the task format, commands and evaluation.</td></tr>
           </tbody>
         </table>
         <h3>Which cartridge goes with which model?</h3>
-        <p>The v0.1.0 mirrors include all three extraction models. Their flat files <code>booking.func</code>, <code>invoice.func</code> and <code>support.func</code> fit Light. The <code>editor.func</code> and <code>commerce.func</code> files fit the intent model.</p>
-        <p>In v0.1.1 the filename starts with the model. Choose <code>light-invoice.func</code>, <code>standard-invoice.func</code> or <code>pro-invoice.func</code> and use the invoice schema from <code>site/data/demos.mjs</code>. Booking and support follow the same pattern. Use <code>intent-editor.func</code> or <code>intent-commerce.func</code> for intent.</p>
+        <p>The original demo files <code>booking.func</code>, <code>invoice.func</code> and <code>support.func</code> fit Light. The <code>editor.func</code> and <code>commerce.func</code> files fit the intent model.</p>
+        <p>The newer filenames start with the model. Choose <code>light-invoice.func</code>, <code>standard-invoice.func</code> or <code>pro-invoice.func</code> and copy the schema from <strong>View JavaScript</strong> in the <a href="/playground#invoice">invoice example</a>. Keep the field order and change the tier and cartridge URL together. Booking and support follow the same pattern. Use <code>intent-editor.func</code> or <code>intent-commerce.func</code> for intent.</p>
         <p>With v0.1.1 installed, <code>npx funcs pull all --out ./public/funcs --cartridges</code> downloads all tiers and keeps the five original filenames. For offline use, cache the runtime, WebAssembly, model, vocabulary and cartridge in your app.</p>
         <h3>File formats</h3>
         <table class="doc-table" aria-label="Model file formats">
@@ -267,13 +277,105 @@
       </div>
     </section>
 
+    <section class="doc-section" id="mobile">
+      <div class="container">
+        <div class="doc-header">
+          <h2>Mobile</h2>
+          <a href="https://github.com/rosswaycaster/funcs/releases/tag/mobile-v0.1.1">Downloads ↗</a>
+        </div>
+        <p>Extract fields and match commands on the device. Bundle the models you need when you build your app. The first call works offline.</p>
+        <details open id="react-native">
+          <summary>React Native</summary>
+          <p>Use React Native 0.82 or later with the New Architecture and Node.js 22+ for setup. Use a native build or an Expo development build. Expo Go can’t load the native module.</p>
+          <div class="doc-columns">
+            <div>
+              <div class="code-card">
+                <div class="code-window-bar"><span>Terminal</span><button type="button" data-mobile-copy>Copy</button></div>
+                <pre class="code-block">npm install @rosswaycaster/funcs-react-native
+npx funcs-mobile setup --demo
+npx funcs-mobile verify</pre>
+              </div>
+              <p>Run these commands in your app directory. Setup adds about 29 MB of model files and examples to <code>funcs/</code>.</p>
+              <p>On iOS run <code>pod install</code> in <code>ios/</code>. Android picks up the files on the next Gradle build. Rebuild the native app whenever you change the files.</p>
+            </div>
+            <div>
+              <div class="code-card">
+                <div class="code-window-bar"><span>App.tsx</span><button type="button" data-mobile-copy>Copy</button></div>
+                <pre class="code-block">import { extract } from '@rosswaycaster/funcs-react-native'
+
+async function readNote() {
+  const note = 'Roasted 320 grams of washed Colombia.'
+  const result = await extract.async(
+    note, 'coffee.mobile.json'
+  )
+  return result.fields
+}</pre>
+              </div>
+              <p>Call <code>readNote()</code> from a button handler. Expect <code>origin</code> to be Colombia, <code>process</code> to be washed and <code>grams</code> to be 320.</p>
+            </div>
+          </div>
+          <p>By default, the mobile extractor checks for fields it may have missed. This can also add incorrect values. To skip that check, pass <code>{ recoverMissing: false }</code> as the third argument to <code>extract.async()</code>.</p>
+        </details>
+        <details id="swift">
+          <summary>Swift for iOS</summary>
+          <p><a href="https://github.com/rosswaycaster/funcs/releases/download/mobile-v0.1.1/FuncsDemo-iOS-0.1.1.zip">Download the Xcode demo ↗</a>, unzip it and open <code>FuncsDemo.xcodeproj</code>. Choose an iPhone simulator running iOS 16+ and press Run. Tap <strong>Run device checks</strong> to try both models.</p>
+          <p>For your own iOS 15.1+ app, add <code>Packages/Funcs</code> as a local Swift package and link the Funcs product. Add the lowercase <code>funcs/</code> folder as a folder reference in Copy Bundle Resources.</p>
+          <div class="code-card">
+            <div class="code-window-bar"><span>Roast.swift</span><button type="button" data-mobile-copy>Copy</button></div>
+            <pre class="code-block">import Funcs
+
+@MainActor
+func readNote() async throws {
+    let engine = FuncsEngine()
+    let note = "Roasted 320 grams of washed Colombia."
+    let result = try await engine.extract(note, task: "coffee.mobile.json")
+    print(result["fields"] as Any)
+}</pre>
+          </div>
+        </details>
+        <details id="kotlin">
+          <summary>Kotlin for Android</summary>
+          <p>Use Android API 24+ on arm64-v8a or x86_64. Save <a href="https://github.com/rosswaycaster/funcs/releases/download/mobile-v0.1.1/funcs-0.1.1.aar">the Android archive ↗</a> in <code>app/libs/</code>. Add the dependency below and sync Gradle.</p>
+          <div class="code-card">
+            <div class="code-window-bar"><span>app/build.gradle.kts</span><button type="button" data-mobile-copy>Copy</button></div>
+            <pre class="code-block">dependencies {
+    implementation(files("libs/funcs-0.1.1.aar"))
+}</pre>
+          </div>
+          <p>From the Android project, run the setup command with Node.js 22+. Rebuild the app and call <code>readNote()</code> in an Activity. Close the engine when the Activity is destroyed.</p>
+          <div class="code-card">
+            <div class="code-window-bar"><span>Terminal</span><button type="button" data-mobile-copy>Copy</button></div>
+            <pre class="code-block">npx --package=@rosswaycaster/funcs-react-native funcs-mobile setup --demo --out app/src/main/assets/funcs</pre>
+          </div>
+          <div class="code-card">
+            <div class="code-window-bar"><span>Inside MainActivity.kt</span><button type="button" data-mobile-copy>Copy</button></div>
+            <pre class="code-block">private val engine by lazy { com.rosswaycaster.funcs.FuncsEngine(this) }
+
+fun readNote() {
+    val note = "Roasted 320 grams of washed Colombia."
+    engine.extract(note, "coffee.mobile.json") { result ->
+        result.onSuccess { println(it.getJSONObject("fields")) }
+              .onFailure { println(it.message) }
+    }
+}
+
+override fun onDestroy() {
+    engine.close()
+    super.onDestroy()
+}</pre>
+          </div>
+        </details>
+        <p>Ready to use your own data? <a href="#training">Train a cartridge</a> and download the mobile task. Keep examples and saved corrections outside the bundled <code>funcs/</code> folder. See the <a href="https://github.com/rosswaycaster/funcs/blob/mobile-v0.1.1/mobile/README.md">mobile guide ↗</a> for command matching and reusable sessions.</p>
+      </div>
+    </section>
+
     <section class="doc-section" id="specs">
       <div class="container">
         <div class="docs-heading">
           <h2>Specs</h2>
           <a href="#api">API reference <span aria-hidden="true">↑</span></a>
         </div>
-        <p>Model sizes are compressed. Timings are warm runs and vary by device, model and input length.</p>
+        <p>Sizes below are uncompressed file sizes. Models and vocabularies download separately from the npm package. Network transfers may be smaller with compression.</p>
         <table class="doc-table" aria-label="Package size, runtimes and performance">
           <tbody id="specs-footprint-tbody"></tbody>
         </table>
@@ -285,7 +387,7 @@
           <div>
             <h3>When to escalate</h3>
             <ul id="specs-escalate"></ul>
-            <p>Set <code>escalateBelow</code> to flag low-confidence results. Your app decides whether to ask the user or call another model.</p>
+            <p>Check <code>status</code> before acting. Use <code>escalateBelow</code> to flag low-confidence matches. Your app can ask for clarification or call another model. Funcs never sends that request for you.</p>
           </div>
         </div>
       </div>

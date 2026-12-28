@@ -38,7 +38,7 @@ pub struct Scratch {
     pub mlp_in: *mut f32,     // [S, 2I] (or [S, I] for BERT)
     pub mlp_act: *mut f32,    // [S, I]
     pub scores: *mut f32,     // [S]
-    pub w_tmp: *mut f32,      // [4 * max(D, I)]
+    pub w_tmp: *mut f32,      // [WEIGHT_ROWS * max(D, I)]
     pub rope_cos: *mut f32,   // [S, Dh/2]
     pub rope_sin: *mut f32,   // [S, Dh/2]
     pub local_rope_cos: *mut f32, // [S, Dh/2]
@@ -88,7 +88,7 @@ unsafe fn fill_rope_table(cos_out: *mut f32, sin_out: *mut f32, max_seq_len: usi
     }
 }
 
-pub unsafe fn alloc_scratch(model: &ParsedFnc2, alloc_fn: unsafe fn(usize) -> *mut u8) -> Result<Scratch, i32> {
+pub unsafe fn alloc_scratch(model: &ParsedFnc2, alloc_fn: impl FnOnce(usize) -> *mut u8) -> Result<Scratch, i32> {
     let s = model.header.max_seq_len;
     let d = model.header.hidden_dim;
     let inter = model.header.intermediate_dim;
@@ -108,7 +108,7 @@ pub unsafe fn alloc_scratch(model: &ParsedFnc2, alloc_fn: unsafe fn(usize) -> *m
         + align4(s * mlp_in_stride)
         + align4(s * inter)
         + align4(s)
-        + align4(4 * d.max(inter))
+        + align4(crate::simd::WEIGHT_ROWS * d.max(inter))
         + align4(s * half) * 4
         + align4(MAX_SLOTS * d) * 5
         + align4(4 * d)
@@ -161,7 +161,7 @@ pub unsafe fn alloc_scratch(model: &ParsedFnc2, alloc_fn: unsafe fn(usize) -> *m
         mlp_in: take(s * mlp_in_stride),
         mlp_act: take(s * inter),
         scores: take(s),
-        w_tmp: take(4 * d.max(inter)),
+        w_tmp: take(crate::simd::WEIGHT_ROWS * d.max(inter)),
         rope_cos: take(s * half),
         rope_sin: take(s * half),
         local_rope_cos: take(s * half),
@@ -203,7 +203,7 @@ pub unsafe fn alloc_scratch(model: &ParsedFnc2, alloc_fn: unsafe fn(usize) -> *m
     Ok(sc)
 }
 
-#[inline(always)]
+#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
 unsafe fn load_tok_emb_row(model: &ParsedFnc2, tid: usize, dst: *mut f32, d: usize) {
     let base = model.base_ptr;
     let emb = model.tok_embeddings;

@@ -56,6 +56,9 @@ function reset(data, filename, isDemo = false) {
 function readDraft(raw) {
   const record = v => v && typeof v === 'object' && !Array.isArray(v)
   if (!record(raw?.schema) || !Array.isArray(raw.examples)) throw Error('Choose a task JSON with schema and examples.')
+  if (raw.architecture != null && raw.architecture !== 'classic') {
+    throw Error('This task needs a different trainer. Open it in the version that created it.')
+  }
   const schema = Object.fromEntries(Object.entries(raw.schema).map(([key, value]) =>
     [key, typeof value === 'string' ? { type: value } : value]))
   checkSchema(schema)
@@ -191,8 +194,10 @@ function addField(key = '', spec = { type: 'string' }) {
   line.innerHTML = `<input aria-label="Field name" placeholder="Field name" required>
     <select aria-label="Field type">${types.map(type => '<option>' + type + '</option>').join('')}</select>
     <button type="button" aria-label="Remove field" class="pg-link">×</button>
-    <input aria-label="Field options">`
-  const [field, type, remove, options] = line.children
+    <input aria-label="Field options">
+    <input aria-label="Field description" placeholder="Optional description, e.g. City of departure">`
+  const [field, type, remove, options, description] = line.children
+  description.value = spec.description ?? ''
   field.value = key
   type.value = spec.type
   type.onchange = () => {
@@ -222,16 +227,18 @@ function editFields(fresh) {
       const mapping = new Map()
       const schema = Object.create(null)
       for (const line of $('tr-fields').children) {
-        const [field, type, , options] = line.children
+        const [field, type, , options, description] = line.children
         const key = field.value.trim(), old = line.dataset.original
         if (Object.hasOwn(schema, key)) throw Error('Duplicate field name “' + key + '”.')
-        const original = task.schema[old]
+        const original = task?.schema[old]
         const spec = original?.type === type.value ? { ...original } : { type: type.value }
         if (type.value === 'enum') spec.values = options.value.split(',').map(s => s.trim())
         else if (!options.hidden) {
           if (options.value.trim()) spec.unit = options.value.trim()
           else delete spec.unit
         }
+        if (description.value.trim()) spec.description = description.value
+        else delete spec.description
         schema[key] = spec
         if (old) mapping.set(old, key)
       }
@@ -375,7 +382,10 @@ function showResults({ bytes, schema, base, trained, predictions }) {
     advice = 'The cartridge lowered ' + lower.join(' and ') + ' on these examples. Review the misses before using it.'
   }
   $('tr-advice').textContent = advice
-  $('tr-misses').open = $('tr-usage').open = false
+  $('tr-breakdown').open = $('tr-misses').open = $('tr-usage').open = false
+  $('tr-by-field').innerHTML = Object.entries(trained.byField).map(([field, score]) =>
+    `<tr><th scope="row">${html(field)}</th><td>${score.correct}/${score.expected}</td><td>${percent(score.precision)}</td><td>${percent(score.recall)}</td></tr>`
+  ).join('')
   const issues = new Map()
   for (const { row, field, kind } of trained.errors) {
     if (!issues.has(row)) issues.set(row, [])
@@ -395,6 +405,18 @@ function showResults({ bytes, schema, base, trained, predictions }) {
   }).join('')
   $('tr-download').textContent = 'Download .func · ' + (bytes.length / 1000).toFixed(1) + ' KB'
   $('tr-download').onclick = () => downloadBytes(bytes, file)
+  const mobileFile = name + '.mobile.json'
+  const cartridgeBase64 = btoa(Array.from(bytes, byte => String.fromCharCode(byte)).join(''))
+  const mobileTask = JSON.stringify({ schema, files: { [tier]: file }, cartridgeBase64 })
+  $('tr-mobile').open = false
+  $('tr-mobile-help').textContent = mobileFile + ' includes the ' + label +
+    ' cartridge and its field definitions. This is the only file you need to download for mobile.'
+  $('tr-mobile-download').onclick = () => downloadBytes(new TextEncoder().encode(mobileTask), mobileFile)
+  setCodeBlock($('tr-mobile-command'), 'npx funcs-mobile setup --task ~/Downloads/' + mobileFile)
+  setCodeBlock($('tr-mobile-code'), `import { extract } from '@rosswaycaster/funcs-react-native'
+
+const result = await extract.async('Your text here', '${mobileFile}', { tier: '${tier}' })
+console.log(result.status, result.fields)`)
   $('tr-instructions').textContent = 'Serve ' + file + ' at the root of your site. Use this schema and the ' + label + ' model together.'
   setCodeBlock($('tr-code'), `import { extract } from '@rosswaycaster/funcs'
 
@@ -404,9 +426,12 @@ const model = await extract.create(schema, {
   cartridge: '/${file}'
 })
 
-const result = await model.run(${demo ? "'Spotted 7 blue herons at Silver Lake.'" : "'Your text here'"})
-console.log(result.fields)
-model.dispose()`)
+try {
+  const result = await model.run(${demo ? "'Spotted 7 blue herons at Silver Lake.'" : "'Your text here'"})
+  console.log(result.fields)
+} finally {
+  model.dispose()
+}`)
   $('tr-title').focus({ preventScroll: true })
   if (!$('pane-train').hidden) {
     const bounds = $('pane-train').getBoundingClientRect()
@@ -474,6 +499,9 @@ function initTrainer() {
   $('tr-back').onclick = () => {
     stop()
     $('tr-download').onclick = null
+    $('tr-mobile-download').onclick = null
+    setCodeBlock($('tr-mobile-code'), '')
+    setCodeBlock($('tr-mobile-command'), '')
     $('tr-review').replaceChildren()
     setCodeBlock($('tr-output'), '')
     setCodeBlock($('tr-code'), '')
@@ -486,6 +514,8 @@ function initTrainer() {
     $('tr-output').textContent = 'Run extraction to see the fields here.'
   }
   $('tr-run').onclick = run
+  $('tr-mobile-copy').onclick = () => copyText($('tr-mobile-code').dataset.raw, $('tr-mobile-copy'))
+  $('tr-setup-copy').onclick = () => copyText($('tr-mobile-command').dataset.raw, $('tr-setup-copy'))
   $('tr-copy').onclick = () => copyText($('tr-code').dataset.raw, $('tr-copy'))
 }
 

@@ -2,6 +2,12 @@
 
 All notable changes to `funcs` are documented in this file.
 
+## mobile-v0.1.1
+
+- Added offline extraction and command matching for React Native, Swift and Kotlin.
+- Added the mobile setup command, a single-file Trainer export, an Xcode demo and an Android archive.
+- Included automatic field recovery and a fix for hyphenated invoice numbers.
+
 ## v0.1.1 — 2026-12-27
 
 - Added a standalone browser Trainer and a Node.js training command. Both fit extraction cartridges from labeled examples and evaluate on held-out text.

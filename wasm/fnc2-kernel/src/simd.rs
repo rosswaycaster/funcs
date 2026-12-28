@@ -80,6 +80,27 @@ pub unsafe fn dequant_int4_g64_row(
         let s = f16_to_f32(s_u16);
         let g_src = row_data.add(g * 32);
         let g_dst = dst.add(g * 64);
+        #[cfg(target_arch = "aarch64")]
+        {
+            use core::arch::aarch64::*;
+            for j in [0, 16] {
+                let packed = vld1q_u8(g_src.add(j));
+                let lo = vandq_u8(packed, vdupq_n_u8(15));
+                let hi = vshrq_n_u8::<4>(packed);
+                let pairs = [vzip1q_u8(lo, hi), vzip2q_u8(lo, hi)];
+                for (k, pair) in pairs.into_iter().enumerate() {
+                    let q = vreinterpretq_s8_u8(vsubq_u8(pair, vdupq_n_u8(8)));
+                    let a = vmovl_s8(vget_low_s8(q));
+                    let b = vmovl_high_s8(q);
+                    let words = [vmovl_s16(vget_low_s16(a)), vmovl_high_s16(a),
+                                 vmovl_s16(vget_low_s16(b)), vmovl_high_s16(b)];
+                    for (i, word) in words.into_iter().enumerate() {
+                        vst1q_f32(g_dst.add(j * 2 + k * 16 + i * 4), vmulq_n_f32(vcvtq_f32_s32(word), s));
+                    }
+                }
+            }
+        }
+        #[cfg(not(target_arch = "aarch64"))]
         for j in 0..32 {
             let b = *g_src.add(j);
             let q0 = ((b & 0x0F) as i32) - 8;
@@ -255,7 +276,79 @@ pub unsafe fn matmul_weight(
     }
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+// Apple uses a bounded tile, so the full quantized model never needs
+// a second, uncompressed copy. WASM and Android use four-row tiles.
+pub const WEIGHT_ROWS: usize = if cfg!(target_vendor = "apple") { 128 } else { 4 };
+
+#[cfg(target_vendor = "apple")]
+#[link(name = "Accelerate", kind = "framework")]
+extern "C" {
+    fn cblas_sgemm(layout: i32, trans_a: i32, trans_b: i32, m: i32, n: i32, k: i32,
+        alpha: f32, a: *const f32, lda: i32, b: *const f32, ldb: i32,
+        beta: f32, c: *mut f32, ldc: i32);
+}
+
+#[cfg(target_vendor = "apple")]
+pub unsafe fn matmul_weight(
+    x: *const f32, seq_len: usize, w: TensorRef, base: *const u8, y: *mut f32, w_tmp: *mut f32,
+) {
+    const ROW_MAJOR: i32 = 101;
+    const NO_TRANS: i32 = 111;
+    const TRANS: i32 = 112;
+    for r in (0..w.rows).step_by(WEIGHT_ROWS) {
+        let n = (w.rows - r).min(WEIGHT_ROWS);
+        for j in 0..n {
+            dequant_row_any(w, base, r + j, w_tmp.add(j * w.cols));
+        }
+        let k = w.cols as i32;
+        cblas_sgemm(ROW_MAJOR, NO_TRANS, TRANS, seq_len as i32, n as i32, k,
+            1., x, k, w_tmp, k, 0., y.add(r), w.rows as i32);
+    }
+}
+
+#[cfg(all(target_arch = "aarch64", not(target_vendor = "apple")))]
+pub unsafe fn matmul_weight(
+    x: *const f32, seq_len: usize, w: TensorRef, base: *const u8, y: *mut f32, tmp: *mut f32,
+) {
+    use core::arch::aarch64::*;
+    // Accumulate 4 output rows for 4 tokens. All full tiles share both input loads.
+    let k = w.cols;
+    for r in (0..w.rows).step_by(4) {
+        let nr = (w.rows - r).min(4);
+        for j in 0..nr {
+            dequant_row_any(w, base, r + j, tmp.add(j * k));
+        }
+        for t in (0..seq_len).step_by(4) {
+            let nt = (seq_len - t).min(4);
+            if nr == 4 && k % 4 == 0 {
+                // Short queries often end in a partial tile. Repeat the last
+                // valid input lane and only write real tokens.
+                let inputs: [_; 4] = core::array::from_fn(|i| x.add((t + i.min(nt - 1)) * k));
+                let mut sums = [[vdupq_n_f32(0.); 4]; 4];
+                for c in (0..k).step_by(4) {
+                    let weights: [_; 4] = core::array::from_fn(|j| vld1q_f32(tmp.add(j*k+c)));
+                    for i in 0..4 {
+                        let v = vld1q_f32(inputs[i].add(c));
+                        for j in 0..4 { sums[i][j] = vfmaq_f32(sums[i][j], v, weights[j]); }
+                    }
+                }
+                for i in 0..nt {
+                    for j in 0..4 { *y.add((t+i)*w.rows+r+j) = vaddvq_f32(sums[i][j]); }
+                }
+            } else {
+                for i in 0..nt {
+                    for j in 0..nr {
+                        let mut sum = 0.;
+                        for c in 0..k { sum += *x.add((t+i)*k+c) * *tmp.add(j*k+c); }
+                        *y.add((t+i)*w.rows+r+j) = sum;
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[cfg(not(any(target_arch = "wasm32", target_arch = "aarch64", target_vendor = "apple")))]
 pub unsafe fn matmul_weight(
     x: *const f32,
     seq_len: usize,
@@ -352,12 +445,11 @@ pub unsafe fn matvec_head(x: &[f32], w: TensorRef, b: TensorRef, base: *const u8
         let mut sum = 0.0f32;
         if w.dtype == DTYPE_F32 {
             let wp = (base.add(w.data_offset) as *const f32).add(r * cols);
-            for c in 0..cols { sum += *wp.add(c) * x[c]; }
+            sum = dot_f32(&x[..cols], core::slice::from_raw_parts(wp, cols));
         } else if w.dtype == DTYPE_INT8_ROW_F32 {
             let wp = (base.add(w.data_offset) as *const i8).add(r * cols);
             let sc = *(base.add(w.scales_offset) as *const f32).add(r);
-            for c in 0..cols { sum += (*wp.add(c) as f32) * x[c]; }
-            sum *= sc;
+            sum = dot_i8(&x[..cols], wp) * sc;
         }
         y[r] = sum + bias[r];
     }
@@ -436,12 +528,11 @@ pub unsafe fn matvec_weight_accum(x: &[f32], w: TensorRef, base: *const u8, y: &
         let mut sum = 0.0f32;
         if w.dtype == DTYPE_F32 {
             let wp = (base.add(w.data_offset) as *const f32).add(r * cols);
-            for c in 0..cols { sum += *wp.add(c) * x[c]; }
+            sum = dot_f32(&x[..cols], core::slice::from_raw_parts(wp, cols));
         } else if w.dtype == DTYPE_INT8_ROW_F32 {
             let wp = (base.add(w.data_offset) as *const i8).add(r * cols);
             let sc = *(base.add(w.scales_offset) as *const f32).add(r);
-            for c in 0..cols { sum += (*wp.add(c) as f32) * x[c]; }
-            sum *= sc;
+            sum = dot_i8(&x[..cols], wp) * sc;
         } else if w.dtype == DTYPE_INT4_G64_F16 {
             let row_data_bytes = cols >> 1;
             let row_scale_bytes = (cols >> 6) * 2;
@@ -480,7 +571,52 @@ pub unsafe fn dot_f32(a: &[f32], b: &[f32]) -> f32 {
     sum
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(target_arch = "aarch64")]
+#[inline]
+unsafe fn dot_i8(x: &[f32], weights: *const i8) -> f32 {
+    use core::arch::aarch64::*;
+    let mut sums = [vdupq_n_f32(0.); 4];
+    let end = x.len() / 16 * 16;
+    for i in (0..end).step_by(16) {
+        let q = vld1q_s8(weights.add(i));
+        let a = vmovl_s8(vget_low_s8(q));
+        let b = vmovl_high_s8(q);
+        let words = [vmovl_s16(vget_low_s16(a)), vmovl_high_s16(a),
+                     vmovl_s16(vget_low_s16(b)), vmovl_high_s16(b)];
+        for j in 0..4 {
+            let v = vld1q_f32(x.as_ptr().add(i + j * 4));
+            sums[j] = vfmaq_f32(sums[j], v, vcvtq_f32_s32(words[j]));
+        }
+    }
+    let mut sum = vaddvq_f32(vaddq_f32(vaddq_f32(sums[0], sums[1]), vaddq_f32(sums[2], sums[3])));
+    for i in end..x.len() { sum += x[i] * *weights.add(i) as f32; }
+    sum
+}
+
+#[cfg(not(any(target_arch = "aarch64", target_arch = "wasm32")))]
+unsafe fn dot_i8(x: &[f32], weights: *const i8) -> f32 {
+    x.iter().enumerate().map(|(i, v)| *v * *weights.add(i) as f32).sum()
+}
+
+#[cfg(target_arch = "aarch64")]
+pub unsafe fn dot_f32(a: &[f32], b: &[f32]) -> f32 {
+    use core::arch::aarch64::*;
+    assert!(b.len() >= a.len());
+    let mut sums = [vdupq_n_f32(0.); 4];
+    let end = a.len() / 16 * 16;
+    for i in (0..end).step_by(16) {
+        for j in 0..4 {
+            let v = vld1q_f32(a.as_ptr().add(i + j * 4));
+            let w = vld1q_f32(b.as_ptr().add(i + j * 4));
+            sums[j] = vfmaq_f32(sums[j], v, w);
+        }
+    }
+    let mut sum = vaddvq_f32(vaddq_f32(vaddq_f32(sums[0], sums[1]), vaddq_f32(sums[2], sums[3])));
+    for i in end..a.len() { sum += a[i] * b[i]; }
+    sum
+}
+
+#[cfg(not(any(target_arch = "wasm32", target_arch = "aarch64")))]
 pub unsafe fn dot_f32(a: &[f32], b: &[f32]) -> f32 {
     let mut s = 0.0f32;
     for i in 0..a.len() { s += a[i] * b[i]; }

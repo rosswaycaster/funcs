@@ -1,0 +1,26 @@
+# Keep local training data, model downloads and generated bundles out of uploads.
+.env*
+.local-models/
+.ruff_cache/
+.site-build/
+assets/compact-v1/
+assets/reader-v1/
+bin/dist/
+dist/
+mobile/
+node_modules/
+release/
+release-assets/
+research/
+site/funcs/
+wasm/
+*.trained/
+*.selected.json
+*.mem.func
+*.base.func
+*.vocab.*
+*.fnc2
+*.pltc
+*.tgz
+*.log
+TODO.md

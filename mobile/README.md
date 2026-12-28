@@ -1,0 +1,221 @@
+# Funcs for React Native
+
+Extract fields and match commands on iOS and Android. After setup, inference works offline. Your app owns the data and decides what to do with each result.
+
+Use React Native 0.82+ with the New Architecture, a native build and Node.js 22+ for setup. Expo Go cannot load this native module. The package includes precompiled libraries, so app developers do not need Rust. For native apps see [Swift](#swift-without-react-native) or [Kotlin](#kotlin-without-react-native).
+
+## Install and try the demo
+
+Run these commands from the app directory containing `package.json`.
+
+```sh
+npm install @rosswaycaster/funcs-react-native
+npx funcs-mobile setup --demo
+```
+
+For offline installation, download the [release tarball](https://github.com/rosswaycaster/funcs/releases/download/mobile-v0.1.1/rosswaycaster-funcs-react-native-0.1.1.tgz) and use `npm install ./rosswaycaster-funcs-react-native-0.1.1.tgz`. Point setup at a local model mirror with `--source ./models`.
+
+**iOS** — Run `(cd ios && bundle exec pod install)` after setup. If your project uses CocoaPods directly, use `(cd ios && pod install)`.
+
+**Android** — Gradle includes the selected files on the next build. Supported architectures are arm64-v8a and x86_64.
+
+Rebuild the app with its usual native build command. A JavaScript reload alone won’t update the bundled files. In a standard React Native project the commands are `npm run ios` and `npm run android`.
+
+Call this function from an event handler, or try the included [App.tsx](example/App.tsx) in an empty project.
+
+```ts
+import { extract } from '@rosswaycaster/funcs-react-native'
+
+async function readNote() {
+  const note = 'Roasted 320 grams of washed Colombia.'
+  const result = await extract.async(note, 'coffee.mobile.json')
+  console.log(result.status, result.fields)
+  // resolved  { origin: 'Colombia', process: 'washed', grams: 320 }
+}
+```
+
+The demo adds the Light extractor, intent model, vocabularies, editor commands and a small coffee cartridge to `funcs/` alongside `ios/` and `android/`. Setup verifies the downloads. No model download runs on the phone. **Keep training data and private files outside this folder.**
+
+## Choose what to bundle
+
+Use plain JavaScript for common formats. This call requires no model files.
+
+```ts
+import { extract } from '@rosswaycaster/funcs-react-native'
+
+const result = extract('Paid 250 USD', { cost: { type: 'money', unit: 'USD' } })
+console.log(result.fields.cost) // 250
+```
+
+For model calls, run one setup command from the app root. You can add models later.
+
+| Command | Files added to `funcs/` |
+| --- | --- |
+| `npx funcs-mobile setup` | Light and intent with their vocabularies and the editor cartridge |
+| `npx funcs-mobile setup intent` | Intent, its vocabulary and the editor cartridge |
+| `npx funcs-mobile setup light` | Light and the extraction vocabulary |
+| `npx funcs-mobile setup pro intent` | Pro and intent with their vocabularies and the editor cartridge |
+| `npx funcs-mobile setup --demo` | Default setup plus the coffee task |
+| `npx funcs-mobile verify` | Checks the files already installed, offline |
+
+Setup reuses matching files. It won’t overwrite a different file or delete earlier models. Move obsolete files outside `funcs/` before your release. Re-run pod install on iOS whenever files change, then rebuild your app. Use `--source ./models` with a local mirror to avoid network access, or `--out ./path` for a custom destination. Automatic bundling expects the default location.
+
+| Model | Weight file | Vocabulary | Weights on disk |
+| --- | --- | --- | ---: |
+| Light | light.base.func | ettin.vocab.json | 9.4 MB |
+| Standard | standard.base.func | ettin.vocab.json | 17.5 MB |
+| Pro | pro.base.func | ettin.vocab.json | 36.9 MB |
+| Intent | intent.base.func | minilm6.vocab.txt | 17.7 MB |
+
+Extraction tiers share one 1.9 MB vocabulary. Intent uses a 232 KB vocabulary. The table excludes these files, cartridges, working memory and native code. Include the applicable [model notices](NOTICES.txt) with distributed assets.
+
+## Bring your own extraction task
+
+**From the browser** — In the [Trainer](https://funcs.com/trainer), train a task. Under **Use this cartridge in a mobile app**, choose **Download mobile task**. Keep the original filename. This file contains both the cartridge and the field definitions. Setup unpacks them and installs the matching model. For a task named `birding`, run
+
+```sh
+npx funcs-mobile setup --task ~/Downloads/birding.mobile.json
+```
+
+**From the training CLI** — Use an existing output directory or train the starter below. The training command requires Node.js 24+. The setup command imports both the original v0.1.1 output and newer folders containing a mobile schema.
+
+```sh
+npx @rosswaycaster/funcs@0.1.1 train init hikes.json
+npx @rosswaycaster/funcs@0.1.1 train hikes.json --tier all
+npx funcs-mobile setup standard --task ./hikes.trained
+npx funcs-mobile verify
+```
+
+Omitting the tier installs every tier in the task. Each cartridge requires its matching model and original field order. Ship the generated mobile schema with the cartridge. The JavaScript training module is unnecessary in Metro.
+
+After pod install on iOS and a native rebuild, reuse a session for repeated requests.
+
+```ts
+import { extract } from '@rosswaycaster/funcs-react-native'
+
+async function readHikes(notes: string[]) {
+  const model = await extract.create('hikes.mobile.json', { tier: 'standard' })
+  try {
+    for (const note of notes) {
+      const result = await model.run(note)
+      console.log(result.status, result.fields)
+    }
+  } finally {
+    await model.dispose()
+  }
+}
+```
+
+Use the same tier you selected during setup. Light is the default. With the standard thresholds and no learned corrections, the extractor checks for missed fields automatically. Set `recoverMissing: false` to turn that check off. Test with unfamiliar inputs before automating actions. A high confidence score can still accompany a wrong answer.
+
+## Route commands and remember corrections
+
+Install the intent files with `npx funcs-mobile setup intent` or use the default setup. The example uses the editor cartridge. Omit the cartridge option for your own command list.
+
+```ts
+import { intent } from '@rosswaycaster/funcs-react-native'
+
+const commands = [
+  { id: 'duplicate_selection', label: 'Duplicate Selection' },
+  { id: 'flatten_image', label: 'Flatten Image', disabled: true },
+  { id: 'delete_selection', label: 'Delete Selection' }
+]
+const palette = await intent.create(commands, { cartridge: 'editor' })
+try {
+  const result = await palette.run('duplicate the selection')
+  if (result.status === 'resolved' && result.route === 'act') {
+    console.log(result.id) // duplicate_selection
+  }
+  await palette.learn('one more like this', 'duplicate_selection')
+  const bytes = await palette.exportMemory() // Uint8Array
+  // Persist these bytes in app-owned storage if the correction should survive a restart.
+  await palette.resetMemory()
+  await palette.loadMemory(bytes)
+} finally {
+  await palette.dispose()
+}
+```
+
+Check `status` before acting. A disabled command can return `unavailable` with `route: 'act'` and no selected value. Handle unknown, partial and escalated results in the UI. Never infer permission from a score. For a single query use `await intent(text, commands, options)`.
+
+Both session types support `run`, `learn`, `exportMemory`, `resetMemory`, `loadMemory` and `dispose`. Await all of them. Pass saved bytes as `memory` at creation to restore a compatible session. For extraction, call `await model.learn(text, { field: 'origin', span: 'Colombia' })`. Use `await model.swapCartridge('other.func')` only with the same schema and tier. Memory is local to each session. Treat exported memory as user data.
+
+## Swift without React Native
+
+**Try it in Xcode.** Download and unzip [FuncsDemo-iOS-0.1.1.zip](https://github.com/rosswaycaster/funcs/releases/download/mobile-v0.1.1/FuncsDemo-iOS-0.1.1.zip), open `FuncsDemo.xcodeproj`, select an iPhone simulator running iOS 16 or later and press Run. Both models are included. Tap **Run device checks** to test extraction, command matching and disabled commands. You only need Xcode.
+
+**Add it to your own app.** The library supports iOS 15.1+, arm64 devices and arm64 or x86_64 simulators.
+
+1. In Xcode choose **File → Add Package Dependencies → Add Local**. Select `Packages/Funcs` in the demo or the unpacked mobile package containing `Package.swift`. Add the **Funcs** product to your app target.
+2. Add the demo’s lowercase `funcs/` directory as a **folder reference** in Copy Bundle Resources. For a custom task use the output of `npx funcs-mobile setup --task` instead. Confirm that the built app contains `YourApp.app/funcs/` and the selected files.
+3. Import the module and call the engine from the main actor. The engine runs inference on a worker thread. For a different local directory use `FuncsEngine(models: directoryURL)`.
+
+```swift
+import Funcs
+
+@MainActor
+func readNote() async throws {
+    let engine = FuncsEngine()
+    let result = try await engine.extract("Roasted 320 grams of washed Colombia.",
+                                          task: "coffee.mobile.json")
+    print(result["fields"] as Any)
+}
+```
+
+For commands, use `try await engine.intent(text, commands: commands, options: ["cartridge": "editor"])`. For trained tasks, using the schema file preserves field order across Swift dictionaries.
+
+## Kotlin without React Native
+
+Use Android API 24+ and a 64-bit arm64-v8a or x86_64 target. Download [funcs-0.1.1.aar](https://github.com/rosswaycaster/funcs/releases/download/mobile-v0.1.1/funcs-0.1.1.aar) into `app/libs/`. It includes the Kotlin engine, native libraries and shrinker rule. Add it to your app’s `build.gradle.kts` and sync Gradle.
+
+```kotlin
+dependencies {
+    implementation(files("libs/funcs-0.1.1.aar"))
+}
+```
+
+Put your model files in `app/src/main/assets/funcs/`. The demo uses the same `funcs/` folder as the Xcode example. To generate it with the mobile package installed, run `npx funcs-mobile setup --demo --out app/src/main/assets/funcs` from the Android project. For your own task, replace `--demo` with `--task path/to/birding.mobile.json`. Rebuild your app.
+
+```kotlin
+import com.rosswaycaster.funcs.FuncsEngine
+
+// In an Activity
+private val engine by lazy { FuncsEngine(this) }
+
+fun readNote() {
+    engine.extract("Roasted 320 grams of washed Colombia.", "coffee.mobile.json") { result ->
+        result.onSuccess { println(it.getJSONObject("fields")) }
+              .onFailure { println(it.message) }
+    }
+}
+
+override fun onDestroy() {
+    engine.close()
+    super.onDestroy()
+}
+```
+
+Use `engine.intent(text, commands, options) { result -> … }` with a JSON array of commands and JSON object of options. Native convenience methods create and dispose a session for each call. The React Native client also exposes reusable sessions over the same JSON protocol.
+
+## Reuse a native session
+
+Keep the engine alive across requests. For repeated Swift or Kotlin calls, use `try await engine.request(json)` or `engine.request(json) { result -> … }` with a JSON string. Decode each response before continuing. It contains either `{"value": …}` or `{"error": "…"}`. The following requests show a session whose returned `value.id` was `"0"`. Substitute the actual ID. Dispose the session even when a run fails.
+
+```jsonl
+{"op":"create","args":["extract","coffee.mobile.json",{"tier":"light"}]}
+{"op":"run","id":"0","args":["Roasted 320 grams of washed Colombia."]}
+{"op":"run","id":"0","args":["Roasted 250 grams of washed Colombia."]}
+{"op":"dispose","id":"0"}
+```
+
+## Runtime and troubleshooting
+
+- Hermes runs synchronous extraction and core helpers. A TurboModule sends JSON requests to the same Swift and Kotlin hosts used by standalone apps. Rust owns model storage, embeddings, transformer inference and span scoring on a worker thread. Model bytes stay out of the React Native bridge.
+- The libraries embed QuickJS to run Funcs’ shared tokenizer, decision rules and learning logic. Only the bundled code runs. Cartridges are data. The mobile package ships no HTML or WASM assets.
+- Model and vocabulary files are verified against the manifest. The engine reads local resources only. Use app-owned cartridges and verify them before distribution. Avoid URLs, file paths, callbacks and regular expressions in neural options.
+- For a missing native module, check autolinking and rebuild the native app. Run `npx funcs-mobile verify` before debugging the host. For missing files, check the final bundle paths and filenames. For a schema mismatch, copy the matching mobile schema, cartridge and model tier from the same training run. On Android, target the supported 64-bit ABIs only.
+- Run `npm test` in `mobile/` with Cargo and libclang to exercise the React Native client against the host Rust library. Full offline tests use the models in `../release-assets` or `FUNCS_CACHE_DIR`. Without them the real model tests skip. Check memory pressure and latency on your target devices before shipping.
+
+## Measure performance in your app
+
+Add [Benchmark.swift](example/Benchmark.swift) to a Swift app with both examples’ assets. Run `try await benchmarkFuncs()` once after launch in a release build. It prints session creation time and 20 sorted call times in milliseconds after three warmups. Extraction runs first, so intent creation shares an initialized engine. Repeat on the same device and check the printed fields and command ID before comparing timings. This measures the Swift host, including JSON and queue overhead. Measure your React Native UI separately.

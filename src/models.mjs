@@ -383,7 +383,7 @@ async function resolveManifestArtifact(entry, isBaseFunc, cfg, { onProgress, sig
   const inflightKey = `${entry.file}:${entry.sha256}:${sourceKey}`
 
   let existing = _inflight.get(inflightKey)
-  if (!existing) {
+  if (!existing || existing.ac.signal.aborted) {
     const listeners = new Set()
     const ac = new AbortController()
     let activeWaiters = 0
@@ -480,7 +480,8 @@ async function resolveManifestArtifact(entry, isBaseFunc, cfg, { onProgress, sig
       emit({ loaded: downloaded.byteLength, total: downloaded.byteLength, percent: 100, phase: 'ready', file: entry.file })
       return { bytes: downloaded, fromCache: false }
     })().finally(() => {
-      _inflight.delete(inflightKey)
+      // A retry may already own this key while an aborted load unwinds.
+      if (_inflight.get(inflightKey) === existing) _inflight.delete(inflightKey)
     })
 
     existing = { promise: run, listeners, ac, addWaiter: () => { activeWaiters++ }, dropWaiter: () => { if (--activeWaiters <= 0) ac.abort() } }
@@ -596,6 +597,7 @@ export function inspectFuncBytes(bytes) {
 
   const magic = String.fromCharCode(u8[0], u8[1], u8[2], u8[3])
   const sha256 = Array.from(sha256Bytes(u8), b => b.toString(16).padStart(2, '0')).join('')
+
 
   if (magic === 'FNC2') {
     const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength)

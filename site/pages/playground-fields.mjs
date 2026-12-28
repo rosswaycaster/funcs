@@ -1,26 +1,49 @@
 // Pair extracted values with their original ranges. The textarea owns editing,
 // selection and undo. Its underlay only paints the verified source ranges.
-import { $, collectSpans, escapeHtml } from '/site/lib/ui.mjs'
+import { $, collectSpans, escapeHtml, flattenSchemaFields } from '/site/lib/ui.mjs'
 
 const source = $('ext-input')
 const underlay = $('ext-spans')
 source.addEventListener('scroll', () => { underlay.scrollTop = source.scrollTop })
+
+// Reserve the scalar colors by schema path so the same field keeps its
+// color when another field is missing or the user switches engines.
+function colorFields(ranges, schema) {
+  const paths = flattenSchemaFields(schema).filter(path => !path.includes('[]'))
+  const colors = new Map(paths.map((path, i) => [path, i]))
+  for (const range of ranges) {
+    if (!colors.has(range.path)) colors.set(range.path, colors.size)
+    range.color = colors.get(range.path)
+  }
+}
+
+function setColor(el, index) {
+  el.dataset.color = index
+  // An expanded list can contain many more values than the fixed palette.
+  if (index >= 10) {
+    const hue = (index * 137.508) % 360
+    el.style.setProperty('--tint', `hsl(${hue} 70% ${index % 2 ? 81 : 71}%)`)
+  }
+}
 
 function paintRanges(text, ranges) {
   const visible = []
   let cursor = 0
   let html = ''
   for (const range of ranges.sort((a, b) => a.start - b.start || b.end - a.end)) {
-    const { start, end, text: value, color } = range
+    const { start, end, text: value } = range
     if (start < cursor || end <= start || end > text.length || text.slice(start, end) !== value) continue
     html += escapeHtml(text.slice(cursor, start))
-    html += `<mark class="span-hit" data-color="${color}">${escapeHtml(value)}</mark>`
+    html += `<mark class="span-hit">${escapeHtml(value)}</mark>`
     cursor = end
     visible.push(range)
   }
   underlay.innerHTML = html + escapeHtml(text.slice(cursor)) + '\n'
   underlay.scrollTop = source.scrollTop
-  visible.forEach((range, i) => { range.mark = underlay.children[i] })
+  visible.forEach((range, i) => {
+    range.mark = underlay.children[i]
+    setColor(range.mark, range.color)
+  })
 }
 
 function trace(row, range) {
@@ -42,12 +65,10 @@ function trace(row, range) {
   })
 }
 
-export function renderFields(text, result) {
+export function renderFields(text, result, schema) {
   const ranges = collectSpans(result.spans)
-  const byPath = new Map(ranges.map((range, i) => {
-    range.color = i % 5
-    return [range.path, range]
-  }))
+  colorFields(ranges, schema)
+  const byPath = new Map(ranges.map(range => [range.path, range]))
   paintRanges(text, ranges)
   const fields = $('ext-fields')
   fields.replaceChildren()
@@ -81,7 +102,7 @@ export function renderFields(text, result) {
     row.className = 'field-row'
     if (range?.mark) {
       row.type = 'button'
-      row.dataset.color = range.color
+      setColor(row, range.color)
       row.title = `Select “${range.text}” in the input`
       trace(row, range)
     }

@@ -17,3 +17,21 @@ __pycache__/
 *.pltc
 *.vocab.*
 !cartridges/*.func
+
+# Locally staged frozen readers (see npm run stage:readers)
+assets/reader-v1/
+
+# Linked boundary checkpoints and downloadable preview kits
+assets/compact-v1/
+
+# Local experiment code, corpora and benchmark results
+/research/
+/.ruff_cache/
+
+# Generated site, package archives and local training output
+/.site-build/
+/.vercel/
+*.tgz
+*.trained/
+*.selected.json
+*.mem.func

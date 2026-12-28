@@ -35,12 +35,26 @@ export const FLAG_PROCRUSTES_ONLY = 32
 
 export { crc32, computeFrobeniusNorm, computeSpectralNorm }
 
-const DEFAULT_LEARN_WASM_URL = new URL('../assets/plato112_learn.wasm', import.meta.url).href
+const DEFAULT_LEARN_WASM_URL = import.meta.funcsNative ? null : new URL('../assets/plato112_learn.wasm', import.meta.url).href
 const EPS = 1e-8
 const VALID_LEARN_MODES = new Set(['eq822', 'hebbian', 'deltanet'])
 
 function geluTanh(x) {
   return 0.5 * x * (1 + Math.tanh(0.7978845608028654 * (x + 0.044715 * x * x * x)))
+}
+
+// Use one native call per dense layer, preserving JS Number precision until
+// the projected features are stored or passed through the activation.
+function affine(weights, input, bias) {
+  if (import.meta.funcsNative) return globalThis.nativeAffine(weights, input, bias ?? new Float32Array())
+  const output = new Float64Array(weights.length / input.length)
+  for (let i = 0; i < output.length; i++) {
+    let acc = bias?.[i] ?? 0
+    const offset = i * input.length
+    for (let j = 0; j < input.length; j++) acc += weights[offset + j] * input[j]
+    output[i] = acc
+  }
+  return output
 }
 
 function softmaxArray(logits) {
@@ -154,19 +168,10 @@ export async function createCartridgeRunner({
 
   function encodeZFromStudent(x) {
     if (!cartridge) return x
-    const { dimS, dimR, numHouseholder, flags } = cartridge.header
+    const { dimR, numHouseholder, flags } = cartridge.header
     const Wp = cartridge.tensors.W_procrustes
     const bp = cartridge.tensors.b_proj
-    const z = new Float32Array(dimR)
-
-    for (let i = 0; i < dimR; i++) {
-      let acc = bp[i]
-      const rowOffset = i * dimS
-      for (let j = 0; j < dimS; j++) {
-        acc += Wp[rowOffset + j] * x[j]
-      }
-      z[i] = acc
-    }
+    const z = new Float32Array(affine(Wp, x, bp))
 
     if (!(flags & FLAG_PROCRUSTES_ONLY) && numHouseholder > 0) {
       const U = cartridge.tensors.U_householder
@@ -279,15 +284,7 @@ export async function createCartridgeRunner({
     const headNoneHidden = hdr.hNone
     const hasProtos = Boolean((hdr.flags & FLAG_HAS_PROTOTYPES) && isSpecMenu && numOpts === hdr.numOpts)
 
-    const qProj = new Float32Array(rankB)
-    for (let k = 0; k < rankB; k++) {
-      let acc = 0
-      const rowOffset = k * dimR
-      for (let i = 0; i < dimR; i++) {
-        acc += tensors.A_b[rowOffset + i] * zQ[i]
-      }
-      qProj[k] = acc
-    }
+    const qProj = new Float32Array(affine(tensors.A_b, zQ))
 
     const optLogits = new Float32Array(numOpts)
     const pairFeatures = new Float32Array(4 * dimR)
@@ -303,24 +300,12 @@ export async function createCartridgeRunner({
         pairFeatures[2 * dimR + i] = zQ[i] * zOpt[i]
         pairFeatures[3 * dimR + i] = zQ[i] - zOpt[i]
       }
-      for (let k = 0; k < rankB; k++) {
-        let optBil = 0
-        const rowOffset = k * dimR
-        for (let i = 0; i < dimR; i++) {
-          optBil += tensors.B_b[rowOffset + i] * zOpt[i]
-        }
-        bilinear += optBil * qProj[k]
-      }
+      const optBil = affine(tensors.B_b, zOpt)
+      for (let k = 0; k < rankB; k++) bilinear += optBil[k] * qProj[k]
 
       let mlp = tensors.opt_b2[0]
-      for (let h = 0; h < headOptHidden; h++) {
-        let acc = tensors.opt_b1[h]
-        const rowOffset = h * 4 * dimR
-        for (let i = 0; i < 4 * dimR; i++) {
-          acc += tensors.opt_w1[rowOffset + i] * pairFeatures[i]
-        }
-        mlp += tensors.opt_w2[h] * geluTanh(acc)
-      }
+      const hidden = affine(tensors.opt_w1, pairFeatures, tensors.opt_b1)
+      for (let h = 0; h < headOptHidden; h++) mlp += tensors.opt_w2[h] * geluTanh(hidden[h])
 
       let protoScore = 0
       if (hasProtos) {
@@ -369,14 +354,8 @@ export async function createCartridgeRunner({
     noneFeatures[3 * dimR + 1] = numOpts >= 2 ? maxLogit - secondLogit : 0
 
     let noneLogit = tensors.none_b2[0]
-    for (let h = 0; h < headNoneHidden; h++) {
-      let acc = tensors.none_b1[h]
-      const rowOffset = h * (3 * dimR + 2)
-      for (let i = 0; i < 3 * dimR + 2; i++) {
-        acc += tensors.none_w1[rowOffset + i] * noneFeatures[i]
-      }
-      noneLogit += tensors.none_w2[h] * geluTanh(acc)
-    }
+    const noneHidden = affine(tensors.none_w1, noneFeatures, tensors.none_b1)
+    for (let h = 0; h < headNoneHidden; h++) noneLogit += tensors.none_w2[h] * geluTanh(noneHidden[h])
 
     const logitsAll = new Float32Array(numOpts + 1)
     for (let m = 0; m < numOpts; m++) {
@@ -739,6 +718,7 @@ export function createLearnMemory(opts) {
 }
 
 export async function createWasmLearnMemory(opts) {
+  if (import.meta.funcsNative) return createLearnMemory(opts)
   const { wasmBytes, wasmUrl, ...rest } = opts ?? {}
   const { dim, mode, eta, beta } = validateLearnOptions(rest)
   const mod = await WebAssembly.compile(await loadAssetBytes(wasmBytes || wasmUrl || DEFAULT_LEARN_WASM_URL))
@@ -809,15 +789,18 @@ export async function createWasmLearnMemory(opts) {
       if (rc !== 0) throw new RangeError(`WASM learn: ${rc}`)
     },
     query,
-    recall: (q, candidates) => buildRecallResult(query(q), candidates, dim),
-    spectralNorm: () => {
-      refreshViewsIfNeeded()
-      return computeSpectralNorm(stateView, dim)
-    },
-    frobeniusNorm: () => {
-      refreshViewsIfNeeded()
-      return computeFrobeniusNorm(stateView, dim)
-    },
+    // These diagnostics are used only by the local research helpers.
+    ...(!import.meta.funcsCompact && {
+      recall: (q, candidates) => buildRecallResult(query(q), candidates, dim),
+      spectralNorm: () => {
+        refreshViewsIfNeeded()
+        return computeSpectralNorm(stateView, dim)
+      },
+      frobeniusNorm: () => {
+        refreshViewsIfNeeded()
+        return computeFrobeniusNorm(stateView, dim)
+      }
+    }),
     reset: () => {
       if (ex.learn_reset() !== 0) throw new Error('learn_reset failed')
     },

@@ -68,6 +68,8 @@ export interface ExtractAsyncOptions extends ExtractOptions {
   escalateBelow?: number;
   presenceThreshold?: number;
   confidenceThreshold?: number;
+  /** Classic checks for missing fields by default with standard thresholds, the presence gate and no learned corrections. Set false to skip. */
+  recoverMissing?: boolean;
   ignorePresenceGate?: boolean;
   semantic?: boolean;
   onProgress?: (event: ProgressEvent) => void;

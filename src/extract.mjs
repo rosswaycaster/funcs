@@ -1,6 +1,4 @@
-// Synchronous Tier 0 schema extractor (`extract()`) with lazy neural extensions
-// (`extract.async()` and `extract.create()`). Browser-safe ESM (zero node:* imports).
-
+// Synchronous Tier 0. Each platform entry attaches its own async implementation.
 import { quantities } from './core.mjs'
 import { dedupeCandidates, defineHiddenProperty, escapeRegex, fieldKeywords } from './guard.mjs'
 
@@ -566,6 +564,3 @@ export function extract(text, schema, opts = {}) {
     question: issues.find(i => i.question)?.question || (issues.length ? issues[0].reason : null)
   }
 }
-
-extract.async = (text, schema, options) => import('./extract-neural.mjs').then(mod => mod.extractAsync(text, schema, options))
-extract.create = (schema, options) => import('./extract-neural.mjs').then(mod => mod.createExtractor(schema, options))

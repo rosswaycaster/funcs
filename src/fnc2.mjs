@@ -4,7 +4,7 @@
 
 import { loadAssetBytes } from './utils.mjs'
 
-const DEFAULT_WASM_URL = new URL('../assets/fnc2_kernel.wasm', import.meta.url).href
+const DEFAULT_WASM_URL = import.meta.funcsNative ? null : new URL('../assets/fnc2_kernel.wasm', import.meta.url).href
 
 export const FNC2_LOADED_SYMBOL = Symbol.for('funcs.fnc2.loaded')
 export { loadAssetBytes }
@@ -380,6 +380,7 @@ export async function createFnc2Engine({
   vocabUrl,
   onLoaded
 } = {}) {
+  if (import.meta.funcsNative) throw Error('Use the native model handle')
   if (!modelBytes && !modelUrl) {
     throw new TypeError('createFnc2Engine requires modelBytes or modelUrl')
   }
@@ -472,30 +473,7 @@ export async function createFnc2Engine({
     if (status !== 0) throw new Error(`fnc2_decide: ${status}`)
 
     const out = new Float32Array(exports.memory.buffer, outPtr, 128)
-    const numOpts = Math.round(out[0])
-    const loopsRun = Math.round(out[1])
-    const nli = []
-    for (let i = 0; i < numOpts; i++) {
-      const a = out[28 + i * 3]
-      const b = out[29 + i * 3]
-      const c = out[30 + i * 3]
-      const maxLogit = Math.max(a, b, c)
-      const expA = Math.exp(a - maxLogit)
-      const expB = Math.exp(b - maxLogit)
-      const expC = Math.exp(c - maxLogit)
-      const invSum = 1 / (expA + expB + expC)
-      nli.push({ entail: expA * invSum, neutral: expB * invSum, contradict: expC * invSum })
-    }
-
-    return {
-      seqLen: ids.length,
-      loopsRun,
-      fpLast: out[2],
-      fpHistory: Array.from(out.slice(20, 20 + Math.min(8, loopsRun))),
-      pNone: out[3],
-      probs: Array.from(out.slice(4, 4 + numOpts)),
-      nli
-    }
+    return decodeDecision(out, ids.length)
   }
 
   globalThis[FNC2_LOADED_SYMBOL] = true
@@ -512,5 +490,32 @@ export async function createFnc2Engine({
     hiddenDim,
     maxSeqLen,
     tokenizer
+  }
+}
+
+export function decodeDecision(out, seqLen) {
+  const numOpts = Math.round(out[0])
+  const loopsRun = Math.round(out[1])
+  const nli = []
+  for (let i = 0; i < numOpts; i++) {
+    const a = out[28 + i * 3]
+    const b = out[29 + i * 3]
+    const c = out[30 + i * 3]
+    const maxLogit = Math.max(a, b, c)
+    const expA = Math.exp(a - maxLogit)
+    const expB = Math.exp(b - maxLogit)
+    const expC = Math.exp(c - maxLogit)
+    const invSum = 1 / (expA + expB + expC)
+    nli.push({ entail: expA * invSum, neutral: expB * invSum, contradict: expC * invSum })
+  }
+
+  return {
+    seqLen,
+    loopsRun,
+    fpLast: out[2],
+    fpHistory: Array.from(out.slice(20, 20 + Math.min(8, loopsRun))),
+    pNone: out[3],
+    probs: Array.from(out.slice(4, 4 + numOpts)),
+    nli
   }
 }
