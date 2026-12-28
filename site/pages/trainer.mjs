@@ -519,7 +519,6 @@ function showResults({ bytes, schema, base, trained, predictions }) {
   $('tr-mode').hidden = true
   $('tr-breakdown-title').textContent = matching ? 'Cartridge scores by command' : 'Cartridge scores by field'
   $('tr-col').textContent = matching ? 'Command' : 'Field'
-  $('tr-mobile').hidden = matching
   $('tr-query').placeholder = matching ? 'Try a new request…' : 'Paste a new example to extract fields…'
   $('tr-run').textContent = matching ? 'Match command' : 'Run extraction'
   const label = tier[0].toUpperCase() + tier.slice(1)
@@ -553,7 +552,8 @@ function showResults({ bytes, schema, base, trained, predictions }) {
   $('tr-download').textContent = 'Download Cartridge · ' + (bytes.length / 1000).toFixed(1) + ' KB'
   $('tr-download').onclick = () => downloadBytes(bytes, file)
   if (matching) commandResults(file,trained,predictions)
-  else extractionResults(file,trained,predictions,schema,tier,label,bytes)
+  else extractionResults(file,trained,predictions,schema,tier,label)
+  mobileResults(file, tier, label, bytes, matching ? { commands: task.commands } : { schema })
   $('tr-title').focus({ preventScroll: true })
   if (!$('pane-train').hidden) {
     const bounds = $('pane-train').getBoundingClientRect()
@@ -566,7 +566,28 @@ function showResults({ bytes, schema, base, trained, predictions }) {
   if ($('tr-query').value.trim()) run()
 }
 
-function extractionResults(file,trained,predictions,schema,tier,label,bytes) {
+function mobileResults(file, tier, label, bytes, definition) {
+  const mobileFile = name + '.mobile.json'
+  const cartridgeBase64 = btoa(Array.from(bytes, byte => String.fromCharCode(byte)).join(''))
+  const mobileTask = JSON.stringify({ ...definition, files: { [tier]: file }, cartridgeBase64 })
+  $('tr-mobile').open = false
+  $('tr-mobile-help').textContent = mobileFile + ' includes the ' + label + ' Cartridge and ' +
+    (matching ? 'your commands.' : 'your field definitions.')
+  $('tr-mobile-download').onclick = () => downloadBytes(new TextEncoder().encode(mobileTask), mobileFile)
+  setCodeBlock($('tr-mobile-command'), 'npx funcs-mobile setup --task ~/Downloads/' + mobileFile)
+  setCodeBlock($('tr-mobile-code'), matching ? `import { intent } from '@rosswaycaster/funcs-react-native'
+
+export async function matchCommand(text) {
+  const match = await intent(text, '${mobileFile}')
+  return match.status === 'resolved' ? match.id : null
+}${demo ? "\n\n// await matchCommand('Let me see the sidebar') → 'chat'" : ''}` : `import { extract } from '@rosswaycaster/funcs-react-native'
+
+export function extractFields(text) {
+  return extract.async(text, '${mobileFile}', { tier: '${tier}' })
+}`)
+}
+
+function extractionResults(file,trained,predictions,schema,tier,label) {
   const issues = new Map()
   for (const { row, field, kind } of trained.errors) {
     if (!issues.has(row)) issues.set(row, [])
@@ -584,18 +605,6 @@ function extractionResults(file,trained,predictions,schema,tier,label,bytes) {
     })
     return '<article>' + html(input) + (notes.join('') || '<div>All fields matched</div>') + '</article>'
   }).join('')
-  const mobileFile = name + '.mobile.json'
-  const cartridgeBase64 = btoa(Array.from(bytes, byte => String.fromCharCode(byte)).join(''))
-  const mobileTask = JSON.stringify({ schema, files: { [tier]: file }, cartridgeBase64 })
-  $('tr-mobile').open = false
-  $('tr-mobile-help').textContent = mobileFile + ' includes the ' + label +
-    ' Cartridge and its field definitions. This is the only file you need to download for mobile.'
-  $('tr-mobile-download').onclick = () => downloadBytes(new TextEncoder().encode(mobileTask), mobileFile)
-  setCodeBlock($('tr-mobile-command'), 'npx funcs-mobile setup --task ~/Downloads/' + mobileFile)
-  setCodeBlock($('tr-mobile-code'), `import { extract } from '@rosswaycaster/funcs-react-native'
-
-const result = await extract.async('Your text here', '${mobileFile}', { tier: '${tier}' })
-console.log(result.status, result.fields)`)
   $('tr-instructions').textContent = 'Serve ' + file + ' at the root of your site. Use this schema and the ' + label + ' model together.'
   setCodeBlock($('tr-code'), `import { extract } from '@rosswaycaster/funcs'
 

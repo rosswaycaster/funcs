@@ -1,6 +1,6 @@
 # Funcs
 
-Use `extract()` to find fields in text and `intent()` to match a request to one of your app’s commands. Both run locally in JavaScript or TypeScript, without an API key. Train a **Cartridge** for either task with your own examples.
+Use `extract()` to find fields in text and `intent()` to match a request to one of your app’s commands. Both run locally in JavaScript or TypeScript, without an API key. Train a **Cartridge** for either task and use it in a browser, Node.js or an [iOS or Android app](https://funcs.com/docs/mobile#mobile-tasks).
 
 [Playground](https://funcs.com/playground) · [Trainer](https://funcs.com/trainer) · [Docs](https://funcs.com/docs) · [Developer guide](https://github.com/rosswaycaster/funcs/blob/main/GUIDE.md)
 
@@ -65,7 +65,9 @@ npx funcs train init calls.json --intent
 npx funcs train calls.json
 ```
 
-Each run creates a `.trained/` folder with the Cartridge, a JavaScript module and test results. [Run the examples](https://funcs.com/docs/cartridges#train) and compare results on fresh text before shipping. Custom command Cartridges work in browsers and Node.js. Use [Memories](https://funcs.com/docs/memories) for each user’s corrections.
+Each run creates a `.trained/` folder with your Cartridge, JavaScript module, mobile task and test results. [Try the examples](https://funcs.com/docs/cartridges#train) on fresh text before shipping. Use [Memories](https://funcs.com/docs/memories) for each user’s corrections.
+
+For [mobile apps](https://funcs.com/docs/mobile#mobile-tasks), pass the folder to `npx funcs-mobile setup --task ./calls.trained` or choose **Download mobile task** in the Trainer. After setup and a rebuild, `await intent.create('calls.mobile.json')` loads the commands for you.
 
 ## Offline use
 

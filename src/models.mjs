@@ -23,7 +23,7 @@ const cal = (model, cal_none_bias, field_thresh, presence_thresh, scope_asserted
 })
 
 export const MANIFEST = Object.freeze({
-  version: '0.2.0',
+  version: '0.2.1',
   mirrors: Object.freeze([
     'https://huggingface.co/rosswaycaster/funcs-v0.1/resolve/main/',
     'https://github.com/rosswaycaster/funcs/releases/download/v0.1.0/'

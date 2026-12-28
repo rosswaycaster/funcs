@@ -7,6 +7,8 @@ import { join } from 'node:path'
 import { createServer } from 'node:http'
 import { promisify } from 'node:util'
 import { test } from 'node:test'
+import { crc32 } from 'node:zlib'
+import { fitIntent } from '../../src/train-intent.mjs'
 
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex')
 
@@ -19,6 +21,8 @@ function fixture(t) {
   const source = join(root, 'mirror')
   const dir = join(root, 'funcs')
   mkdirSync(join(root, 'bin'))
+  mkdirSync(join(root, 'dist'))
+  copyFileSync(new URL('../dist/intent-head.mjs', import.meta.url), join(root, 'dist/intent-head.mjs'))
   mkdirSync(source)
   copyFileSync(new URL('../bin/funcs-mobile.mjs', import.meta.url), cli)
   const catalog = JSON.parse(readFileSync(new URL('../models.manifest.json', import.meta.url)))
@@ -101,6 +105,65 @@ test('one Trainer download unpacks to a small schema and its cartridge', t => {
   assert.deepEqual(readFileSync(join(dir, 'light-coffee.func')), bytes)
   assert.deepEqual(JSON.parse(readFileSync(join(dir, 'coffee.mobile.json'))), task)
   run(['verify'])
+})
+
+test('command tasks validate the encoder, command order and bytes from both training paths', t => {
+  const { root, dir, setup, run } = fixture(t)
+  const commands = [{ id: 'mute', label: 'Mute mic' }, { id: 'chat', label: 'Open chat' }]
+  const rows = commands.map(c => ({ input: c.label, output: c.id }))
+  const bytes = Buffer.from(fitIntent(commands, rows, text => {
+    const vector = new Float32Array(384)
+    vector[commands.findIndex(c => c.label === text)] = 1
+    return vector
+  }))
+  const file = 'intent-calls.func'
+  const task = { commands, files: { intent: file } }
+  const download = join(root, 'calls.mobile.json')
+  const write = overrides => writeFileSync(download, JSON.stringify({
+    ...task, cartridgeBase64: bytes.toString('base64'), ...overrides
+  }))
+  write()
+  setup(['light', '--task', download], /No matching cartridge/)
+  setup(['--task', download], /Invalid intent cartridge or model/)
+  // Bind the test Cartridge to the tiny fixture model. Runtime tests use real weights.
+  const catalogPath = join(root, 'models.manifest.json')
+  const catalog = JSON.parse(readFileSync(catalogPath))
+  const encoder = JSON.parse(readFileSync(new URL('../models.manifest.json', import.meta.url))).models.intent.sha256
+  bytes.write(catalog.models.intent.sha256, bytes.indexOf(encoder))
+  bytes.writeUInt32LE(crc32(bytes.subarray(0, -4)), bytes.length - 4)
+  write({ commands: commands.toReversed() })
+  setup(['--task', download], /Mismatched commands/)
+  write({ schema: {} })
+  setup(['--task', download], /single intent/)
+  write({ files: { intent: '../intent-calls.func' } })
+  setup(['--task', download], /Invalid model or cartridge filename/)
+  write()
+  assert.match(setup(['--task', download]), /intent.create\('calls.mobile.json'\)/)
+  const installed = join(dir, 'calls.mobile.json')
+  assert.deepEqual(JSON.parse(readFileSync(installed)), task)
+  assert.deepEqual(readFileSync(join(dir, file)), bytes)
+  assert.ok(!existsSync(join(dir, 'light.base.func')))
+  assert.match(run(['verify']), /Checked calls.mobile.json with intent-calls.func/)
+  const folder = join(root, 'calls.trained')
+  mkdirSync(folder)
+  writeFileSync(join(folder, file), bytes)
+  writeFileSync(join(folder, 'models.manifest.json'), JSON.stringify({ cartridges: {
+    intent: { name: 'calls', base: 'intent', file, rawBytes: bytes.length, sha256: sha256(bytes) }
+  } }))
+  writeFileSync(join(folder, 'task.mjs'), 'throw Error("Never execute this module")')
+  assert.match(setup(['--task', folder]), /Reusing calls.mobile.json/)
+  copyFileSync(installed, join(folder, 'calls.mobile.json'))
+  assert.match(setup(['--task', folder]), /Reusing intent-calls.func/)
+  writeFileSync(installed, JSON.stringify({ ...task, commands: commands.slice(1) }))
+  run(['verify'], /Mismatched commands/)
+  copyFileSync(join(folder, 'calls.mobile.json'), installed)
+  bytes[bytes.length - 1] ^= 1
+  writeFileSync(join(dir, file), bytes)
+  run(['verify'], /CRC32/)
+  write()
+  setup(['--task', download], /CRC32/)
+  writeFileSync(join(folder, file), bytes)
+  setup(['--task', folder], /mismatch for intent-calls.func/)
 })
 
 test('browser task imports require safe sibling names, correct model dimensions and intact payloads', t => {
@@ -212,7 +275,6 @@ test('trained tasks keep field order, select matching tiers and never execute ge
 
 test('prebuilt setup selects the tier, installs offline and checks nested schemas', t => {
   const { root, dir, source, setup, run } = fixture(t)
-  mkdirSync(join(root, 'dist'))
   copyFileSync(new URL('../dist/schemas.mjs', import.meta.url), join(root, 'dist/schemas.mjs'))
   const file = 'standard-invoice.func'
   copyFileSync(new URL('../../cartridges/' + file, import.meta.url), join(source, file))

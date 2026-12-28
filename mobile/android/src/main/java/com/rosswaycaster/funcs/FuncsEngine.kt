@@ -35,6 +35,10 @@ class FuncsEngine(context: Context) : Closeable {
                completion: (Result<JSONObject>) -> Unit) =
         once("intent", text, commands, options, completion)
 
+    fun intent(text: String, task: String, options: JSONObject = JSONObject(),
+               completion: (Result<JSONObject>) -> Unit) =
+        once("intent", text, task, options, completion)
+
     private fun once(kind: String, text: String, definition: Any, options: JSONObject,
                      completion: (Result<JSONObject>) -> Unit) {
         val args = JSONArray().put(kind).put(definition).put(options).put(text)

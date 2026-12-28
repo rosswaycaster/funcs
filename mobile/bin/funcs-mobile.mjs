@@ -5,6 +5,7 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { crc32 } from 'node:zlib'
+import { readIntentHead } from '../dist/intent-head.mjs'
 
 const help = `Run from your React Native app directory with Node.js 22 or later.
 
@@ -14,13 +15,13 @@ const help = `Run from your React Native app directory with Node.js 22 or later.
   npx funcs-mobile setup pro intent            Install Pro and intent
   npx funcs-mobile setup pro --cartridge invoice  Bundle a prebuilt invoice task
   npx funcs-mobile setup --task hikes.trained  Import a trained task and its models
-  npx funcs-mobile setup --task birding.mobile.json  Import browser Trainer downloads
+  npx funcs-mobile setup --task calls.mobile.json  Import browser Trainer downloads
   npx funcs-mobile verify [directory]          Check installed files offline
 
 Choose light, standard, pro, intent or all. Intent includes editor.func.
   --demo        Include the built-in coffee task. Requires Light. Omit --task.
-  --task PATH   Import a funcs train folder or a .mobile.json Trainer download.
-                Select tiers to limit the import.
+  --task PATH   Import fields or commands from a funcs train folder or a
+                .mobile.json Trainer download. Select tiers to limit extraction.
   --cartridge NAME  Include booking, invoice, support, editor or commerce.
   --source DIR  Use a local directory of model files without network requests.
   --out DIR     Write to this directory instead of ./funcs.
@@ -128,6 +129,46 @@ function checkCartridge(bytes, tier, schema, file) {
   }
 }
 
+// The trained command list is part of the Cartridge. Keep the exact order
+// because callers can disable commands by index.
+function checkIntent(bytes, file, commands) {
+  const original = readIntentHead(bytes, manifest.models.intent.sha256).info.commands
+  if (commands !== undefined && (!Array.isArray(commands) || commands.length !== original.length ||
+      original.some(({ id, label }, i) => commands[i]?.id !== id || commands[i]?.label !== label ||
+        Object.keys(commands[i]).length !== 2))) {
+    throw Error('Mismatched commands in ' + file + '. Use the original command IDs and labels.')
+  }
+  return original
+}
+
+function isCommandTask(task, file, legacy = false) {
+  if (!record(task?.files) || !Object.keys(task.files).length) throw Error('Invalid task ' + file)
+  if (Object.hasOwn(task.files, 'intent')) {
+    if (Object.keys(task.files).length !== 1 || (!legacy && !Array.isArray(task.commands)) || 'schema' in task) {
+      throw Error('Expected a single intent Cartridge and its commands in ' + file)
+    }
+    return true
+  }
+  if ('commands' in task || !record(task.schema) || !Object.keys(task.schema).length || Object.keys(task.schema).length > 20) {
+    throw Error('Expected a schema with 1 to 20 fields in ' + file)
+  }
+  return false
+}
+
+// FIN1 allows 256 KiB followed by a four-byte checksum.
+const cartridgeLimit = tier => tier === 'intent' ? 256 * 1024 + 4 : 256000
+
+async function legacyTask(dir, cartridges) {
+  const files = Object.fromEntries(Object.entries(cartridges).map(([tier, entry]) => [tier, entry?.file]))
+  // For 0.2.0 we can recover the commands from the verified Cartridge.
+  if (Object.hasOwn(files, 'intent')) return { files }
+  // v0.1.1 emits JSON inside a JavaScript module. Never evaluate the module.
+  const text = (await localFile(dir, 'task.mjs')).toString()
+  const match = /^export const schema = (\{[\s\S]*?\})\r?\nconst files = new Map\(\[/m.exec(text)
+  if (!match) throw Error('Expected a generated task.mjs. Run funcs train again in a new directory.')
+  return { schema: JSON.parse(match[1]), files }
+}
+
 async function taskFiles(input, selected) {
   // Browser downloads contain one cartridge. Also accept a separate schema
   // with sibling files. Verify the header, dimensions and payload CRC for both.
@@ -138,28 +179,17 @@ async function taskFiles(input, selected) {
   const name = browser ? basename(input, '.mobile.json') : Object.values(cartridges)[0]?.name
   if (typeof name !== 'string' || !/^[\w-]+$/.test(name)) throw Error('Invalid trained task name.')
   const taskFile = name + '.mobile.json'
-  let task
-  if (browser || await statIfPresent(join(dir, taskFile))) {
-    task = JSON.parse(await localFile(dir, taskFile, 2_000_000))
-    if (!record(task?.files) || !Object.keys(task.files).length) throw Error('Missing cartridge map in ' + taskFile)
-  } else {
-    // v0.1.1 emits JSON inside a JavaScript module. Never evaluate the module.
-    const text = (await localFile(dir, 'task.mjs')).toString()
-    const match = /^export const schema = (\{[\s\S]*?\})\r?\nconst files = new Map\(\[/m.exec(text)
-    if (!match) throw Error('Expected a generated task.mjs. Run funcs train again in a new directory.')
-    const files = Object.fromEntries(Object.entries(cartridges).map(([tier, entry]) => [tier, entry?.file]))
-    task = { schema: JSON.parse(match[1]), files }
-  }
-  if (!record(task.schema) || !Object.keys(task.schema).length || Object.keys(task.schema).length > 20) {
-    throw Error('Expected a schema with 1 to 20 fields for ' + name)
-  }
+  const legacy = !browser && !(await statIfPresent(join(dir, taskFile)))
+  const task = legacy ? await legacyTask(dir, cartridges) : JSON.parse(await localFile(dir, taskFile, 2_000_000))
+  const intent = isCommandTask(task, taskFile, legacy)
+  if (cartridges && intent !== Object.hasOwn(cartridges, 'intent')) throw Error('Mismatched task in ' + dir)
   if (!selected.size) for (const tier of Object.keys(task.files)) selected.add(tier)
   const output = new Map()
   const files = {}
   for (const [tier, filename] of Object.entries(task.files)) {
     const file = tier + '-' + name + '.func'
     const entry = cartridges?.[tier]
-    if (!Object.hasOwn(dimensions, tier) || filename !== file ||
+    if ((!intent && !Object.hasOwn(dimensions, tier)) || filename !== file ||
         (cartridges && (entry?.base !== tier || entry.name !== name || entry.file !== file))) {
       throw Error('Invalid model or cartridge filename in ' + dir)
     }
@@ -172,15 +202,17 @@ async function taskFiles(input, selected) {
       bytes = Buffer.from(task.cartridgeBase64, 'base64')
       if (bytes.toString('base64') !== task.cartridgeBase64) throw Error('Invalid cartridge encoding in ' + taskFile)
     } else {
-      bytes = await localFile(dir, file, 256000)
+      bytes = await localFile(dir, file, cartridgeLimit(tier))
     }
     if (cartridges) checked(entry, bytes)
-    checkCartridge(bytes, tier, task.schema, file)
+    if (intent) task.commands = checkIntent(bytes, file, task.commands)
+    else checkCartridge(bytes, tier, task.schema, file)
     files[tier] = file
     output.set(file, bytes)
   }
   if (!output.size) throw Error('No matching cartridge. Choose ' + Object.keys(task.files).join(' or ') + '.')
-  output.set(taskFile, Buffer.from(JSON.stringify({ schema: task.schema, files }, null, 2) + '\n'))
+  const installed = intent ? { commands: task.commands, files } : { schema: task.schema, files }
+  output.set(taskFile, Buffer.from(JSON.stringify(installed, null, 2) + '\n'))
   return { output, taskFile, tier: Object.keys(files)[0] }
 }
 
@@ -273,7 +305,9 @@ async function setup(dir, models, { source, task, demo, cartridge }) {
     }
   }
   console.log('Ready in ' + dir + ' (' + [...selected].join(', ') + ').')
-  if (imported) {
+  if (imported?.tier === 'intent') {
+    console.log("Use await intent.create('" + imported.taskFile + "')")
+  } else if (imported) {
     console.log("Use await extract.create('" + imported.taskFile + "', { tier: '" + imported.tier + "' })")
   }
   console.log('On iOS run pod install in ios/. Rebuild your native app to include the files.')
@@ -290,17 +324,18 @@ async function verify(dir) {
   }
   if (files.includes('commerce.func')) checked(manifest.cartridges.commerce, await localFile(dir, 'commerce.func'))
   for (const file of files.filter(name => name.endsWith('.mobile.json'))) {
-    const task = JSON.parse(await localFile(dir, file))
-    if (!record(task?.schema) || !record(task.files) || !Object.keys(task.files).length) {
-      throw Error('Invalid task ' + file)
-    }
+    const task = JSON.parse(await localFile(dir, file, 2_000_000))
+    const intent = isCommandTask(task, file)
     for (const [tier, cartridge] of Object.entries(task.files)) {
-      if (!Object.hasOwn(dimensions, tier) || !selected.includes(tier)) throw Error('Missing model for ' + file + ' (' + tier + ')')
+      if (!selected.includes(tier)) throw Error('Missing model for ' + file + ' (' + tier + ')')
       if (typeof cartridge !== 'string' || !/^[\w-]+\.func$/.test(cartridge)) throw Error('Invalid cartridge in ' + file)
-      const bytes = await localFile(dir, cartridge, 256000)
+      const bytes = await localFile(dir, cartridge, cartridgeLimit(tier))
       const name = file.slice(0, -'.mobile.json'.length)
       const entry = manifest.cartridges[tier + '-' + name]
-      if (entry && entry.file === cartridge && digest(bytes) === entry.sha256) {
+      if (intent) {
+        if (cartridge !== 'intent-' + name + '.func') throw Error('Invalid cartridge in ' + file)
+        checkIntent(bytes, file, task.commands)
+      } else if (entry && entry.file === cartridge && digest(bytes) === entry.sha256) {
         // Prebuilt schemas can contain nested records and arrays.
         const schemas = await import('../dist/schemas.mjs')
         if (JSON.stringify(task.schema) !== JSON.stringify(schemas[name])) throw Error('Mismatched schema in ' + file)

@@ -67,6 +67,11 @@ public final class FuncsEngine: NSObject {
         try await once("intent", text: text, definition: commands, options: options)
     }
 
+    public func intent(_ text: String, task: String,
+                       options: [String: Any] = [:]) async throws -> [String: Any] {
+        try await once("intent", text: text, definition: task, options: options)
+    }
+
     private func once(_ kind: String, text: String, definition: Any,
                       options: [String: Any]) async throws -> [String: Any] {
         let args: [Any] = [kind, definition, options, text]

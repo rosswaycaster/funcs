@@ -1,6 +1,7 @@
 import './native.js'
 import { extract, intent } from '../../src/index.mjs'
 import { MANIFEST } from '../../src/models.mjs'
+import { isIntentHead } from '../../src/intent-head.mjs'
 import { encodeBase64, decodeBase64 } from '../../src/utils.mjs'
 
 const sessions = new Map()
@@ -47,17 +48,32 @@ async function dispatch({ op, id, args = [] }) {
   if (op === 'create' || op === 'once') {
     const [kind, definition, config, text] = args
     if (typeof kind !== 'string' || !Object.hasOwn(functions, kind)) throw TypeError('Unknown function')
+    if (typeof definition === 'string' && config?.cartridge !== undefined) {
+      throw TypeError('The mobile task already specifies the cartridge')
+    }
     const opts = options(kind, config)
     let input = definition
     // Parse inside the engine so native dictionaries cannot reorder trained fields.
-    if (kind === 'extract' && typeof definition === 'string') {
+    if (typeof definition === 'string') {
       if (!/^[a-zA-Z0-9_-]+\.mobile\.json$/.test(definition)) throw TypeError('Expected a .mobile.json filename')
-      if (opts.cartridge) throw TypeError('The mobile schema already specifies the cartridge')
       const task = JSON.parse(nativeDecode(nativeRead(definition, '')))
-      const tier = opts.tier ?? 'light'
-      if (!task.files?.[tier]) throw Error('No ' + tier + ' cartridge in ' + definition)
-      opts.cartridge = cartridge(task.files[tier])
-      input = task.schema
+      if (kind === 'intent') {
+        const file = 'intent-' + definition.slice(0, -'.mobile.json'.length) + '.func'
+        if (task.files?.intent !== file || Object.keys(task.files).length !== 1 || 'schema' in task ||
+            !Array.isArray(task.commands) || task.commands.some(c => typeof c?.id !== 'string' ||
+              typeof c.label !== 'string' || Object.keys(c).length !== 2)) {
+          throw TypeError('Expected an intent task in ' + definition)
+        }
+        opts.cartridge = cartridge(file)
+        if (!isIntentHead(opts.cartridge)) throw Error('Expected a trained intent Cartridge in ' + file)
+        input = task.commands
+      } else {
+        if (!task.schema || task.commands || task.files?.intent) throw TypeError('Expected an extraction task in ' + definition)
+        const tier = opts.tier ?? 'light'
+        if (!task.files?.[tier]) throw Error('No ' + tier + ' cartridge in ' + definition)
+        opts.cartridge = cartridge(task.files[tier])
+        input = task.schema
+      }
     }
     const session = await functions[kind].create(input, opts)
     if (op === 'once') {

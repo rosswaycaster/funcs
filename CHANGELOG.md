@@ -2,6 +2,10 @@
 
 All notable changes to `funcs` are documented in this file.
 
+## v0.2.1 — 2026-12-28
+
+- Use a custom `intent()` Cartridge in React Native, Swift or Kotlin. Run `funcs-mobile setup --task` with a CLI training folder or a mobile task from the Trainer. Setup includes the commands and verifies the Cartridge against the Intent model.
+
 ## v0.2.0 — 2026-12-28
 
 - Train a Cartridge for `intent()` in the browser Trainer or with `npx funcs train init calls.json --intent`. Label requests with a command or **No match** and compare the results on separate test examples.

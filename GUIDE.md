@@ -157,7 +157,9 @@ try {
 
 Keep the generated module and Cartridge together. Use the same labels and IDs at runtime. You may reorder commands and disable individual ones. Literal labels take priority over learned phrases. Retrain to change an explicit rejection. The Cartridge includes command names and IDs, classifier weights and checksums of unsupported training requests. Keep the original task for editing.
 
-Custom command Cartridges work in browsers and Node.js. On mobile, use the prebuilt `editor` or `commerce` Cartridge. Treat confidence as a ranking score. An unfamiliar request can still look like a supported command. Show a suggestion and confirm before taking action.
+On [mobile](mobile/README.md#bring-your-own-cartridge), run `npx funcs-mobile setup --task ./calls.trained` from the app directory. For a browser-trained task, choose **Download mobile task** and run the setup command shown in the Trainer. Rebuild your app and use `await intent.create('calls.mobile.json')` from the React Native package. The task includes the command IDs and labels.
+
+Treat confidence as a ranking score. An unfamiliar request can still look like a supported command. Show a suggestion and confirm before taking action.
 
 ### Configure and preload
 
