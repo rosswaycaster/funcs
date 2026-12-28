@@ -928,6 +928,12 @@ def run_desktop_docs_interactions(page, base_url: str, screenshot_dir: str | Non
     assert 'npx funcs train init hikes.json' in page.inner_text('#training')
     assert 'extract.create' in page.text_content('#cli-use-code')
     assert page.locator('#mobile [data-mobile-copy]').count() == 6
+    assert page.locator('#react-native pre').first.text_content().splitlines() == [
+        'npm install @rosswaycaster/funcs-react-native',
+        'npx funcs-mobile setup --demo',
+        'npx funcs-mobile verify',
+    ]
+    assert 'npx --package=@rosswaycaster/funcs-react-native funcs-mobile setup --demo' in page.text_content('#kotlin')
     for platform in ['swift', 'kotlin']:
         page.locator('#' + platform + ' summary').click()
         assert page.locator('#' + platform + ' pre').first.is_visible()
