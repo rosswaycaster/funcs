@@ -10,7 +10,9 @@ const root = fileURLToPath(new URL('../', import.meta.url))
 const modules = [
   'index', 'core', 'extract', 'extract-neural', 'extract-recovery', 'extract-invoice', 'semantic', 'cartridge',
   'models', 'fmem', 'fnc2', 'guard', 'pltc-v2', 'utils', 'webgpu',
-  'intent-example', 'intent-head', 'train-intent', 'train', 'train-adapter', 'train-task'
+  'intent-example', 'intent-head', 'train-intent', 'train', 'train-adapter', 'train-task',
+  // The shared cartridge parser uses these metadata modules.
+  'reader-cartridge', 'reader-manifest', 'compact-manifest'
 ]
 const files = [
   'site/styles.css', 'site/home.css', 'site/playground.css', 'site/trainer.css', 'site/docs.css',

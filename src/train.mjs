@@ -55,15 +55,24 @@ export async function evaluate(run, schema, rows, onPrediction, progress, known)
   return { ...totals, byField, errors }
 }
 
+export async function selectExamples(options, progress) {
+  const selector = await import('./compact-select.mjs')
+  return selector.selectExamples(options, progress)
+}
+
 export async function trainTier(task, tier, progress = () => {}, onPrediction) {
   if (task.architecture === 'intent') {
     const { trainIntent } = await import('./train-intent.mjs')
     return trainIntent(task, progress, onPrediction)
   }
+  if (task.architecture === 'compact' || task.architecture === 'reader' || task.architecture === 'hybrid') {
+    const { trainReader } = await import('./train-reader.mjs')
+    return trainReader(task, tier, progress, onPrediction)
+  }
   const { schema, train, test } = task
-  const assets = await resolveModelAssets(tier, { onProgress: e => progress('loading', e.percent) })
+  const assets = await resolveModelAssets(tier, { onProgress: (e) => progress('loading', e.percent) })
   const engine = await createWasmExtractEngine(assets)
-  const run = text => {
+  const run = (text) => {
     validateExtractInputs(text, schema)
     return runNeuralExtractionPass(engine, text, schema)
   }

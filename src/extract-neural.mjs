@@ -1,3 +1,4 @@
+import { isHead, isHybrid, isCompact } from './reader-cartridge.mjs'
 // Neural + neuro-symbolic span extractor (`extract.async` and `extract.create`).
 // Supports WebGPU WGSL and Rust WASM SIMD128 (`fnc2_kernel.wasm`), v2 `.func`
 // cartridge hot-swapping, and fixed-size `.mem.func` `.learn()` fast-weight memory.
@@ -2114,6 +2115,23 @@ async function createExtractLearnAttachment({
   }
 }
 
+function useReader({ architecture }, bytes) {
+  if (architecture === 'compact') {
+    if (!isCompact(bytes)) throw Error('Compact requires a trained Compact cartridge.')
+    return true
+  }
+  if (architecture === 'reader' && isCompact(bytes)) throw Error('Compact cartridge supplied to Reader')
+  if (architecture === 'hybrid') {
+    if (!isHybrid(bytes)) throw Error('Hybrid requires a trained Hybrid cartridge.')
+    return true
+  }
+  if (architecture != null && architecture !== 'reader' && architecture !== 'classic') {
+    throw Error('Choose classic, reader, hybrid or compact architecture')
+  }
+  if (architecture === 'classic' && isHead(bytes)) throw Error('Reader cartridge supplied to Classic')
+  return architecture === 'reader' || isHead(bytes)
+}
+
 async function extractionCartridge(source, schema, opts) {
   const bytes = await resolveBinaryResource(source, {
     tier: opts.tier, signal: opts.signal, onProgress: opts.onProgress
@@ -2142,6 +2160,14 @@ export async function extractAsync(text, schema, opts = {}) {
 
   opts = { ...opts, tier: opts.tier ?? getConfig().defaultTier }
   const cartridge = opts.cartridge ? await extractionCartridge(opts.cartridge, schema, opts) : null
+  if (useReader(opts, cartridge)) {
+    if (import.meta.funcsNative) throw Error('Reader cartridges require the browser or Node runtime')
+    else {
+      const { createReader } = await import('./reader.mjs')
+      const reader = await createReader(schema,opts,cartridge)
+      try { return await reader.run(text) } finally { reader.dispose() }
+    }
+  }
   const engine = await loadNeuralExtractEngine(opts)
   if (opts.cartridge) {
     engine.loadCartridge(cartridge, schema)
@@ -2157,6 +2183,13 @@ export async function createExtractor(schema, opts = {}) {
   validateExtractInputs('', schema)
   opts = { ...opts, tier: opts.tier ?? getConfig().defaultTier }
   const cartridge = opts.cartridge ? await extractionCartridge(opts.cartridge, schema, opts) : null
+  if (useReader(opts, cartridge)) {
+    if (import.meta.funcsNative) throw Error('Reader cartridges require the browser or Node runtime')
+    else {
+      const { createReader } = await import('./reader.mjs')
+      return createReader(schema,opts,cartridge)
+    }
+  }
   const fieldNames = flattenSchemaForNeural(schema).map(field => field.path)
   let engine = await loadNeuralExtractEngine({ ...opts, isolated: true })
   if (opts.cartridge) {

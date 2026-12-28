@@ -61,6 +61,8 @@ export interface ExtractOptions {
 }
 
 export interface ExtractAsyncOptions extends ExtractOptions {
+  /** Auto-detected from Reader, Hybrid and Compact cartridges. Hybrid and Compact require a trained cartridge. */
+  architecture?: 'reader' | 'classic' | 'hybrid' | 'compact';
   tier?: ModelTier;
   backend?: BackendMode;
   /** Prebuilt names follow tier or defaultTier. Paths, URLs and bytes use your own cartridge. */

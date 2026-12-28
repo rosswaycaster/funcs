@@ -28,7 +28,7 @@ uv run --python 3.12 --with playwright python -c "import playwright"
 uv run --python 3.12 --with playwright playwright install chromium
 ```
 
-Run these checks in sequence. Rebuild after packaging to test the same modules that the production site uses. Restart the dev server after changing the API data in `site/data/demos.mjs` so it regenerates the static pages.
+Run these checks in sequence. The npm package check creates a compact build that omits internal exports used by the site and local Hybrid training. Rebuild before serving the site or running local Trainer tests. Restart the dev server after changing the API data in `site/data/demos.mjs` so it regenerates the static pages.
 
 ```sh
 npm run build

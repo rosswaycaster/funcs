@@ -1,3 +1,4 @@
+import { fieldLayout } from './reader-cartridge.mjs'
 import { extract } from './index.mjs'
 import {
   batchSchemaFields, flattenSchemaForNeural, normalizeLeafValue, validateExtractInputs
@@ -20,7 +21,7 @@ export function same(a, b) {
 }
 
 // Prefer exact labels. A span hint disambiguates repeats and normalized values.
-function locate(input, key, spec, value, hint, where) {
+function locate(input, key, spec, value, hint, where, reader) {
   const fail = where + '.' + key
   let start, end
   if (Array.isArray(hint)) {
@@ -50,12 +51,16 @@ function locate(input, key, spec, value, hint, where) {
   }
   check(start !== undefined, fail + ' was not found. Add spans.' + key + ' with the exact source text.')
   const text = input.slice(start, end)
+  if (reader && spec.type === 'string') {
+    check(same(text,value), fail + ' must match the exact source text.')
+    return { key, start, end, text }
+  }
   const actual = normalizeLeafValue(text, spec, spec.type === 'boolean')
   check(actual.ok && same(actual.value, value), fail + ' does not normalize to the expected value. Check type, unit and span.')
-  return { key, start, end, text }
+  return reader ? { key, start, end, text, kind: spec.type } : { key, start, end, text }
 }
 
-function textId(text) {
+export function textId(text) {
   return text.trim().replace(/\s+/g, ' ').toLowerCase()
 }
 
@@ -87,29 +92,60 @@ function variations(rows, seen) {
     const id = textId(input)
     if (seen.has(id)) continue
     seen.set(id, row.where)
-    extra.push({ input, labels: swapped, where: row.where + ' (augmented)' })
+    extra.push({ input, output:row.output, labels: swapped, where: row.where + ' (augmented)' })
   }
   return extra
 }
 
-export function prepareTask(task, augment = false) {
-  check(record(task) && record(task.schema), 'Expected a task with schema and examples')
-  const schema = Object.fromEntries(Object.entries(task.schema).map(([key, field]) =>
+function taskSchema(raw, architecture) {
+  check(record(raw), 'Expected a schema object')
+  const schema = Object.fromEntries(Object.entries(raw).map(([key, field]) =>
     [key, typeof field === 'string' ? { type: field } : field]))
   validateExtractInputs('', schema)
   const keys = Object.keys(schema)
+  if (architecture === 'compact') check(keys.length <= 8, 'Compact needs 1–8 string fields.')
+  if (architecture === 'hybrid' || architecture === 'compact') {
+    const name = architecture === 'hybrid' ? 'Hybrid' : 'Compact'
+    for (const [key, spec] of Object.entries(schema)) {
+      check(spec.type === 'string', key + ' must be a string for ' + name + '. Use Reader or Classic for typed values.')
+      if (architecture === 'compact' && spec.required !== undefined)
+        check(typeof spec.required === 'boolean', key + '.required must be true or false.')
+    }
+  }
+  if (architecture !== 'classic') fieldLayout(schema)
   check(keys.length <= 20, 'Use up to 20 scalar fields per task')
   for (const [key, spec] of Object.entries(schema)) {
     check(/^[A-Za-z_][A-Za-z0-9_]*$/.test(key), 'Use a simple field name instead of ' + key)
     check(!['array','object'].includes(spec.type), key + ' needs a scalar type. Nested training is not supported yet.')
     check(!spec.pattern, 'Use span labels instead of regular expressions')
   }
+  return schema
+}
+
+// Validate the same schema for selecting unlabeled messages and training on
+// reviewed examples. Shorthand fields are expanded in the editable draft.
+export function compactSchema(schema) {
+  return taskSchema(schema, 'compact')
+}
+
+export function prepareTask(task, augment = false, architecture = task?.architecture ?? 'classic') {
+  check(['reader','classic','hybrid','compact'].includes(architecture),'Choose classic, reader, hybrid or compact architecture')
+  const reader = architecture !== 'classic'
+  const compact = architecture === 'compact'
+  check(architecture !== 'hybrid' || !augment, 'Hybrid uses the original labeled rows. Turn off augmentation.')
+  check(!compact || !augment, 'Compact uses the original labeled rows. Turn off augmentation.')
+  check(record(task) && record(task.schema), 'Expected a task with schema and examples')
+  const schema = taskSchema(task.schema, architecture)
+  const keys = Object.keys(schema)
   check(Array.isArray(task.examples), 'Expected examples as an array of { input, output } pairs')
   const seen = new Map()
   function parse(rows, split) {
-    check(Array.isArray(rows) && rows.length, split + ' must contain example pairs')
+    check(Array.isArray(rows) && (rows.length || (compact && split === 'test')), split + ' must contain example pairs')
+    if (compact) check(rows.length <= 256, 'Compact accepts up to 256 rows in ' + split + '.')
     return rows.map((row, index) => {
       const where = split + '[' + index + ']'
+      if (compact && row?.output === null)
+        throw Error(where + ' still needs review. Replace output: null with the labeled fields or {} for a negative example.')
       check(record(row) && typeof row.input === 'string' && row.input.trim() && record(row.output),
         where + ' needs input text and output fields. Use {} for a negative example.')
       const { input, output, spans = {} } = row
@@ -128,20 +164,27 @@ export function prepareTask(task, augment = false) {
         const spec = schema[key]
         const valid = validateLeafValue(value, spec)
         check(valid.ok && same(valid.value, value), where + '.' + key + ' expects ' + spec.type)
-        if (split === 'examples') labels.push(locate(input, key, spec, value, spans[key], where))
+        if (split === 'examples' && !(reader && spec.type === 'boolean')) {
+          labels.push(locate(input, key, spec, value, spans[key], where, reader))
+        }
       }
+      if (compact && Object.keys(output).length && Object.values(output).every(v => v == null))
+        throw Error(where + ' has only null fields. Label the values or use {} for a negative example.')
       return { input, output, labels, where }
     })
   }
-  const cut = task.test === undefined ? task.examples.length - Math.ceil(task.examples.length / 5) : task.examples.length
-  check(cut >= 4, 'Supply 5 or more examples, or 4 training examples and a nonempty test set.')
+  // Compact keeps the entire labeling budget, including exactly 16 or 32
+  // selected messages. Evaluate it only on a separate, explicit test set.
+  const cut = !compact && task.test === undefined ? task.examples.length - Math.ceil(task.examples.length / 5) : task.examples.length
+  check(cut >= 4, compact ? 'Supply at least 4 labeled examples for Compact.' :
+    'Supply 5 or more examples, or 4 training examples and a nonempty test set.')
   const train = parse(task.examples.slice(0, cut), 'examples')
   const test = parse(task.test === undefined ? task.examples.slice(cut) : task.test, 'test')
   for (const key of keys) {
     check(train.some(row => row.output[key] != null), 'No training labels for ' + key + '. Include it before the test split.')
   }
   const extra = augment ? variations(train, seen) : []
-  return { schema, train: train.concat(extra), test, augmented: extra.length }
+  return { architecture, schema, train: train.concat(extra), test, augmented: extra.length }
 }
 
 export function trainingTokens(engine, schema, rows) {

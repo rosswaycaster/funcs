@@ -1,4 +1,5 @@
 import { readIntentHead } from './intent-head.mjs'
+import { parseHead } from './reader-cartridge.mjs'
 // Manifest-driven model resolution, 2-mirror failover, SHA-256 + CRC32 verification,
 // and Browser/Node caching.
 // Zero node:* import strings; Node builtins accessed lazily via process.getBuiltinModule.
@@ -655,6 +656,7 @@ export function inspectFuncBytes(bytes) {
   const sha256 = Array.from(sha256Bytes(u8), b => b.toString(16).padStart(2, '0')).join('')
 
   if (magic === 'FIN1') return { ...readIntentHead(u8, MANIFEST.models.intent.sha256).info, sha256 }
+  if (magic === 'FHD1' || magic === 'FHY1' || magic === 'FCP1') return { ...parseHead(u8).info, sha256 }
 
   if (magic === 'FNC2') {
     const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength)

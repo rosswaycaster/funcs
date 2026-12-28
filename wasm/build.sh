@@ -19,7 +19,7 @@ cargo build \
   --release \
   --target wasm32-unknown-unknown
 
-cp "${ROOT_DIR}/wasm/fnc2-kernel/target/wasm32-unknown-unknown/release/fnc2_kernel.wasm" \
+"${ROOT_DIR}/wasm/optimize.sh" "${ROOT_DIR}/wasm/fnc2-kernel/target/wasm32-unknown-unknown/release/fnc2_kernel.wasm" \
    "${ROOT_DIR}/assets/fnc2_kernel.wasm"
 cp "${ROOT_DIR}/wasm/learn-kernel/target/wasm32-unknown-unknown/release/plato112_learn.wasm" \
    "${ROOT_DIR}/assets/plato112_learn.wasm"

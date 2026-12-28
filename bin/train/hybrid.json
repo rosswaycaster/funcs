@@ -1,0 +1,170 @@
+{
+  "architecture": "hybrid",
+  "schema": {
+    "speaker": {
+      "type": "string",
+      "description": "Name of the speaker"
+    },
+    "topic": {
+      "type": "string",
+      "description": "Talk title"
+    },
+    "room": {
+      "type": "string",
+      "description": "Room or venue"
+    }
+  },
+  "examples": [
+    {
+      "input": "Mila Vega presents Growing a City (East Hall)",
+      "output": {
+        "speaker": "Mila Vega",
+        "topic": "Growing a City",
+        "room": "East Hall"
+      }
+    },
+    {
+      "input": "Daniel Brook presents The Physics of Rain (Studio Two)",
+      "output": {
+        "speaker": "Daniel Brook",
+        "topic": "The Physics of Rain",
+        "room": "Studio Two"
+      }
+    },
+    {
+      "input": "Nina Silva presents Sound and Space (Rose Theater)",
+      "output": {
+        "speaker": "Nina Silva",
+        "topic": "Sound and Space",
+        "room": "Rose Theater"
+      }
+    },
+    {
+      "input": "Finn Patel presents After the Storm (North Hall)",
+      "output": {
+        "speaker": "Finn Patel",
+        "topic": "After the Storm",
+        "room": "North Hall"
+      }
+    },
+    {
+      "input": "Maya Evans presents Wild Trails (Studio Four)",
+      "output": {
+        "speaker": "Maya Evans",
+        "topic": "Wild Trails",
+        "room": "Studio Four"
+      }
+    },
+    {
+      "input": "Rosa Diaz presents The Art of Rest",
+      "output": {
+        "speaker": "Rosa Diaz",
+        "topic": "The Art of Rest"
+      }
+    },
+    {
+      "input": "Adam Perry presents Reading Rivers (West Hall)",
+      "output": {
+        "speaker": "Adam Perry",
+        "topic": "Reading Rivers",
+        "room": "West Hall"
+      }
+    },
+    {
+      "input": "Lara Kim presents An Open Sky (Rose Theater)",
+      "output": {
+        "speaker": "Lara Kim",
+        "topic": "An Open Sky",
+        "room": "Rose Theater"
+      }
+    },
+    {
+      "input": "Jules Burns presents A New Home (East Hall)",
+      "output": {
+        "speaker": "Jules Burns",
+        "topic": "A New Home",
+        "room": "East Hall"
+      }
+    },
+    {
+      "input": "Ada Webb presents Beyond the Reef (North Hall)",
+      "output": {
+        "speaker": "Ada Webb",
+        "topic": "Beyond the Reef",
+        "room": "North Hall"
+      }
+    },
+    {
+      "input": "Bea Jones presents Cities at Night (Studio Four)",
+      "output": {
+        "speaker": "Bea Jones",
+        "topic": "Cities at Night",
+        "room": "Studio Four"
+      }
+    },
+    {
+      "input": "Ari Vega presents Stories in Clay (South Room)",
+      "output": {
+        "speaker": "Ari Vega",
+        "topic": "Stories in Clay",
+        "room": "South Room"
+      }
+    },
+    {
+      "input": "Leo Wong presents Tracks in the Snow",
+      "output": {
+        "speaker": "Leo Wong",
+        "topic": "Tracks in the Snow"
+      }
+    },
+    {
+      "input": "Imani Shaw presents Rhythm and Color (Rose Theater)",
+      "output": {
+        "speaker": "Imani Shaw",
+        "topic": "Rhythm and Color",
+        "room": "Rose Theater"
+      }
+    },
+    {
+      "input": "José Olsen presents A Changing Forest (West Hall)",
+      "output": {
+        "speaker": "José Olsen",
+        "topic": "A Changing Forest",
+        "room": "West Hall"
+      }
+    },
+    {
+      "input": "The building opens at nine.",
+      "output": {}
+    }
+  ],
+  "test": [
+    {
+      "input": "Sarah Lin presents Paper Boats (Sky Room)",
+      "output": {
+        "speaker": "Sarah Lin",
+        "topic": "Paper Boats",
+        "room": "Sky Room"
+      }
+    },
+    {
+      "input": "Kai Wong presents Following the Wind (East Hall)",
+      "output": {
+        "speaker": "Kai Wong",
+        "topic": "Following the Wind",
+        "room": "East Hall"
+      }
+    },
+    {
+      "input": "Rene Moon presents The Last Glacier",
+      "output": {
+        "speaker": "Rene Moon",
+        "topic": "The Last Glacier"
+      }
+    },
+    {
+      "input": "Lunch begins at noon.",
+      "output": {}
+    }
+  ]
+}
