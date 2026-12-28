@@ -120,6 +120,7 @@ function renderDocs(html, route) {
       content['model-options'] = optionRows(doc.modelOptions)
     }
   }
+  if (doc === guides.cartridges) content['prebuilt-example'] = highlightCode(SETUP_SNIPPETS.cartridge)
   if (doc === guides.memory) content['memory-intent'] = highlightCode(SETUP_SNIPPETS.memory)
   if (doc === guides.cartridges || doc === guides.offline) {
     for (const [name, source] of Object.entries({

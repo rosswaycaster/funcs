@@ -201,16 +201,7 @@ try {
         <p>Use <code>invoice</code>, <code>booking</code> or <code>support</code> with the matching schema. Funcs downloads and verifies the files on first use and caches them when storage is available.</p>
         <div class="code-card">
           <div class="code-window-bar"><span>invoice.mjs</span><button type="button" data-mobile-copy>Copy</button></div>
-          <pre class="code-block" id="prebuilt-example">import { extract } from '@rosswaycaster/funcs'
-import { invoice } from '@rosswaycaster/funcs/schemas'
-
-const model = await extract.create(invoice, { cartridge: 'invoice' })
-try {
-  const result = await model.run('Invoice INV-2026-104 from Northstar Paper Co. Total $432.00.')
-  console.log(result.fields)
-} finally {
-  model.dispose()
-}</pre>
+          <pre class="code-block" id="prebuilt-example"><!-- content:prebuilt-example --></pre>
         </div>
         <p>Start with <strong>Light</strong> (11.3 MB) for the smallest download and fastest runs on our mixed benchmark. <strong>Standard</strong> (19.4 MB) balances size and accuracy. <strong>Pro</strong> (38.8 MB) scored highest on that benchmark. With one prebuilt cartridge the totals are 11.4 MB, 19.5 MB and 39.0 MB. Set <code>tier: 'pro'</code> alongside <code>cartridge: 'invoice'</code> to switch both together.</p>
         <p>For commands use <code>intent.create(commands, { cartridge: 'editor' })</code> or choose <code>commerce</code>. The intent model takes 17.9 MB, or 18.0 MB with either cartridge.</p>

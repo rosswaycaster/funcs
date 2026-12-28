@@ -224,6 +224,21 @@ const commands = [
 const match = await intent('Group these layers', commands)
 console.log(match.status, match.value)`,
 
+  cartridge: `import { extract } from '@rosswaycaster/funcs'
+import { invoice } from '@rosswaycaster/funcs/schemas'
+
+const model = await extract.create(invoice, {
+  cartridge: 'invoice'
+})
+try {
+  const text = 'Invoice INV-104 from Harbor Paper. Total $432.00.'
+  const { fields } = await model.run(text)
+  console.log(fields.invoiceNumber, fields.total)
+  // INV-104 432
+} finally {
+  model.dispose()
+}`,
+
   fallback: `import { intent } from '@rosswaycaster/funcs'
 
 const commands = ['Duplicate Selection', 'Group Layers',
