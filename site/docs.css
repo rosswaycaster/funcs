@@ -40,13 +40,6 @@
   border-right: 1px solid var(--border);
 }
 #docs-toggle { display: none; }
-.docs-search { display: block; position: relative; }
-.docs-search svg {
-  position: absolute;
-  left: 12px;
-  top: calc(50% - 9px);
-  color: var(--ink-subtle);
-}
 .docs-page-main :is(input, select, textarea), #docs-toggle {
   min-height: 42px;
   min-width: 0;
@@ -56,13 +49,12 @@
   font-size: 16px;
   padding: 8px 12px;
 }
-#docs-search { width: 100%; padding-left: 38px; font-size: 15px; }
-#docs-search::placeholder { color: var(--ink-subtle); }
 .docs-cat-label {
   color: var(--ink);
   font: 650 14px/1.5 var(--mono);
   margin: 24px 10px 7px;
 }
+.docs-cat-label:first-child { margin-top: 4px; }
 .doc-nav-btn {
   display: block;
   border-radius: var(--radius-sm);
@@ -186,7 +178,6 @@
   #docs-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
   #docs-toggle[aria-expanded="false"] + #docs-index { display: none; }
   #docs-index { margin-top: 12px; }
-  #docs-search { font-size: 16px; }
   #docs-sidebar-list { max-height: 45dvh; overflow: auto; padding: 4px; }
   .doc-nav-btn { padding-block: 11px; }
   #specs .doc-columns { gap: 0; }

@@ -24,7 +24,7 @@
   <link rel="preload" href="/site/brand/fonts/GoogleSansFlex-Latin.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="/site/styles.css">
   <link rel="stylesheet" href="/site/docs.css">
-  <noscript><style>#docs-toggle, .docs-search, .code-window-bar button { display: none } #docs-toggle[aria-expanded="false"] + #docs-index { display: block }</style></noscript>
+  <noscript><style>#docs-toggle, .code-window-bar button { display: none } #docs-toggle[aria-expanded="false"] + #docs-index { display: block }</style></noscript>
 </head>
 <body>
   <a class="skip" href="#top">Skip to content</a>
@@ -72,14 +72,7 @@
             </svg>
           </button>
           <div id="docs-index">
-            <label class="docs-search">
-              <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                <circle cx="8.5" cy="8.5" r="5.75"/><path d="m13 13 4.5 4.5"/>
-              </svg>
-              <input id="docs-search" type="search" placeholder="Find a function" aria-label="Filter functions" autocomplete="off" spellcheck="false">
-            </label>
             <nav id="docs-sidebar-list" aria-label="Functions"><!-- content:docs-sidebar-list --></nav>
-            <p id="docs-empty" role="status" hidden>No functions found.</p>
           </div>
         </aside>
 
@@ -410,7 +403,7 @@ override fun onDestroy() {
           </div>
         </details>
         <p>For a prebuilt invoice example, run <code>npx funcs-mobile setup light --cartridge invoice</code> before rebuilding and use <code>await extract.create('invoice.mobile.json', { tier: 'light' })</code>. Mobile setup bundles the files before the app runs.</p>
-        <p>Ready to use your own data? <a href="#training">Train a cartridge</a> and download the mobile task. Keep examples and saved corrections outside the bundled <code>funcs/</code> folder. See the <a href="https://github.com/rosswaycaster/funcs/blob/mobile-v0.1.1/mobile/README.md">mobile guide ↗</a> for command matching and reusable sessions.</p>
+        <p>Ready to use your own data? <a href="#training">Train a cartridge</a> and download the mobile task. Keep examples and saved corrections outside the bundled <code>funcs/</code> folder. See the <a href="https://github.com/rosswaycaster/funcs/blob/main/mobile/README.md">mobile guide ↗</a> for command matching and reusable sessions.</p>
       </div>
     </section>
 

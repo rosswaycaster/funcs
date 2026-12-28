@@ -74,9 +74,9 @@ VAT (10%): $6
 Grand total USD 66
 ```
 
-Check the highlighted source for each value. The [first study](research/recall/invoice-large/RESULTS.md) and [independent follow-up](research/recall/invoice-replication/RESULTS.md) each cover 150 synthetic English messages in one schema. [Short lines containing only an item and an amount](research/recall/invoice-replication/ERRORS.md) remain easy to miss. Scans and OCR noise need separate testing.
+Check the highlighted source for each value. In two tests of 150 synthetic English messages each, short lines containing only an item and an amount were easy to miss. Scans and OCR noise need separate testing.
 
-Funcs skips these checks when you set `confidenceThreshold` or `presenceThreshold`, pass `ignorePresenceGate: true`, or use memory with learned corrections. It also skips inputs longer than eight model windows and can skip examples or hypothetical records. For `escalateBelow`, it preserves low scores and treats a value without a model score as zero. Reader, Hybrid, Compact and synchronous extraction ignore `recoverMissing`.
+Funcs skips these checks when you set `confidenceThreshold` or `presenceThreshold`, pass `ignorePresenceGate: true`, or use memory with learned corrections. It also skips inputs longer than eight model windows and can skip examples or hypothetical records. For `escalateBelow`, it preserves low scores and treats a value without a model score as zero. Synchronous `extract()` does not use `recoverMissing`.
 
 ### Match commands
 

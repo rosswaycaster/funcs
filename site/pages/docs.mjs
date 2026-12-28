@@ -42,7 +42,6 @@ const runExample = {
   compose: compose(result => ({ ...result, first: result.clauses[0] }), splitClauses)
 }
 
-const search = $('docs-search')
 const toggle = $('docs-toggle')
 const input = $('doc-try-input')
 const result = $('doc-try-result')
@@ -57,26 +56,6 @@ if (legacy && location.pathname === '/docs') {
   location.replace(url)
 }
 let trySerial = 0
-
-function filterSidebar() {
-  const query = search.value.trim().toLowerCase()
-  let category
-  let matches = 0
-  for (const node of $('docs-sidebar-list').children) {
-    if (!node.dataset.fn) {
-      category = node
-      category.hidden = true
-      continue
-    }
-    const doc = API_DOCS.find(item => item.id === node.dataset.fn)
-    node.hidden = ![doc.name, doc.category, doc.tagline].some(str => str.toLowerCase().includes(query))
-    if (!node.hidden) {
-      category.hidden = false
-      matches++
-    }
-  }
-  $('docs-empty').hidden = matches > 0
-}
 
 async function runDocSandbox() {
   const serial = ++trySerial
@@ -128,11 +107,6 @@ function initCopyButtons() {
 toggle.addEventListener('click', () => {
   const open = toggle.getAttribute('aria-expanded') === 'true'
   toggle.setAttribute('aria-expanded', String(!open))
-  if (!open) search.focus({ preventScroll: true })
-})
-search.addEventListener('input', filterSidebar)
-search.addEventListener('keydown', event => {
-  if (event.key === 'Enter') document.querySelector('.doc-nav-btn:not([hidden])')?.click()
 })
 $('doc-copy').addEventListener('click', e => copyText(activeDoc.example, e.currentTarget))
 input.addEventListener('keydown', event => {

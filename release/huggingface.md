@@ -35,4 +35,4 @@ Use the matching [field definitions](https://github.com/rosswaycaster/funcs/blob
 
 Use the [Trainer](https://funcs.com/trainer) or follow the [CLI guide](https://funcs.com/docs#training). The Trainer and CLI support single-value fields. The bundled extraction demos include nested schemas trained separately. Compare results on held-out examples before using a cartridge for automated decisions.
 
-See [models.manifest.json](./models.manifest.json) for sizes, SHA-256 checksums and licenses. [NOTICES.txt](./NOTICES.txt) lists upstream sources.
+See [models.manifest.json](https://github.com/rosswaycaster/funcs/blob/v0.1.1/models.manifest.json) for sizes, SHA-256 checksums and licenses. [NOTICES.txt](https://github.com/rosswaycaster/funcs/blob/v0.1.1/NOTICES.txt) lists upstream sources.

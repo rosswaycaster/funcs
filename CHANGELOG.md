@@ -11,8 +11,8 @@ All notable changes to `funcs` are documented in this file.
 ## v0.1.2 — 2026-12-28
 
 - The JavaScript and React Native npm packages now share a release version. React Native retains the v0.1.1 native binaries, which already include the extraction fixes below.
-- Classic now checks for missing fields by default, with or without a cartridge. Set `recoverMissing: false` to skip the checks. Custom confidence or presence thresholds, a disabled presence gate and learned corrections also skip them.
-- Fixed a case where Classic mistook part of a hyphenated invoice number for a measurement.
+- Model-based extraction now checks for missing fields by default, with or without a cartridge. Set `recoverMissing: false` to skip the checks. Custom confidence or presence thresholds, a disabled presence gate and learned corrections also skip them.
+- Fixed a case where extraction mistook part of a hyphenated invoice number for a measurement.
 
 ## React Native v0.1.1 — 2026-12-27
 

@@ -4,6 +4,8 @@ Extract fields and match commands on iOS and Android. After setup, inference wor
 
 Use React Native 0.82+ with the New Architecture, a native build and Node.js 22+ for setup. Expo Go cannot load this native module. The package includes precompiled libraries, so app developers do not need Rust. For native apps see [Swift](#swift-without-react-native) or [Kotlin](#kotlin-without-react-native).
 
+[Mobile docs](https://funcs.com/docs#mobile) · [Trainer](https://funcs.com/trainer) · [JavaScript and TypeScript](https://funcs.com/docs)
+
 ## Install and try the demo
 
 Run these commands from the app directory containing `package.json`.
@@ -67,7 +69,7 @@ Setup reuses matching files. It won’t overwrite a different file or delete ear
 | Pro | 38.8 MB | 39.0 MB |
 | Intent | 17.9 MB | 18.0 MB |
 
-Totals include the required vocabulary and use uncompressed decimal MB. Extraction tiers share one vocabulary. Intent setup includes the editor cartridge. Native code and working memory are separate. Include the applicable [model notices](NOTICES.txt) with distributed assets.
+Totals include the required vocabulary and use uncompressed decimal MB. Extraction tiers share one vocabulary. Intent setup includes the editor cartridge. Native code and working memory are separate. Include the applicable [model notices](https://github.com/rosswaycaster/funcs/blob/main/NOTICES.txt) with distributed assets.
 
 ## Use a prebuilt cartridge
 

@@ -1039,13 +1039,6 @@ def run_desktop_docs_interactions(page, base_url: str, screenshot_dir: str | Non
     if screenshot_dir:
         page.screenshot(path=str(Path(screenshot_dir) / 'desktop_docs.png'))
 
-    # Search filter & clear
-    page.locator('#docs-search').fill('extract')
-    filtered_btns = page.locator('#docs-sidebar-list .doc-nav-btn:visible').count()
-    assert 1 <= filtered_btns < total_btns, f'Unexpected search result count for extract: {filtered_btns}'
-    page.locator('#docs-search').fill('')
-    assert page.locator('#docs-sidebar-list .doc-nav-btn').count() == total_btns
-
     # Verify primary + secondary @rosswaycaster/funcs/core sandboxes work cleanly
     for fn_name, expected_sub in [
         ('extract', 'resolved'),
@@ -1179,6 +1172,19 @@ def main():
                                 assert page.locator('.scores .with-cartridge th').all_text_contents() == [
                                     'Funcs Light + cartridge', 'Funcs Standard + cartridge', 'Funcs Pro + cartridge'
                                 ]
+                            if route == '/docs':
+                                assert page.locator('#docs-index input').count() == 0
+                                toggle = page.locator('#docs-toggle')
+                                links = page.locator('#docs-sidebar-list .doc-nav-btn:visible')
+                                if width <= 820:
+                                    assert links.count() == 0
+                                    toggle.click()
+                                    assert toggle.get_attribute('aria-expanded') == 'true'
+                                assert links.count() == DOC_COUNT
+                                assert page.locator('#docs-sidebar-list [aria-current="page"]').inner_text() == 'extract'
+                                if width <= 820:
+                                    toggle.click()
+                                    assert links.count() == 0
                             if route in ('/', '/docs'):
                                 page.evaluate('document.fonts.ready')
                                 anchor = '#benchmarks' if route == '/' else '#training'
