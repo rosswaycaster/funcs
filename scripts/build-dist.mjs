@@ -452,3 +452,6 @@ async function buildDist() {
 }
 
 await buildDist()
+
+// Ship the same field definitions that power the Playground.
+fs.copyFileSync(path.join(ROOT, 'site/data/schemas.mjs'), path.join(DIST_DIR, 'schemas.mjs'))

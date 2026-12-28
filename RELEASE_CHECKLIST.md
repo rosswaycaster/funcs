@@ -1,12 +1,22 @@
+# Paired npm releases
+
+Publish `@rosswaycaster/funcs` and `@rosswaycaster/funcs-react-native` at the same version, even when only one runtime changes.
+
+1. Update both package versions and lockfiles, the top-level version in `models.manifest.json`, and `MANIFEST.version` in `src/models.mjs`. Run `node scripts/check-release-versions.mjs`. CI and both prepack scripts also check these versions. Keep URLs for unchanged assets intact. When rebuilding native code, update the podspec source tag to the matching native source.
+2. Use the same reviewed checkout for both packages and the production site. Run the JS and mobile tests with model assets available, check types, build the site, run `npm run test:site` and stage it with `node scripts/stage-site.mjs`. Verify the embedded native runtime with `npm run check:release --prefix mobile`.
+3. Pack and inspect both tarballs. Install them together in an empty app. From the app run `npx funcs pull light intent --cartridges --out ./models`, `npx funcs-mobile setup --demo` and `npx funcs-mobile verify`. From the repo run `node scripts/check-package-parity.mjs /path/to/app /path/to/app/models`. Recheck the benchmark results with matching tiers, schemas and cartridges.
+4. After approval, publish the exact tested tarballs with a temporary npm tag such as `candidate`. Check both versioned installs and their integrity before moving both `latest` tags to the new version. npm updates the tags separately. If one update fails, finish the missing update before announcing the release.
+5. Run `node scripts/check-release-versions.mjs --registry` and repeat step 3 with fresh unpinned installs from npm. Verify the lockfile integrity hashes against both approved tarballs before deploying the website.
+
 # Funcs v0.1.1 release checklist
 
-Keep the v0.1.0 npm version, GitHub release and existing model URLs intact.
+This checklist records the v0.1.1 release. Use a new version for future releases and keep existing package versions, tags and model URLs intact.
 
 ## Verify the checkout
 
 - [ ] Confirm the package name is `@rosswaycaster/funcs` and the package, lockfile and manifest use 0.1.1.
 - [ ] Build the WASM assets with `bash wasm/build.sh` if the kernels changed.
-- [ ] Run `npm ci`, `npm run build`, `npm run pull:models -- all`, `npm run test:types`, `npm test` and `npm run test:site`. Check the homepage, Playground, Trainer and docs.
+- [ ] Run `npm ci`, `npm run build`, `npm run pull:models -- all`, `npm run test:types`, `npm test`, then `npm run build`, `npm run test:site` and `node scripts/stage-site.mjs`. Check the homepage, Playground, Trainer and docs.
 - [ ] Check `npm pack --dry-run --json` for a packed size below 140,000 bytes, no runtime dependencies and no model files, credentials or datasets. Review tracked files individually. Keep base models and vocabularies out of git.
 
 ## Stage one distribution for both mirrors

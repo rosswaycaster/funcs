@@ -6,8 +6,18 @@ const source = $('ext-input')
 const underlay = $('ext-spans')
 source.addEventListener('scroll', () => { underlay.scrollTop = source.scrollTop })
 
+// Wrap long names at path and word boundaries without changing the copied key.
+export function fieldName(name) {
+  const label = document.createElement('span')
+  for (const part of name.split(/(?<=\.)|(?<=[a-z])(?=[A-Z])/)) {
+    if (label.hasChildNodes()) label.append(document.createElement('wbr'))
+    label.append(part)
+  }
+  return label
+}
+
 // Reserve the scalar colors by schema path so the same field keeps its
-// color when another field is missing or the user switches engines.
+// color when another field is missing or the user switches presets.
 function colorFields(ranges, schema) {
   const paths = flattenSchemaFields(schema).filter(path => !path.includes('[]'))
   const colors = new Map(paths.map((path, i) => [path, i]))
@@ -131,11 +141,9 @@ export function renderFields(text, result, schema) {
       row.title = `Select “${range.text}” in the input`
       trace(row, range, focusRange)
     }
-    const key = document.createElement('span')
     const content = document.createElement('span')
-    key.textContent = name
     content.textContent = String(value)
-    row.append(key, content)
+    row.append(fieldName(name), content)
     parent.append(row)
   }
 

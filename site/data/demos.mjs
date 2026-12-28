@@ -1,3 +1,4 @@
+import { booking, invoice, support } from './schemas.mjs'
 // Verified product fixtures, playground presets, and API reference for funcs.com.
 // Zero external network URLs; zero internal research jargon; single unified funcs.com brand.
 
@@ -12,11 +13,11 @@ export const SYNC_EXTRACT_SCHEMA = {
 export const SYNC_EXTRACT_PRESETS = [
   {
     label: 'Handoff note',
-    text: 'Contact nadia@northstar.io, budget 250 USD, timeout 2h30m, due 2027-07-12, priority high.'
+    text: 'Contact nadia@example.com, budget 250 USD, timeout 2h30m, due 2027-07-12, priority high.'
   },
   {
     label: 'Slack request',
-    text: 'Send details to dev@acme.io — cap spend at 1,200 USD, SLA 45 minutes, ship by 2026-08-15, priority medium.'
+    text: 'Send details to dev@example.com — cap spend at 1,200 USD, SLA 45 minutes, ship by 2026-08-15, priority medium.'
   },
   {
     label: 'Unclear budget',
@@ -31,35 +32,7 @@ export const CARTRIDGE_DOMAINS = [
     label: 'Shipping & Bookings',
     file: 'light-booking.func',
     url: '/cartridges/light-booking.func',
-    schema: {
-      orderId: { type: 'string', description: 'booking, shipment, or order identifier', aliases: ['booking id', 'order #', 'shipment id'], required: true },
-      customer: { type: 'string', description: 'customer or recipient name for the order or booking', aliases: ['recipient', 'client', 'customer name'], required: true },
-      actionType: { type: 'enum', values: ['create', 'update', 'reschedule', 'reroute', 'cancel', 'expedite'], description: 'requested logistics or booking modification action', aliases: ['action'], required: true },
-      destination: {
-        type: 'object',
-        description: 'delivery or destination address city and postal code',
-        properties: {
-          city: { type: 'string', description: 'destination city name' },
-          postalCode: { type: 'string', description: 'destination ZIP or postal code', aliases: ['zip', 'postcode'] }
-        }
-      },
-      scheduledDate: { type: 'date', description: 'scheduled delivery, pickup, or booking date', aliases: ['delivery date', 'date'] },
-      priority: { type: 'boolean', description: 'whether priority or rush handling is requested', aliases: ['rush', 'urgent', 'expedited'] },
-      items: {
-        type: 'array',
-        description: 'line items in the shipment or booking modification',
-        items: {
-          type: 'object',
-          properties: {
-            sku: { type: 'string', description: 'product SKU code' },
-            itemName: { type: 'string', description: 'product or item name' },
-            quantity: { type: 'number', description: 'item quantity' },
-            action: { type: 'enum', values: ['add', 'remove', 'update', 'keep'], description: 'item-level modification action' }
-          }
-        }
-      },
-      specialInstructions: { type: 'string', description: 'special delivery, handling, or dock instructions', aliases: ['instructions', 'delivery notes'], nullable: true }
-    },
+    schema: booking,
     presets: [
       {
         label: 'Reroute shipment',
@@ -85,31 +58,7 @@ export const CARTRIDGE_DOMAINS = [
     label: 'Invoices & Receipts',
     file: 'light-invoice.func',
     url: '/cartridges/light-invoice.func',
-    schema: {
-      vendor: { type: 'string', description: 'merchant, supplier, or vendor company name issuing the invoice or receipt', aliases: ['merchant', 'supplier', 'biller', 'from'], required: true },
-      invoiceNumber: { type: 'string', description: 'unique invoice or receipt identifier or number', aliases: ['invoice id', 'invoice #', 'receipt number', 'inv'], required: true },
-      currency: { type: 'enum', values: ['USD', 'EUR', 'GBP', 'CAD', 'JPY'], description: 'three-letter ISO currency code for monetary amounts' },
-      subtotal: { type: 'money', description: 'pre-tax subtotal amount before tax or fees' },
-      tax: { type: 'money', description: 'sales tax or VAT amount charged' },
-      total: { type: 'money', description: 'final total amount due or paid', required: true },
-      dueDate: { type: 'date', description: 'payment due date', aliases: ['due', 'pay by'] },
-      paymentTerms: { type: 'string', description: 'payment terms such as Net 30, Net 15, or Due on receipt', aliases: ['terms'] },
-      paid: { type: 'boolean', description: 'whether the invoice or receipt has already been paid or settled', aliases: ['is paid', 'settled'] },
-      lineItems: {
-        type: 'array',
-        description: 'itemized billing line items',
-        items: {
-          type: 'object',
-          properties: {
-            description: { type: 'string', description: 'line item product or service description' },
-            qty: { type: 'number', description: 'quantity of units' },
-            unitPrice: { type: 'money', description: 'price per single unit' },
-            lineTotal: { type: 'money', description: 'extended total price for this line item' }
-          }
-        }
-      },
-      notes: { type: 'string', description: 'additional open-ended billing or memo notes', nullable: true }
-    },
+    schema: invoice,
     presets: [
       {
         label: 'Itemized receipt',
@@ -139,28 +88,7 @@ export const CARTRIDGE_DOMAINS = [
     label: 'Support Tickets',
     file: 'light-support.func',
     url: '/cartridges/light-support.func',
-    schema: {
-      customerName: { type: 'string', description: 'name of the customer or user reporting the issue', aliases: ['customer', 'reporter', 'user'], required: true },
-      accountTier: { type: 'enum', values: ['free', 'starter', 'pro', 'enterprise'], description: 'subscription plan or account tier of the customer', aliases: ['tier', 'plan'] },
-      severity: { type: 'enum', values: ['low', 'medium', 'high', 'critical'], description: 'incident or ticket severity level', aliases: ['priority', 'sev'], required: true },
-      productArea: { type: 'string', description: 'affected product module, component, or feature area', aliases: ['area', 'component', 'module'], required: true },
-      incidentId: { type: 'string', description: 'incident or ticket tracking identifier', aliases: ['ticket id', 'case id', 'incident #'] },
-      affectedSystems: {
-        type: 'array',
-        description: 'list of impacted services, cloud regions, and error codes',
-        items: {
-          type: 'object',
-          properties: {
-            service: { type: 'string', description: 'service or microservice name' },
-            region: { type: 'string', description: 'cloud region or datacenter' },
-            errorCode: { type: 'string', description: 'HTTP status or application error code' }
-          }
-        }
-      },
-      workaroundAvailable: { type: 'boolean', description: 'whether a temporary workaround exists for the customer', aliases: ['has workaround'] },
-      escalationNeeded: { type: 'boolean', description: 'whether the ticket needs escalation to engineering or on-call', aliases: ['escalate', 'needs escalation'] },
-      summary: { type: 'string', description: 'concise open-vocabulary summary of the reported incident or request', nullable: true }
-    },
+    schema: support,
     presets: [
       {
         label: 'Service outage',
@@ -261,7 +189,7 @@ export function intentExample(query, threshold, options = {}) {
 
 const query = ${JSON.stringify(query)}
 const commands = getCommands()
-${options.cartridge ? `// Serve editor.func at ${options.cartridge}\n` : ''}${intentCall(threshold, options)}
+${intentCall(threshold, options)}
 console.log(match.status, match.value, match.confidence)
 palette.dispose()
 
@@ -328,7 +256,7 @@ palette.dispose()`,
 npx @rosswaycaster/funcs pull light intent --out ./public/funcs --cartridges
 npx @rosswaycaster/funcs verify ./public/funcs
 
-# Inspect a task cartridge
+# Inspect a cartridge
 npx @rosswaycaster/funcs inspect ./public/funcs/booking.func`
 }
 
@@ -387,7 +315,7 @@ extract.async(text: string, schema: ExtractSchema, options?: ExtractAsyncOptions
 extract.create(schema: ExtractSchema, options?: ExtractAsyncOptions): Promise<ExtractorInstance>`,
     example: `import { extract } from '@rosswaycaster/funcs'
 
-const text = 'Contact nadia@northstar.io, budget $250, due 2026-07-12'
+const text = 'Contact nadia@example.com, budget $250, due 2026-07-12'
 const result = extract(text, {
   contact: { type: 'email' },
   budget: { type: 'money', unit: 'USD' },
@@ -397,17 +325,17 @@ const result = extract(text, {
 console.log(result.fields)`,
     options: [
       ['text', 'string', 'Source text. Use text.slice(start, end) to recover a span from its UTF-16 offsets.'],
-      ['schema', 'ExtractSchema', 'Use email, url, date, money, duration, percent, number, enum or string. Strings need a field label or a pattern. Model calls also support boolean, object and array.'],
+      ['schema', 'ExtractSchema', 'Use email, url, date, money, duration, percent, number, enum or string. For strings, synchronous extraction uses labels or patterns. Model calls also support boolean, object and array. Set required: true to flag a missing field, even with a cartridge.'],
       ['options', 'ExtractOptions | ExtractAsyncOptions', 'Use extract() for synchronous parsing, extract.async() for one model call or extract.create() for repeated calls to run(). Call dispose() when finished. The options below apply to model calls.'],
-      ['tier', "'light' | 'standard' | 'pro'", 'Choose the extraction model size.'],
-      ['cartridge', 'BinarySource', 'Task cartridge as a URL, file path, Uint8Array or ArrayBuffer.'],
+      ['tier', "'light' | 'standard' | 'pro'", 'Light (11.3 MB) is the default. Standard (19.4 MB) balances size and accuracy. Pro (38.8 MB) scored highest on our mixed benchmark.'],
+      ['cartridge', 'BinarySource', 'Use booking, invoice or support with the matching schema from @rosswaycaster/funcs/schemas. Funcs selects the cartridge for your tier. You can also pass a URL, file path, Uint8Array or ArrayBuffer.'],
       ['memory', 'BinarySource', 'Use extract.create() to restore corrections from a .mem.func file.'],
-      ['recoverMissing', 'boolean', 'Classic automatically checks the text for missing fields with or without a cartridge. Set false to skip this step. It requires the default confidence and presence thresholds, the presence gate and no learned corrections.'],
+      ['recoverMissing', 'boolean', 'Funcs checks for missing fields by default. Set false to skip recovery. Custom thresholds, a disabled presence gate or learned corrections also skip it.'],
       ['escalateBelow', 'number', 'Flag low-confidence results for your app to handle.'],
-      ['backend', "'auto' | 'webgpu' | 'wasm'", 'Cartridges use WebAssembly. For extraction without a cartridge, auto can select WebGPU.']
+      ['backend', "'auto' | 'webgpu' | 'wasm'", 'With auto, cartridges use WebAssembly. Without a cartridge, auto can select WebGPU.']
     ],
     tryMode: 'sync',
-    sampleInput: 'Contact nadia@northstar.io, budget $250, due 2026-07-12'
+    sampleInput: 'Contact nadia@example.com, budget $250, due 2026-07-12'
   },
   {
     id: 'intent',
@@ -431,7 +359,7 @@ console.log(match.status, match.id)`,
       ['text', 'string', 'The request to match against your commands.'],
       ['commands', 'CommandInput[]', 'One to 32 distinct strings or objects with a label and optional id, disabled and description properties.'],
       ['config', 'IntentOptions', 'Pass the options below to intent() or build a reusable palette with intent.create(). Call palette.run(text) to match a command or palette.learn(text, id) to teach a phrase. Call palette.dispose() when finished.'],
-      ['cartridge', 'BinarySource', 'Optional task cartridge such as editor.func.'],
+      ['cartridge', 'BinarySource', 'Use editor or commerce, or supply a URL, local path or bytes.'],
       ['memory', 'BinarySource', 'Optional .mem.func file restoring learned phrases.'],
       ['disabled', 'number[]', 'Zero-based indices of commands currently disabled in UI state.'],
       ['escalateBelow', 'number', 'Flag low-confidence matches for review. Unknown and disabled commands can still return "unknown" or "unavailable".']
@@ -453,7 +381,7 @@ const cfg = configure({
   backend: 'auto'
 })`,
     options: [
-      ['modelBaseUrl', 'string | null', 'Same-origin or custom CDN prefix serving .base.func weights in browsers.'],
+      ['modelBaseUrl', 'string | null', 'Serve models and named cartridges from your own URL.'],
       ['modelDir', 'string | null', 'Local directory path for air-gapped Node >= 24 environments.'],
       ['cacheDir', 'string | null', 'Override Node disk cache path (defaults to ~/.cache/funcs/v0.1 or FUNCS_CACHE_DIR).'],
       ['mirrors', 'string[]', 'Browsers use Hugging Face by default. Node.js can fall back to GitHub Releases.'],
@@ -468,7 +396,7 @@ const cfg = configure({
     name: 'preload',
     category: 'Primary API',
     badge: 'Async',
-    tagline: 'Download, verify and cache models before the first request.',
+    tagline: 'Load and verify model files before the first request. Custom locations bypass the built-in persistent cache.',
     signature: `preload(
   target?: PreloadTarget,
   options?: PreloadOptions
@@ -670,12 +598,13 @@ console.log(firstStep('hide Basic and move Pro').first)`,
 
 export const SPECS_DATA = {
   footprint: [
-    ['npm package', 'Under 140 KB packed · No runtime dependencies · MIT'],
+    ['npm package', 'About 131 KB packed · No runtime dependencies · MIT'],
     ['Runtimes', 'Chrome, Safari and Firefox with WebGPU or WebAssembly · Node.js 24 and later'],
-    ['Extraction models', 'Light 9.4 MB · Standard 17.5 MB · Pro 36.9 MB · Shared vocabulary 1.9 MB · MIT'],
-    ['Intent model', '17.7 MB · Vocabulary 232 KB · Apache-2.0'],
-    ['Cartridges', 'Demo files range from 48 to 179 KB uncompressed, depending on the task and model'],
-    ['User memory', 'About 4–17 KB per file, depending on encoding'],
+    ['Extraction models', 'Light 11.3 MB · Standard 19.4 MB · Pro 38.8 MB · MIT'],
+    ['With one prebuilt extraction cartridge', 'Light 11.4 MB · Standard 19.5 MB · Pro 39.0 MB'],
+    ['Intent model', '17.9 MB · 18.0 MB with editor or commerce · Apache-2.0'],
+    ['Cartridges', 'Prebuilt files range from 48 to 179 KB. Files you train can differ in size.'],
+    ['Saved corrections', 'About 4 KB with int8 or 17 KB with float32 for the booking example. Size also depends on field names and count.'],
     ['Latency', 'Depends on the device, model, text and schema. See the homepage for measured examples.']
   ],
   goodFit: [

@@ -395,7 +395,7 @@ h2 + p { color: var(--ink-muted); margin-top: 14px; font-size: 18px; max-width: 
 }
 #bench-result:empty { display: none; }
 .bench-hint { margin-top: 12px; color: var(--ink-subtle); font-size: 14px; }
-.score-guide a { color: var(--funcs-brick-red-shadow); text-decoration: underline; text-underline-offset: 3px; }
+#score-context a, .score-guide a { color: var(--funcs-brick-red-shadow); text-decoration: underline; text-underline-offset: 3px; }
 .scores {
   width: 100%;
   margin: 18px 0;
@@ -483,7 +483,8 @@ dl div {
 }
 dt { font-weight: 560; }
 dd { font: 14px/1.5 var(--mono); margin: 0; }
-dd:last-child { color: var(--ink-subtle); }
+dd:first-of-type { font-family: inherit; color: var(--ink-subtle); }
+dd:last-child { color: var(--ink-subtle); white-space: nowrap; }
 .closing { text-align: center; padding-block: 76px 94px; }
 .closing h2 { margin-block: 14px 28px; }
 .closing .hero-actions { justify-content: center; }

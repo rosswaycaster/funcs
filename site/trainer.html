@@ -49,7 +49,7 @@
     <div class="pg-heading">
       <h1 class="page-title" id="train">Train a cartridge</h1>
       <div class="pg-row">
-        <p class="page-description">Label examples of the fields your app needs. The Trainer turns them into a small file you can load with <code>extract.create()</code>.</p>
+        <p class="page-description">Label examples to teach a model which fields to extract. The Trainer saves what it learns in a small <code>.func</code> file called a cartridge.</p>
         <span id="runtime-pill" data-wasm="lazy">Runs in your browser</span>
       </div>
     </div>
@@ -62,7 +62,7 @@
           <div class="tr-buttons">
             <button class="btn-brick" id="tr-create" aria-haspopup="dialog">Create fields <span aria-hidden="true">→</span></button>
             <button class="btn-subtle" id="tr-load">Load example</button>
-            <button class="pg-link" id="tr-open">Import JSON</button>
+            <button class="pg-link" id="tr-open">Import examples</button>
           </div>
         </div>
         <figure class="tr-figure" aria-label="Example of extracting count, species and site from a bird sighting">
@@ -81,9 +81,9 @@
           <div class="tr-buttons">
             <button class="pg-link" id="tr-new">New task</button>
             <button class="pg-link" id="tr-example">Load example</button>
-            <button class="pg-link" id="tr-import">Import JSON</button>
+            <button class="pg-link" id="tr-import">Import examples</button>
 
-            <button class="pg-link" id="tr-save"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Save JSON</button>
+            <button class="pg-link" id="tr-save"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Save examples</button>
           </div>
         </header>
         <div class="pg-split">
@@ -116,20 +116,21 @@
       <p role="alert" id="tr-error"></p>
       <div class="pg-foot pg-row" id="tr-controls" hidden>
         <label>Model
-          <select id="tr-tier">
-            <option value="light">Light · 9.4 MB</option>
-            <option value="standard">Standard · 17.5 MB</option>
-            <option value="pro">Pro · 36.9 MB</option>
+          <select id="tr-tier" aria-describedby="tr-guidance">
+            <option value="light">Light · 11.3 MB</option>
+            <option value="standard">Standard · 19.4 MB</option>
+            <option value="pro">Pro · 38.8 MB</option>
           </select>
         </label>
-        <span class="pg-detail" id="tr-progress" role="status">Save JSON to keep your examples.</span>
+        <span class="pg-detail" id="tr-progress" role="status">Save examples to edit them later.</span>
         <button id="tr-start" class="btn-brick">Train cartridge</button>
         <button id="tr-cancel" class="btn-subtle" hidden>Cancel</button>
+        <span id="tr-guidance" class="pg-detail">Start with Light for speed and the smallest download. Standard balances size and accuracy. Pro scored highest on our mixed benchmark.</span>
       </div>
       <div id="tr-results" hidden>
         <header class="pg-row tr-bar">
           <button id="tr-back" class="pg-link">← Edit examples</button>
-          <button id="tr-download" class="btn-brick">Download .func</button>
+          <button id="tr-download" class="btn-brick">Download cartridge</button>
         </header>
         <div class="pg-split">
           <div class="pg-source">
@@ -202,7 +203,7 @@
       </div>
       <div>
         <h2><span>3</span> Use it in your app</h2>
-        <p>Download the <code>.func</code> file and copy the JavaScript for your model. Save the task as JSON to edit or retrain it later.</p>
+        <p>Download the cartridge and copy the JavaScript for your model. Save your examples to edit or retrain later.</p>
       </div>
     </section>
     <div class="tr-help">Your examples stay in this tab. Training downloads model files as needed. <a href="/docs#training">Read the training guide →</a></div>

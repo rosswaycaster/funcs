@@ -2,11 +2,24 @@
 
 All notable changes to `funcs` are documented in this file.
 
-## mobile-v0.1.1
+## v0.1.3 — 2026-12-28
 
-- Added offline extraction and command matching for React Native, Swift and Kotlin.
-- Added the mobile setup command, a single-file Trainer export, an Xcode demo and an Android archive.
-- Included automatic field recovery and a fix for hyphenated invoice numbers.
+- Use a prebuilt cartridge by name with the matching schema from `@rosswaycaster/funcs/schemas`. Standard and Pro now load the matching tier. Light and intent keep their existing filenames.
+- Added `funcs-mobile setup --cartridge invoice` and matching setup for booking, support, editor and commerce. The native libraries are unchanged.
+- Updated Playground examples, timing and model sizes. The docs now show automatic downloads first and group manual setup under offline deployment.
+
+## v0.1.2 — 2026-12-28
+
+- The JavaScript and React Native npm packages now share a release version. React Native retains the v0.1.1 native binaries, which already include the extraction fixes below.
+- Classic now checks for missing fields by default, with or without a cartridge. Set `recoverMissing: false` to skip the checks. Custom confidence or presence thresholds, a disabled presence gate and learned corrections also skip them.
+- Fixed a case where Classic mistook part of a hyphenated invoice number for a measurement.
+
+## React Native v0.1.1 — 2026-12-27
+
+- Added a React Native package with synchronous Hermes helpers and offline neural sessions. iOS and Android use the same native Rust inference code and cartridges through Swift and Kotlin, with no WebView.
+- Added `npx funcs-mobile setup --demo` for a working extraction and command example, offline verification and automatic model bundling in React Native builds.
+- The browser Trainer and CLI export a mobile schema with the trained field order and cartridge filenames. Mobile setup can also import v0.1.1 CLI output directly.
+- Added a local Swift package, an Xcode demo with five on-device checks and a standalone Android archive for Kotlin apps.
 
 ## v0.1.1 — 2026-12-27
 
@@ -19,8 +32,8 @@ All notable changes to `funcs` are documented in this file.
 Initial public v0.1 release of **Funcs (`funcs.com`)**.
 
 ### Highlights
-- **Focused root API (`'funcs'`):** `extract` (`extract()`, `extract.async()`, `extract.create()`), `intent` (`intent()`, `intent.create()`), `configure()`, and `preload()`.
-- **Deterministic utilities (`'funcs/core'`):** `resolve`, `targets`, `quantities`, `normalizeQuantity`, `split`, `splitClauses`, `direction`, `pipe`, and `compose`.
+- **Focused root API (`'@rosswaycaster/funcs'`):** `extract` (`extract()`, `extract.async()`, `extract.create()`), `intent` (`intent()`, `intent.create()`), `configure()`, and `preload()`.
+- **Deterministic utilities (`'@rosswaycaster/funcs/core'`):** `resolve`, `targets`, `quantities`, `normalizeQuantity`, `split`, `splitClauses`, `direction`, `pipe`, and `compose`.
 - **Zero runtime dependencies:** `< 140 KB` packed npm tarball, zero `onnxruntime-web`, browser WebGPU compute shaders + `#![no_std]` Rust WASM SIMD128 fallback (`0` host imports) + Node `>= 24`.
 - **3-file `.func` format:** Quantized `*.base.func` encoders (`light`, `standard`, `pro`, `intent`), `< 105 KB` hot-swappable `*.func` domain cartridges (`booking`, `invoice`, `support`, `editor`, `commerce`), and `4–16 KB` `.mem.func` `.learn()` persistence.
 - **2-mirror delivery & CLI:** Automatic SHA-256 + CRC32 verified delivery from Hugging Face Hub (`rosswaycaster/funcs-v0.1`, Browser + Node CORS CDN) with Node/CLI failover to GitHub Releases (`v0.1.0`), plus `npx @rosswaycaster/funcs pull | inspect | verify`.

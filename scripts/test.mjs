@@ -3,7 +3,7 @@
  * Black-box v0.1 Acceptance & Regression Test Suite for Funcs (`SPEC.md` §9).
  *
  * Covers:
- *   1. Cleanliness, source formatting, zero-node/ORT/jargon guards, build & tarball (< 140 KB)
+ *   1. Cleanliness, source formatting, zero-node/ORT/jargon guards, build & tarball (< 150 KB)
  *   2. Sync extract() + funcs/core deterministic tests (< 1 ms, 0 WASM loads, TypeError & pollution guards)
  *   3. WASM kernel checks (0 host imports, FLAG_EMBED_ONLY, verifyGolden <= 1e-4, 500-call 0 B growth)
  *   4. .mem.func (FMEM v1) f32/int8 round-trip, constant size, ||A_t||_op <= 1.0, tamper rejection
@@ -375,7 +375,7 @@ function buildSyntheticEmbedOnlyFnc2(crc32Fn, {
 }
 
 // ---------------------------------------------------------------------------
-// 1. Cleanliness, Build, Tarball (< 140 KB) & Zero-Jargon Guardrails
+// 1. Cleanliness, Build, Tarball (< 150 KB) & Zero-Jargon Guardrails
 // ---------------------------------------------------------------------------
 
 test('1a. Clean human-readable source, zero dropped modules, and zero node:/ORT/jargon leaks', () => {
@@ -502,7 +502,7 @@ test('1a. Clean human-readable source, zero dropped modules, and zero node:/ORT/
   }
 })
 
-test('1b. npm run build -> dist/, vercel.json validity, & npm pack --dry-run --json (< 140 KB, clean allowlist)', () => {
+test('1b. npm run build -> dist/, vercel.json validity, & npm pack --dry-run --json (< 150 KB, clean allowlist)', () => {
   const pkg = JSON.parse(readText('package.json'))
   assert.equal(pkg.name, '@rosswaycaster/funcs')
   assert.equal(pkg.version, JSON.parse(readText('models.manifest.json')).version)
@@ -537,8 +537,8 @@ test('1b. npm run build -> dist/, vercel.json validity, & npm pack --dry-run --j
   assert.ok(Array.isArray(packArr) && packArr.length === 1)
   const info = packArr[0]
 
-  console.log(`npm pack --dry-run size: ${info.size} B (unpacked: ${info.unpackedSize} B, limit < 140,000 B)`)
-  assert.ok(info.size < 140_000, `Tarball size ${info.size} B must be < 140,000 B`)
+  console.log(`npm pack --dry-run size: ${info.size} B (unpacked: ${info.unpackedSize} B, limit < 150,000 B)`)
+  assert.ok(info.size < 150_000, `Tarball size ${info.size} B must be < 150,000 B`)
 
   const packedPaths = new Set((info.files || []).map(f => f.path))
   for (const reqPath of [
@@ -558,6 +558,8 @@ test('1b. npm run build -> dist/, vercel.json validity, & npm pack --dry-run --j
     'dist/core.mjs',
     'types/index.d.ts',
     'types/core.d.ts',
+    'types/schemas.d.ts',
+    'dist/schemas.mjs',
     'package.json'
   ]) {
     assert.ok(packedPaths.has(reqPath), `Tarball missing allowlisted entry: ${reqPath}`)

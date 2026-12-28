@@ -11,7 +11,7 @@ self.onmessage = async ({ data }) => {
       postMessage({ type: 'output', fields })
       return
     }
-    const task = prepareTask(data.task)
+    const task = prepareTask(data.task, false, 'classic')
     configure({ backend: 'wasm', modelBaseUrl: data.modelBaseUrl })
     const predictions = {}
     model = await trainTier(task, data.tier, (stage, percent) => {

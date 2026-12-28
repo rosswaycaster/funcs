@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 process.chdir(fileURLToPath(new URL('.', import.meta.url)))
 mkdirSync('dist', { recursive: true })
 for (const name of ['LICENSE', 'NOTICES.txt', 'models.manifest.json']) copyFileSync('../' + name, name)
+copyFileSync('../site/data/schemas.mjs', 'dist/schemas.mjs')
 copyFileSync('../types/index.d.ts', 'dist/shared.d.ts')
 copyFileSync('../types/core.d.ts', 'dist/core.d.ts')
 copyFileSync('src/index.d.ts', 'dist/index.d.ts')

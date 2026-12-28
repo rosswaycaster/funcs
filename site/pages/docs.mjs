@@ -130,7 +130,7 @@ function selectDoc(doc) {
   $('doc-kind').hidden = doc.id !== 'normalizeQuantity'
   $('doc-kind').value = 'duration'
   run.disabled = false
-  $('doc-try-mode-pill').textContent = doc.tryMode === 'lazy' ? '~18 MB uncached' : 'Runs locally'
+  $('doc-try-mode-pill').textContent = doc.tryMode === 'lazy' ? '17.9 MB on first use' : 'Runs locally'
   if (doc.tryMode === 'sync') runDocSandbox()
   else result.textContent = 'Run to load the model and match a command.'
 }

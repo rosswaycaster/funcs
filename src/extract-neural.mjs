@@ -20,7 +20,7 @@ import {
   remapFmemMatrix,
   softmax4
 } from './guard.mjs'
-import { getConfig, resolveBinaryResource, resolveModelAssets } from './models.mjs'
+import { getConfig, MANIFEST, resolveBinaryResource, resolveModelAssets } from './models.mjs'
 import {
   FLAG_COMPACT_DESC,
   FLAG_FIELD_BANK,
@@ -2114,6 +2114,24 @@ async function createExtractLearnAttachment({
   }
 }
 
+async function extractionCartridge(source, schema, opts) {
+  const bytes = await resolveBinaryResource(source, {
+    tier: opts.tier, signal: opts.signal, onProgress: opts.onProgress
+  })
+  // Original prebuilt files store ordered field descriptors without prompts.
+  // Required flags are app policy and can change independently of training.
+  if (typeof source === 'string' && Object.hasOwn(MANIFEST.cartridges, source) &&
+      MANIFEST.cartridges[source].name === source) {
+    const expected = parsePltc(bytes).jsValidators.fields
+    const fields = flattenSchemaForNeural(schema)
+    if (fields.length !== expected.length || fields.some(({ path, spec }, i) =>
+      path !== expected[i].path || spec.type !== expected[i].type || spec.unit !== expected[i].unit ||
+      (spec.type === 'enum' && JSON.stringify(spec.values) !== JSON.stringify(expected[i].values))
+    )) throw new Error('Cartridge schema mismatch. Use the matching schema from @rosswaycaster/funcs/schemas.')
+  }
+  return bytes
+}
+
 /**
  * Asynchronous neural + neuro-symbolic schema extraction (`extract.async()`).
  */
@@ -2122,7 +2140,8 @@ export async function extractAsync(text, schema, opts = {}) {
   if (opts.semantic === false) return extract(text, schema, opts)
   if (!text.trim()) return makeEmptyInputResult()
 
-  const cartridge = opts.cartridge ? await resolveBinaryResource(opts.cartridge, {signal:opts.signal}) : null
+  opts = { ...opts, tier: opts.tier ?? getConfig().defaultTier }
+  const cartridge = opts.cartridge ? await extractionCartridge(opts.cartridge, schema, opts) : null
   const engine = await loadNeuralExtractEngine(opts)
   if (opts.cartridge) {
     engine.loadCartridge(cartridge, schema)
@@ -2136,7 +2155,8 @@ export async function extractAsync(text, schema, opts = {}) {
  */
 export async function createExtractor(schema, opts = {}) {
   validateExtractInputs('', schema)
-  const cartridge = opts.cartridge ? await resolveBinaryResource(opts.cartridge, {signal:opts.signal}) : null
+  opts = { ...opts, tier: opts.tier ?? getConfig().defaultTier }
+  const cartridge = opts.cartridge ? await extractionCartridge(opts.cartridge, schema, opts) : null
   const fieldNames = flattenSchemaForNeural(schema).map(field => field.path)
   let engine = await loadNeuralExtractEngine({ ...opts, isolated: true })
   if (opts.cartridge) {
@@ -2203,7 +2223,7 @@ export async function createExtractor(schema, opts = {}) {
         engine.destroy?.()
         engine = wasmEngine
       }
-      return engine.loadCartridge(await resolveBinaryResource(bytesOrUrl, { signal: opts.signal }), schema)
+      return engine.loadCartridge(await extractionCartridge(bytesOrUrl, schema, opts), schema)
     },
 
     dispose() {

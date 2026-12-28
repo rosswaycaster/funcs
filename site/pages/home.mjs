@@ -45,10 +45,10 @@ const menu = [
 
 const examples = {
   extract: [
-    'Book a 2h30m session for nadia@northstar.io by 2027-07-12. Budget: $250. Priority: high.',
-    'Send a quote to leo@studio.co for $1,200 by 2027-03-05. Allow 45 minutes, priority medium.',
+    'Book a 2h30m session for nadia@example.com by 2027-07-12. Budget: $250. Priority: high.',
+    'Send a quote to leo@example.com for $1,200 by 2027-03-05. Allow 45 minutes, priority medium.',
     'I need this by 2027-01-18. Contact alex@example.com. Budget still pending.',
-    'Budget is 640 USD for 3h. Email team@cove.io by 2027-09-30. Priority: low.'
+    'Budget is 640 USD for 3h. Email team@example.com by 2027-09-30. Priority: low.'
   ],
   intent: menu.slice(0, featuredCount).map(command => command.example)
 }
@@ -230,7 +230,7 @@ function refresh() {
   $('hero-question').textContent = ''
   if (loading) return promptIntent('Loading the intent model on this device…', 'loading')
   if (!text.trim()) return promptIntent('Type a request to match it to an editor command.', '')
-  if (!palette) return promptIntent('Loads the intent model (~18 MB uncached), then matches as you edit.', '')
+  if (!palette) return promptIntent('17.9 MB on first use. Matches update as you edit.', '')
   promptIntent('Matching your request…', 'matching')
   timer = setTimeout(() => matchIntent(id, options), 180)
 }

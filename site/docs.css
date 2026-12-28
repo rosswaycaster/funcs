@@ -213,13 +213,13 @@
 #training .code-card + p { margin-top: 16px; }
 #training details { border-top: 1px solid var(--border); padding-block: 16px; }
 #training summary { cursor: pointer; font-weight: 590; }
-#training summary:hover, #training .doc-columns a, #training details a, #cli td a { color: var(--funcs-brick-red-shadow); }
+#training summary:hover, #training p a, #training .doc-columns a, #training details a, #cli td a { color: var(--funcs-brick-red-shadow); }
 #training details[open] summary { margin-bottom: 12px; }
 #training .code-card { max-width: 100%; }
 #training .doc-columns > div { min-width: 0; }
 
 #mobile .doc-header { justify-content: space-between; margin-bottom: 12px; }
-#mobile details { border-top: 1px solid var(--border); padding-block: 18px; scroll-margin-top: 88px; }
+#mobile details { border-top: 1px solid var(--border); padding-block: 18px; }
 #mobile summary { font-weight: 640; font-size: 19px; cursor: pointer; }
 #mobile summary:hover, #mobile p a { color: var(--funcs-brick-red-shadow); }
 #mobile details[open] summary { margin-bottom: 12px; }
@@ -228,3 +228,6 @@
 #mobile .doc-columns > div { min-width: 0; }
 #mobile .code-card { margin-bottom: 16px; max-width: 100%; }
 #mobile .code-block { overflow-wrap: normal; }
+
+.docs-install { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 20px; margin: 0 0 28px; color: var(--ink-subtle); font-size: 15px; }
+.docs-install > code { padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; color: var(--ink); background: white; overflow-wrap: anywhere; }

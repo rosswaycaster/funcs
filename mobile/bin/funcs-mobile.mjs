@@ -12,6 +12,7 @@ const help = `Run from your React Native app directory with Node.js 22 or later.
   npx funcs-mobile setup --demo                Add the coffee demo to the default setup
   npx funcs-mobile setup light                 Install only the Light extractor
   npx funcs-mobile setup pro intent            Install Pro and intent
+  npx funcs-mobile setup pro --cartridge invoice  Bundle a prebuilt invoice task
   npx funcs-mobile setup --task hikes.trained  Import a trained task and its models
   npx funcs-mobile setup --task birding.mobile.json  Import browser Trainer downloads
   npx funcs-mobile verify [directory]          Check installed files offline
@@ -20,6 +21,7 @@ Choose light, standard, pro, intent or all. Intent includes editor.func.
   --demo        Include the built-in coffee task. Requires Light. Omit --task.
   --task PATH   Import a funcs train folder or a .mobile.json Trainer download.
                 Select tiers to limit the import.
+  --cartridge NAME  Include booking, invoice, support, editor or commerce.
   --source DIR  Use a local directory of model files without network requests.
   --out DIR     Write to this directory instead of ./funcs.
 
@@ -88,7 +90,8 @@ async function download(entry, url) {
 async function modelBytes(entry, source) {
   if (source) return checked(entry, await localFile(source, entry.file))
   const errors = []
-  for (const mirror of manifest.mirrors) {
+  const mirrors = entry.base && entry.file.startsWith(entry.base + '-') ? manifest.cartridgeMirrors : manifest.mirrors
+  for (const mirror of mirrors) {
     const url = new URL(entry.file, mirror)
     try {
       const bytes = await download(entry, url)
@@ -97,7 +100,7 @@ async function modelBytes(entry, source) {
     } catch (err) {
       const message = err.cause?.message ?? err.message
       errors.push(url.hostname + ' ' + message)
-      if (errors.length < manifest.mirrors.length) console.warn('Retrying ' + entry.file + ' on the next mirror.')
+      if (errors.length < mirrors.length) console.warn('Retrying ' + entry.file + ' on the next mirror.')
     }
   }
   throw Error('Could not download ' + entry.file + ' (' + errors.join(', ') +
@@ -181,20 +184,50 @@ async function taskFiles(input, selected) {
   return { output, taskFile, tier: Object.keys(files)[0] }
 }
 
-async function setup(dir, models, { source, task, demo }) {
+async function setup(dir, models, { source, task, demo, cartridge }) {
   for (const name of models) {
     if (name !== 'all' && !tiers.includes(name)) throw Error('Choose light, standard, pro, intent or all.')
   }
   const selected = new Set(models.includes('all') ? tiers : models)
+  if (cartridge) {
+    if (task || demo) throw Error('Choose one of --cartridge, --demo or --task.')
+    if (!['booking', 'invoice', 'support', 'editor', 'commerce'].includes(cartridge)) {
+      throw Error('Choose booking, invoice, support, editor or commerce.')
+    }
+    if (!selected.size) selected.add(manifest.cartridges[cartridge].base)
+  }
   if (demo) {
     if (task) throw Error('Choose either --demo or --task.')
     if (selected.size && !selected.has('light')) throw Error('The coffee demo requires Light. Run npx funcs-mobile setup --demo.')
     task = fileURLToPath(new URL('../example/coffee/', import.meta.url))
   }
   if (!selected.size && (!task || demo)) selected.add('light').add('intent')
-  const imported = task ? await taskFiles(task, selected) : null
+  let imported = task ? await taskFiles(task, selected) : null
+  const entries = assets(selected)
+  if (cartridge) {
+    const files = {}
+    for (const tier of selected) {
+      const entry = manifest.cartridges[tier + '-' + cartridge]
+      if (!entry) continue
+      if (tier === 'intent') entries.add(manifest.cartridges[cartridge])
+      else {
+        files[tier] = entry.file
+        entries.add(entry)
+      }
+    }
+    if (!Object.keys(files).length) {
+      if (!selected.has('intent') || manifest.cartridges[cartridge].base !== 'intent') {
+        throw Error('No matching model for ' + cartridge)
+      }
+    } else {
+      const schemas = await import('../dist/schemas.mjs')
+      const taskFile = cartridge + '.mobile.json'
+      const bytes = Buffer.from(JSON.stringify({ schema: schemas[cartridge], files }, null, 2) + '\n')
+      imported = { taskFile, tier: Object.keys(files)[0], output: new Map([[taskFile, bytes]]) }
+    }
+  }
   const extra = imported?.output ?? new Map()
-  const plan = [...assets(selected), ...Array.from(extra, ([file, bytes]) => ({
+  const plan = [...entries, ...Array.from(extra, ([file, bytes]) => ({
     file, rawBytes: bytes.length, sha256: digest(bytes)
   }))]
   await mkdir(dir, { recursive: true })
@@ -255,6 +288,7 @@ async function verify(dir) {
     checked(entry, await localFile(dir, entry.file))
     console.log('Verified ' + entry.file)
   }
+  if (files.includes('commerce.func')) checked(manifest.cartridges.commerce, await localFile(dir, 'commerce.func'))
   for (const file of files.filter(name => name.endsWith('.mobile.json'))) {
     const task = JSON.parse(await localFile(dir, file))
     if (!record(task?.schema) || !record(task.files) || !Object.keys(task.files).length) {
@@ -263,7 +297,14 @@ async function verify(dir) {
     for (const [tier, cartridge] of Object.entries(task.files)) {
       if (!Object.hasOwn(dimensions, tier) || !selected.includes(tier)) throw Error('Missing model for ' + file + ' (' + tier + ')')
       if (typeof cartridge !== 'string' || !/^[\w-]+\.func$/.test(cartridge)) throw Error('Invalid cartridge in ' + file)
-      checkCartridge(await localFile(dir, cartridge, 256000), tier, task.schema, cartridge)
+      const bytes = await localFile(dir, cartridge, 256000)
+      const name = file.slice(0, -'.mobile.json'.length)
+      const entry = manifest.cartridges[tier + '-' + name]
+      if (entry && entry.file === cartridge && digest(bytes) === entry.sha256) {
+        // Prebuilt schemas can contain nested records and arrays.
+        const schemas = await import('../dist/schemas.mjs')
+        if (JSON.stringify(task.schema) !== JSON.stringify(schemas[name])) throw Error('Mismatched schema in ' + file)
+      } else checkCartridge(bytes, tier, task.schema, cartridge)
       console.log('Checked ' + file + ' with ' + cartridge)
     }
   }
@@ -274,7 +315,7 @@ async function main() {
     allowPositionals: true,
     options: {
       help: { type: 'boolean', short: 'h' }, demo: { type: 'boolean' },
-      source: { type: 'string' }, out: { type: 'string' }, task: { type: 'string' }
+      cartridge: { type: 'string' }, source: { type: 'string' }, out: { type: 'string' }, task: { type: 'string' }
     }
   })
   if (values.help || !command) return console.log(help)
@@ -282,7 +323,7 @@ async function main() {
     if (value === '') throw Error('Provide a directory for --' + option + '.')
   }
   if (command === 'setup') return setup(resolve(values.out ?? 'funcs'), args, values)
-  if (command === 'verify' && args.length <= 1 && !values.source && !values.task && !values.demo && !(args.length && values.out)) {
+  if (command === 'verify' && args.length <= 1 && !values.source && !values.task && !values.cartridge && !values.demo && !(args.length && values.out)) {
     return verify(resolve(args[0] ?? values.out ?? 'funcs'))
   }
   throw Error('Use setup [models] or verify [directory].')

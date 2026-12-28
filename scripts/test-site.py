@@ -380,8 +380,10 @@ def run_desktop_landing_interactions(page, base_url: str, screenshot_dir: str | 
     assert page.locator('#hero-spans mark.span-hit').count() >= 4
     hero_json_text = page.locator('#hero-json').text_content() or ''
     assert page.locator('#hero-status-pill').inner_text() == 'resolved'
-    assert 'nadia@northstar.io' in hero_json_text
+    assert 'nadia@example.com' in hero_json_text
+    assert 'nadia@example.com' in page.locator('#hero-spans').inner_text()
     hero_code_text = page.locator('#hero-code').text_content() or ''
+    assert 'nadia@example.com' in hero_code_text
     assert "from '@rosswaycaster/funcs'" in hero_code_text
     assert page.locator('#install-copy-btn code').inner_text() == 'npm install @rosswaycaster/funcs'
     assert 'extract' in hero_code_text and 'contact' in hero_code_text
@@ -409,7 +411,11 @@ def run_desktop_landing_interactions(page, base_url: str, screenshot_dir: str | 
     columns = table.locator('thead th').all_text_contents()[1:]
     assert columns == ['Size', 'Median time', 'Precision', 'Recall']
     assert 'F1' not in page.locator('#benchmarks').inner_text()
-    assert '192 synthetic' in page.locator('#score-context').inner_text()
+    assert page.locator('.architecture dt').all_text_contents() == ['Model', 'Cartridge', 'Saved corrections']
+    assert page.locator('#score-context').inner_text().startswith(
+        'Tested on 192 synthetic bookings, invoices and support tickets.'
+    )
+    assert page.locator('#score-context a[href="/docs#training"]').inner_text() == 'cartridge'
     assert ' '.join(page.locator('#score-definitions').inner_text().split()) == (
         'Precision is the share of returned values that were correct. '
         'Recall is the share of expected values the model found.'
@@ -417,12 +423,12 @@ def run_desktop_landing_interactions(page, base_url: str, screenshot_dir: str | 
     assert page.locator('#score-method').inner_text() == 'Try the Funcs models in the Playground'
     assert page.locator('#benchmarks [data-sample], #score-recovery').count() == 0
     scores = [
-        ('Funcs Light', '9.4 MB', '90 ms', 552, 744),
-        ('Funcs Light + cartridge', '9.5 MB', '74 ms', 1117, 1194),
-        ('Funcs Standard', '17.5 MB', '232 ms', 665, 976),
-        ('Funcs Standard + cartridge', '17.7 MB', '168 ms', 1141, 1201),
-        ('Funcs Pro', '36.9 MB', '745 ms', 661, 887),
-        ('Funcs Pro + cartridge', '37.1 MB', '513 ms', 1174, 1217),
+        ('Funcs Light', '11.3 MB', '90 ms', 552, 744),
+        ('Funcs Light + cartridge', '11.4 MB', '74 ms', 1117, 1194),
+        ('Funcs Standard', '19.4 MB', '232 ms', 665, 976),
+        ('Funcs Standard + cartridge', '19.5 MB', '168 ms', 1141, 1201),
+        ('Funcs Pro', '38.8 MB', '745 ms', 661, 887),
+        ('Funcs Pro + cartridge', '39.0 MB', '513 ms', 1174, 1217),
         ('GLiNER2 Base', '834 MB', '110 ms', 1131, 1366),
         ('Qwen3 4B', '2.26 GB', '2,845 ms', 1167, 1349),
     ]
@@ -568,19 +574,37 @@ def run_desktop_playground_interactions(page, base_url: str, screenshot_dir: str
         selected = source.evaluate('el => el.value.slice(el.selectionStart, el.selectionEnd)')
         assert selected and selected in row.get_attribute('title')
 
+    def check_schema_columns():
+        rows = page.locator('#schema-fields > *')
+        columns = rows.evaluate_all('rows => rows.map(row => Array.from(row.children, cell => cell.getBoundingClientRect().left))')
+        assert len(columns) > 1 and len(columns[0]) == 3
+        assert all(cols == columns[0] for cols in columns)
+        assert rows.locator('input[type=checkbox]:enabled').count() == len(columns)
+
+    def required(field):
+        return page.locator('#schema-fields label').filter(has=page.get_by_text(field, exact=True)).locator('input')
+
+    def wait_extraction(status):
+        page.wait_for_function("status => document.getElementById('ext-status-pill').textContent === status", arg=status, timeout=10000)
+
+
     # --- 1. EXTRACT (#pane-extract) ---
     assert page.locator('#runtime-pill').get_attribute('data-wasm') == 'lazy'
-    assert page.locator('#model-detail').is_hidden()
+    assert page.locator('#model-name').inner_text() == 'No model needed'
+    assert 'JavaScript rules' in page.locator('#model-detail').inner_text()
+    assert page.locator('#model-size').is_hidden()
+    assert page.locator('#schema-options[open]').count() == 1
+    assert page.locator('#ext-engine-group, [data-ext-engine]').count() == 0
+    check_schema_columns()
     assert page.locator('#cmdk-size').text_content() == '18.0 MB total'
     check_source()
     ext_sync_json = page.locator('#ext-json').text_content() or ''
-    assert 'resolved' in ext_sync_json and 'nadia@northstar.io' in ext_sync_json
+    assert 'resolved' in ext_sync_json and 'nadia@example.com' in ext_sync_json
 
     source = page.locator('#ext-input')
     source.fill('🚀 ' + source.input_value().replace('250 USD', 'pending'))
     check_source()
     assert 'budget' in page.locator('#ext-message').inner_text()
-    page.locator('#schema-options summary').click()
     budget = page.locator('#schema-fields label').filter(has_text='budget').locator('input')
     budget.uncheck()
     assert page.locator('#ext-status-pill').text_content() == 'resolved'
@@ -588,7 +612,6 @@ def run_desktop_playground_interactions(page, base_url: str, screenshot_dir: str
     assert 'required: false' in page.locator('#ext-code').inner_text()
     page.keyboard.press('Escape')
     budget.check()
-    page.locator('#schema-options summary').click()
     page.locator('#ext-reset').click()
     page.locator('#pane-extract [data-view=json]').click()
     assert '250' in page.locator('#ext-json').inner_text()
@@ -596,6 +619,14 @@ def run_desktop_playground_interactions(page, base_url: str, screenshot_dir: str
 
     # Choosing a booking automatically runs its cartridge.
     page.locator('[data-example="booking"]').click()
+    assert page.locator('#model-name').inner_text() == 'Funcs Light + booking cartridge'
+    page.wait_for_function("document.querySelector('#ext-banner').textContent.endsWith(' ms')")
+    assert re.fullmatch(r'[0-9.]+ ms', page.inner_text('#ext-banner'))
+    assert 'Setup took' in page.get_attribute('#ext-banner', 'title')
+    check_schema_columns()
+    assert page.locator('#schema-fields input').count() == 12
+    assert page.locator('#schema-fields input:checked').count() == 3
+    assert page.locator('#schema-options[open]').count() == 1
     page.wait_for_function(
         "document.getElementById('ext-json').textContent.includes('ORD-5501')",
         timeout=30000,
@@ -609,6 +640,24 @@ def run_desktop_playground_interactions(page, base_url: str, screenshot_dir: str
     if screenshot_dir:
         page.screenshot(path=str(Path(screenshot_dir) / 'desktop_playground_extract.png'))
 
+    # The cartridge stays loaded when editing required fields, even on nested paths.
+    booking_text = source.input_value()
+    source.fill(booking_text.replace(' for Nadia Chen', ''))
+    page.locator('#ext-run').click()
+    wait_extraction('partial')
+    assert 'customer' in page.locator('#ext-message').inner_text()
+    required('customer').uncheck()
+    wait_extraction('resolved')
+    assert 'required: false' in page.locator('#ext-code').text_content().split('customer: {')[1].split('}')[0]
+    source.fill(booking_text.replace(', postal code 97209', ''))
+    required('destination.postalCode').check()
+    wait_extraction('partial')
+    assert 'destination.postalCode' in page.locator('#ext-message').inner_text()
+    required('destination.postalCode').uncheck()
+    wait_extraction('resolved')
+    page.locator('#ext-reset').click()
+    wait_extraction('resolved')
+
     # Verify invoice.func & support.func tabs work cleanly
     for domain_key, expected_token in [('invoice', 'RCP-8812'), ('support', 'SUP-912')]:
         page.locator(f'[data-example="{domain_key}"]').click()
@@ -618,6 +667,17 @@ def run_desktop_playground_interactions(page, base_url: str, screenshot_dir: str
             timeout=30000,
         )
         check_source()
+        assert page.locator('#model-name').inner_text() == f'Funcs Light + {domain_key} cartridge'
+        assert 'trained on examples' in page.locator('#model-detail').inner_text()
+        check_schema_columns()
+        assert page.locator('#schema-options[open]').count() == 1
+        if domain_key == 'support':
+            source.fill(source.input_value().replace(' do not escalate.', ''))
+            required('escalationNeeded').check()
+            wait_extraction('partial')
+            assert 'escalationNeeded' in page.locator('#ext-message').inner_text()
+            required('escalationNeeded').uncheck()
+            wait_extraction('resolved')
         if domain_key == 'invoice':
             page.locator('#ext-fields summary', has_text='lineItems').click()
             page.locator('#ext-fields button', has_text='Espresso Filter Packs').click()
@@ -630,10 +690,16 @@ def run_desktop_playground_interactions(page, base_url: str, screenshot_dir: str
             assert len(colors) > 10 and len({color for color, _ in colors}) == len(colors)
             assert all(color == mark for color, mark in colors)
             id_color = page.locator('#ext-fields button', has_text='invoiceNumber').get_attribute('data-color')
+            source.fill(source.input_value().replace('@ $18.00 = ', '').replace('@ $24.00 = ', ''))
+            required('lineItems[].unitPrice').check()
+            wait_extraction('partial')
+            assert 'lineItems[0].unitPrice' in page.locator('#ext-message').inner_text()
+            required('lineItems[].unitPrice').uncheck()
+            wait_extraction('resolved')
             # The default and the copyable example should both work without a preview switch.
             assert page.locator('#ext-recovery, #ext-recovery-option').count() == 0
             assert 'Recover missing fields' not in page.locator('#pane-extract').inner_text()
-            assert page.locator('#model-detail').inner_text() == 'Funcs Light · 11.4 MB total'
+            assert page.locator('#model-size').inner_text() == '11.4 MB total'
             page.locator('#ext-presets').select_option(label='Short invoice')
             page.wait_for_function("document.getElementById('ext-json').textContent.includes('F137')")
             short = json.loads(page.locator('#ext-json').text_content())['fields']
@@ -668,53 +734,43 @@ def run_desktop_playground_interactions(page, base_url: str, screenshot_dir: str
             })""")
             assert len(colors) > 24 and len({color for color, _, _ in colors}) == len(colors)
             assert all(color == mark and matches for color, mark, matches in colors)
-            # The hyphenated identifier must resolve in General AI, without a cartridge.
-            page.locator('[data-ext-engine="zeroshot"]').click()
+            # The Net 30 example and its code use the same invoice cartridge.
             page.locator('#ext-presets').select_option(label='Net 30 invoice')
             page.wait_for_function("document.getElementById('ext-json').textContent.includes('INV-2026-104')")
             invoice = json.loads(page.locator('#ext-json').text_content())
             assert invoice['status'] == 'resolved' and invoice['fields']['invoiceNumber'] == 'INV-2026-104'
-            assert page.locator('#model-detail').inner_text() == 'Funcs Light · 11.3 MB total'
             code = page.locator('#ext-code').text_content()
-            assert 'await extract.async(' in code and 'recoverMissing' not in code and 'cartridge:' not in code
+            assert 'await extract.create(' in code and 'recoverMissing' not in code
+            assert "cartridge: 'invoice'" in code
             assert page.locator('#ext-fields button', has_text='invoiceNumber').get_attribute('data-color') == id_color
             page.locator('#ext-fields button', has_text='invoiceNumber').click()
             assert source.evaluate('el => el.value.slice(el.selectionStart, el.selectionEnd)') == 'INV-2026-104'
 
-    # Switch to zeroshot (light.base.func) -> verify execution
-    page.locator('[data-example="booking"]').click()
-    page.locator('[data-ext-engine="zeroshot"]').click()
-    page.locator('#ext-run').click()
-    page.wait_for_function(
-        """() => {
-          const banner = document.getElementById('ext-banner').textContent;
-          const raw = document.getElementById('ext-json').textContent.trim();
-          if (!raw || /loading|running/i.test(banner)) return false;
-          try {
-            const parsed = JSON.parse(raw);
-            return ['resolved', 'partial', 'unknown', 'escalate'].includes(parsed.status);
-          } catch {
-            return false;
-          }
-        }""",
-        timeout=30000,
-    )
+    # Switching back to notes restores the rules example.
+    page.locator('[data-example="notes"]').click()
+    assert page.locator('#model-name').inner_text() == 'No model needed'
+    assert page.locator('#ext-teach-drawer').is_hidden()
+    assert page.locator('#ext-run').is_hidden()
+    assert 'cartridge:' not in page.locator('#ext-code').text_content()
     check_source()
 
-    # Switch back to cartridge -> run .learn() -> verify updated memory + download + reset
-    page.locator('[data-ext-engine="cartridge"]').click()
+    # Return to bookings and verify learning, memory download and reset.
+    page.locator('[data-example="booking"]').click()
     page.wait_for_function(
         "document.getElementById('ext-json').textContent.includes('ORD-5501')",
         timeout=25000,
     )
 
+    assert not required('customer').is_checked()
+    required('customer').check()
+    wait_extraction('resolved')
     is_drawer_open = page.locator('#ext-teach-drawer').evaluate('el => el.open')
     if not is_drawer_open:
         page.locator('#ext-teach-drawer summary').click()
     page.locator('#ext-learn-span').fill('Leave at dock B')
     page.locator('#ext-learn-run').click()
     page.wait_for_function(
-        "!document.getElementById('ext-mem-badge').textContent.includes('0 B saved')",
+        "document.getElementById('ext-mem-badge').textContent.includes('KB in this tab')",
         timeout=25000,
     )
     page.wait_for_function(
@@ -724,6 +780,10 @@ def run_desktop_playground_interactions(page, base_url: str, screenshot_dir: str
         }""",
         timeout=25000,
     )
+    before_toggle = page.locator('#ext-mem-badge').inner_text()
+    required('customer').uncheck()
+    page.wait_for_function("document.getElementById('ext-json').textContent.includes('ORD-5501')")
+    assert page.locator('#ext-mem-badge').inner_text() == before_toggle
     with page.expect_download() as ext_dl_info:
         page.locator('#ext-mem-dl').click()
     ext_dl = ext_dl_info.value
@@ -731,7 +791,7 @@ def run_desktop_playground_interactions(page, base_url: str, screenshot_dir: str
 
     page.locator('#ext-mem-reset').click()
     page.wait_for_function(
-        "document.getElementById('ext-mem-badge').textContent.includes('0 B saved')",
+        "document.getElementById('ext-mem-badge').textContent.includes('No corrections')",
         timeout=15000,
     )
 
@@ -925,6 +985,12 @@ def run_desktop_docs_interactions(page, base_url: str, screenshot_dir: str | Non
 
     page.click('a[href="#training"]')
     assert page.locator('#training a[href="/trainer"]').count() >= 1
+    assert page.locator('#training a[href="/playground#invoice"]').count() == 1
+    assert page.locator('#training a[href="/playground#booking"]').count() == 1
+    comparison = page.locator('#training details').filter(has_text='LoRA')
+    comparison.locator('summary').click()
+    assert comparison.locator('p').is_visible()
+    comparison.locator('summary').click()
     assert 'npx funcs train init hikes.json' in page.inner_text('#training')
     assert 'extract.create' in page.text_content('#cli-use-code')
     assert page.locator('#mobile [data-mobile-copy]').count() == 6
@@ -984,11 +1050,40 @@ def run_desktop_docs_interactions(page, base_url: str, screenshot_dir: str | Non
     specs_text = page.locator('#specs').inner_text()
     combined = f'{cli_text}\n{specs_text}'
     assert 'npx @rosswaycaster/funcs pull' in cli_text, 'Missing npx @rosswaycaster/funcs pull in #cli'
-    assert 'npm install @rosswaycaster/funcs' in cli_text, 'Missing scoped npm install in #cli'
+    assert page.locator('.docs-install > code').inner_text() == 'npm install @rosswaycaster/funcs'
+    assert 'Self-hosting & offline deployment' in cli_text
+    assert "cartridge: 'invoice'" in page.locator('#prebuilt-example').text_content()
+    assert '@rosswaycaster/funcs/schemas' in page.locator('#prebuilt-example').text_content()
     assert 'github.com/rosswaycaster/funcs' in combined, 'Missing GitHub Releases mirror in #cli/#specs'
     assert 'huggingface.co/rosswaycaster/' in combined, 'Missing Hugging Face mirror in #cli/#specs'
     check_forbidden_terms(combined, '/docs #cli/#specs')
     assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+
+
+def check_cached_invoice(page, url, requests):
+    # A fresh page removes in-memory engines. Only persistent browser storage
+    # can satisfy the second call while the model mirror is unavailable.
+    snippet = """async () => {
+      const { configure, extract } = await import('/dist/index.mjs')
+      const { invoice } = await import('/site/data/schemas.mjs')
+      configure({ modelBaseUrl: null, mirrors: [location.origin + '/funcs/'] })
+      const model = await extract.create(invoice, { cartridge: 'invoice' })
+      try {
+        const result = await model.run('Invoice INV-2026-104 from Northstar Paper Co. Total $432.00.')
+        return result.fields
+      } finally { model.dispose() }
+    }"""
+    page.goto(url + 'playground')
+    start = len(requests)
+    fields = page.evaluate(snippet)
+    assert fields['invoiceNumber'] == 'INV-2026-104' and fields['total'] == 432
+    for name in ['light.base.func', 'ettin.vocab.json', 'invoice.func']:
+        assert any(u.endswith('/funcs/' + name) for u in requests[start:]), name
+    page.reload()
+    page.route('**/funcs/**', lambda route: route.abort())
+    start = len(requests)
+    assert page.evaluate(snippet) == fields
+    assert not any('/funcs/' in u for u in requests[start:])
 
 
 def main():
@@ -1047,6 +1142,16 @@ def main():
                                 assert page.locator('.scores .with-cartridge th').all_text_contents() == [
                                     'Funcs Light + cartridge', 'Funcs Standard + cartridge', 'Funcs Pro + cartridge'
                                 ]
+                            if route in ('/', '/docs'):
+                                page.evaluate('document.fonts.ready')
+                                anchor = '#benchmarks' if route == '/' else '#training'
+                                page.locator(f'a[href="{anchor}"]').first.click()
+                                page.wait_for_url('**/' + ('docs' if route == '/docs' else '') + anchor)
+                                gap = page.locator(anchor).evaluate('''target =>
+                                    target.getBoundingClientRect().top -
+                                    document.querySelector('.site-header').getBoundingClientRect().bottom
+                                ''')
+                                assert -3 <= gap <= -1, f'{anchor} divider offset was {gap}px at width {width}'
                             if width <= 390 and route == '/trainer':
                                 page.click('#tr-load')
                                 page.wait_for_selector('#tr-list mark')
@@ -1084,6 +1189,7 @@ def main():
                     run_desktop_playground_interactions(page, url, screenshot_dir)
                     run_trainer(page, screenshot_dir)
                     run_desktop_docs_interactions(page, url, screenshot_dir)
+                    check_cached_invoice(page, url, requested_urls)
                     assert not errors, f'Browser errors during desktop interactive demos: {errors}'
                     assert any('/funcs/light.base.func' in u for u in requested_urls), (
                         'Expected localhost playground to fetch /funcs/light.base.func'

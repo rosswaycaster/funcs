@@ -795,7 +795,7 @@ intent.create = async function createIntentPalette(commands, config = {}) {
 
   let cartridgeRunner = null
   if (config.cartridge) {
-    const cartBytes = await resolveBinaryResource(config.cartridge, { signal: config.signal })
+    const cartBytes = await resolveBinaryResource(config.cartridge, { tier: 'intent', signal: config.signal, onProgress: config.onProgress })
     const cartInfo = inspectPltc(cartBytes)
     if (cartInfo.version !== 1) {
       throw new Error(`intent.create() requires a v1 .func cartridge (got v${cartInfo.version})`)

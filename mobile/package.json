@@ -1,6 +1,6 @@
 {
   "name": "@rosswaycaster/funcs-react-native",
-  "version": "0.1.1",
+  "version": "0.1.3",
   "description": "Offline extraction and intent routing with Funcs cartridges for React Native, Swift and Kotlin",
   "license": "MIT",
   "repository": {
@@ -19,6 +19,7 @@
     "FuncsMobile.podspec",
     "Package.swift",
     "dist/index.js",
+    "dist/schemas.mjs",
     "dist/*.d.ts",
     "dist/FuncsNative.xcframework",
     "dist/jniLibs",
@@ -65,7 +66,7 @@
     "build:android": "npm run build:js && bash build-android.sh",
     "aar": "bash android/build-aar.sh",
     "build": "npm run build:js && bash build-ios.sh && bash build-android.sh",
-    "prepack": "npm run build && npm run check:release",
+    "prepack": "node ../scripts/check-release-versions.mjs && npm run build && npm run check:release",
     "test": "npm run build:js && cargo build --locked --manifest-path native/Cargo.toml --target-dir native/target/host --example runner --release && node --test test/*.test.mjs",
     "check:release": "node check-release.mjs"
   },

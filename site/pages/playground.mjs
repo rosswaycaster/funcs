@@ -1,6 +1,6 @@
 // Interactive Playground controller for funcs.com (/playground).
 // Zero initial WASM/model fetches: boots synchronously in pure JS and loads weights lazily
-// only when the user triggers a neural mode (zeroshot, cartridge, intent).
+// only when the user triggers a cartridge or intent example.
 
 import {
   extract,
@@ -29,7 +29,7 @@ import {
   getSiteModelBaseUrl
 } from '/site/lib/ui.mjs'
 
-import { renderFields } from './playground-fields.mjs'
+import { fieldName, renderFields } from './playground-fields.mjs'
 
 configure({ modelBaseUrl: getSiteModelBaseUrl(), backend: 'auto' })
 
@@ -37,11 +37,18 @@ const CMDK_STORAGE_KEY = 'funcs:v01:cmdk_mem_b64'
 
 let currentIntent = 0
 const intentDrafts = new Map()
+// Each extractor reads its schema on every run. Keep edits local to this page
+// and preserve the cached extractor and its learned corrections.
 const syncSchema = structuredClone(SYNC_EXTRACT_SCHEMA)
+const domains = structuredClone(CARTRIDGE_DOMAINS)
 
 // Extract state
-let extEngine = 'sync' // 'sync' | 'zeroshot' | 'cartridge'
-let extDomain = CARTRIDGE_DOMAINS[0]
+let extDomain // Project notes uses rules without a cartridge.
+const modelHints = {
+  booking: 'identify the customer and the requested change',
+  invoice: 'tell the subtotal, tax and total apart',
+  support: 'identify who reported the issue and which services it affects'
+}
 const extInstances = new Map()
 const learnedSizes = new Map()
 let extSerial = 0
@@ -99,10 +106,10 @@ function selectExample(key, updateHash = true) {
     if (updateHash || cmdkInstance) runCmdk()
     else updateIntentInput()
   } else {
-    extDomain = CARTRIDGE_DOMAINS.find(d => d.id === id) || CARTRIDGE_DOMAINS[0]
-    setExtractEngineUI(index === 0 ? 'sync' : 'cartridge')
+    extDomain = domains.find(d => d.id === id)
+    showExtractMethod()
     populateExtractPresets()
-    populateExtractTeachFields()
+    if (extDomain) populateExtractTeachFields()
     runExtract()
   }
   if (updateHash) history.replaceState(null, '', '#' + (id === 'notes' || id === 'match' ? fn : id))
@@ -119,17 +126,11 @@ function readLocation() {
 // =========================================================================
 function updateExtractCode() {
   let code
-  if (extEngine === 'sync') {
+  if (!extDomain) {
     code = extractExample($('ext-input').value, syncSchema)
   } else {
     const text = JSON.stringify($('ext-input').value)
-    const run = extEngine === 'zeroshot'
-      ? `const result = await extract.async(text, schema, { tier: 'light' })`
-      : `// Serve ${extDomain.file} at ${extDomain.url}
-const extractor = await extract.create(schema, {
-  tier: 'light',
-  cartridge: '${extDomain.url}'
-})
+    const run = `const extractor = await extract.create(schema, { cartridge: '${extDomain.id}' })
 const result = await extractor.run(text)
 extractor.dispose()`
     const schema = JSON.stringify(extDomain.schema, null, 2)
@@ -149,12 +150,12 @@ function getSchema() {
   setCodeBlock($('ext-code'), code)
 }
 
-// Keep custom text when comparing the same schema with different engines.
+// Keep custom text when switching between examples.
 const drafts = new Map()
 const presetIndices = new Map()
 function populateExtractPresets() {
-  const key = extEngine === 'sync' ? 'sync' : extDomain.id
-  const presets = extEngine === 'sync' ? SYNC_EXTRACT_PRESETS : extDomain.presets
+  const key = extDomain?.id ?? 'notes'
+  const presets = extDomain?.presets ?? SYNC_EXTRACT_PRESETS
   const select = $('ext-presets')
   select.replaceChildren(...presets.map(p => new Option(p.label.replace(/ \(.*\)$/, ''), p.text)))
   select.selectedIndex = presetIndices.get(key) || 0
@@ -172,8 +173,7 @@ function populateExtractPresets() {
 }
 
 function showSchema() {
-  const simple = extEngine === 'sync'
-  const schema = simple ? syncSchema : extDomain.schema
+  const schema = extDomain?.schema ?? syncSchema
   const fields = flattenSchemaFields(schema)
   $('schema-count').textContent = fields.length + ' fields'
   const list = $('schema-fields')
@@ -183,28 +183,26 @@ function showSchema() {
       const def = obj[part.replace('[]', '')]
       return def.items?.properties || def.properties || def
     }, schema)
-    const row = document.createElement(simple ? 'label' : 'div')
-    const label = document.createElement('span')
-    label.textContent = name
+    const row = document.createElement('label')
     const type = document.createElement('span')
     type.textContent = [spec.type, spec.unit].filter(Boolean).join(' · ')
-    row.append(label, type)
-    if (simple) {
-      const required = document.createElement('input')
-      required.type = 'checkbox'
-      required.checked = !!spec.required
-      required.addEventListener('change', () => {
-        spec.required = required.checked
-        runExtract()
-      })
-      row.append(required, 'Required')
-    } else if (spec.required) row.append('Required')
+    const requirement = document.createElement('span')
+    requirement.className = 'schema-requirement'
+    row.append(fieldName(name), type, requirement)
+    const required = document.createElement('input')
+    required.type = 'checkbox'
+    required.checked = !!spec.required
+    required.addEventListener('change', () => {
+      spec.required = required.checked
+      runExtract()
+    })
+    requirement.append(required, 'Required')
     list.append(row)
   }
 }
 
 function populateExtractTeachFields() {
-  $('ext-mem-badge').textContent = learnedSizes.get(extDomain.id) || '0 B saved'
+  $('ext-mem-badge').textContent = learnedSizes.get(extDomain.id) || 'No corrections'
   $('ext-learn-status').textContent = ''
   const fields = flattenSchemaFields(extDomain.schema)
   const targetSel = $('ext-learn-field')
@@ -248,12 +246,18 @@ function clearExtraction(message, kind = 'info') {
   $('ext-status-pill').textContent = ''
   $('ext-json').textContent = message
   $('ext-json-copy').disabled = true
-  $('ext-banner').textContent = ''
+  $('ext-banner').textContent = $('ext-banner').title = ''
 }
 
-function renderExtractResult(text, res, ms, backend) {
+function showTiming(id, ms, backend, setupMs) {
+  const banner = $(id)
+  banner.textContent = ms + ' ms'
+  banner.title = [backend, setupMs == null ? '' : 'Setup took ' + setupMs.toFixed(1) + ' ms'].filter(Boolean).join(' · ')
+}
+
+function renderExtractResult(text, res, ms, backend, setupMs) {
   $('ext-message').dataset.kind = 'ok'
-  renderFields(text, res, extEngine === 'sync' ? syncSchema : extDomain.schema)
+  renderFields(text, res, extDomain?.schema ?? syncSchema)
   $('ext-status-pill').textContent = res.status
   $('ext-status-pill').dataset.tone = res.status === 'resolved' ? 'ok' : 'warn'
 
@@ -265,17 +269,17 @@ function renderExtractResult(text, res, ms, backend) {
   setCodeBlock($('ext-json'), JSON.stringify(payload, null, 2))
   $('ext-json-copy').disabled = false
   $('ext-json').scrollTop = 0
-  $('ext-banner').textContent = (extEngine === 'sync' ? '' : backend + ' · ') + ms + ' ms'
+  showTiming('ext-banner', ms, backend, setupMs)
 }
 
 async function runExtract() {
   const serial = ++extSerial
   const text = $('ext-input').value
-  drafts.set(extEngine === 'sync' ? 'sync' : extDomain.id, text)
+  drafts.set(extDomain?.id ?? 'notes', text)
   updateExtractCode()
   $('ext-run').disabled = !text.trim()
   if (!text.trim()) return clearExtraction('Enter some text to extract fields.')
-  if (extEngine === 'sync') {
+  if (!extDomain) {
     const t0 = performance.now()
     const res = extract(text, syncSchema)
     renderExtractResult(text, res, (performance.now() - t0).toFixed(2), 'JavaScript')
@@ -284,49 +288,38 @@ async function runExtract() {
 
   clearExtraction('Running locally…')
   try {
-    const t0 = performance.now()
-    const inst = extEngine === 'cartridge' ? await getCartridgeExtractor(extDomain) : null
+    const setup = extInstances.has(extDomain.id) ? null : performance.now()
+    const inst = await getCartridgeExtractor(extDomain)
     if (serial !== extSerial) return
-    const res = inst
-      ? await inst.run(text)
-      : await extract.async(text, extDomain.schema, { tier: 'light' })
+    const t0 = performance.now()
+    const res = await inst.run(text)
     if (serial !== extSerial) return
     const ms = (performance.now() - t0).toFixed(1)
-    const backend = (res.backend || inst?.backend) === 'webgpu' ? 'WebGPU' : 'WASM'
+    const backend = (res.backend || inst.backend) === 'webgpu' ? 'WebGPU' : 'WASM'
     markRuntimeLoaded()
-    renderExtractResult(text, res, ms, backend)
+    renderExtractResult(text, res, ms, backend, setup == null ? null : t0 - setup)
   } catch (err) {
     if (serial === extSerial) clearExtraction(`Extraction failed. ${sanitizePublicObject(err.message)}`, 'warn')
   }
 }
 
-function setExtractEngineUI(nextEngine) {
-  extEngine = nextEngine
-  for (const b of document.querySelectorAll('[data-ext-engine]')) {
-    b.setAttribute('aria-pressed', String(b.dataset.extEngine === extEngine))
-  }
-  const isNeural = extEngine !== 'sync'
-  $('ext-cost').textContent = isNeural ? 'Run after editing' : 'Updates as you type'
-  $('ext-run').hidden = !isNeural
-  $('ext-sync').hidden = isNeural
-  $('ext-engine-group').hidden = !isNeural
-  $('model-detail').hidden = !isNeural
-  const cartridge = extEngine === 'cartridge' ? extDomain.id : null
-  $('model-detail').textContent = isNeural ? `Funcs Light · ${modelSize('light', cartridge)}` : ''
-  $('ext-teach-drawer').hidden = extEngine !== 'cartridge'
+function showExtractMethod() {
+  $('ext-cost').textContent = extDomain ? 'Run after editing' : 'Updates as you type'
+  $('ext-run').hidden = !extDomain
+  $('ext-teach-drawer').hidden = !extDomain
+  $('model-name').textContent = extDomain ? `Funcs Light + ${extDomain.id} cartridge` : 'No model needed'
+  $('model-size').hidden = !extDomain
+  $('model-size').textContent = extDomain ? modelSize('light', extDomain.id) : ''
+  $('model-detail').textContent = extDomain
+    ? `This cartridge is a small file trained on examples to help the model ${modelHints[extDomain.id]}.`
+    : 'JavaScript rules match patterns like email addresses, dates and amounts.'
   showSchema()
 }
 
 function initExtractPane() {
-  for (const btn of document.querySelectorAll('[data-ext-engine]')) {
-    btn.addEventListener('click', () => {
-      setExtractEngineUI(btn.dataset.extEngine)
-      runExtract()
-    })
-  }
   $('ext-input').addEventListener('input', () => {
     const text = $('ext-input').value
-    if (extEngine === 'sync' || !text.trim()) return runExtract()
+    if (!extDomain || !text.trim()) return runExtract()
     extSerial++
     drafts.set(extDomain.id, text)
     updateExtractCode()
@@ -360,7 +353,7 @@ function initExtractPane() {
       await inst.learn($('ext-input').value, { field, span, notField })
       const us = ((performance.now() - t0) * 1000).toFixed(0)
       const memBytes = inst.exportMemory()
-      learnedSizes.set(domain.id, `${(memBytes.byteLength / 1000).toFixed(1)} KB saved`)
+      learnedSizes.set(domain.id, `${(memBytes.byteLength / 1000).toFixed(1)} KB in this tab`)
       if (domain !== extDomain) return
       $('ext-mem-badge').textContent = learnedSizes.get(domain.id)
       msg.textContent = `Learned "${span}" → ${field} in ${us} µs.`
@@ -386,11 +379,9 @@ function initExtractPane() {
     inst?.resetMemory()
     learnedSizes.delete(domain.id)
     if (domain !== extDomain) return
-    $('ext-mem-badge').textContent = '0 B saved'
+    $('ext-mem-badge').textContent = 'No corrections'
     $('ext-learn-status').textContent = 'Memory cleared.'
-    if (extEngine === 'cartridge') {
-      await runExtract()
-    }
+    await runExtract()
   })
 
 }
@@ -409,7 +400,7 @@ function updateIntentCode() {
     phrase: $('learn-phrase').value.trim(),
     target: $('learn-target').value
   }
-  const code = intentExample(query, cmdkTau, { cartridge: '/cartridges/intent-editor.func', learn, commands, disabled: disabledIndices() })
+  const code = intentExample(query, cmdkTau, { cartridge: 'editor', learn, commands, disabled: disabledIndices() })
   setCodeBlock($('cmdk-code'), code)
 }
 
@@ -541,6 +532,7 @@ async function runCmdk() {
 
   $('cmdk-json').textContent = footer.textContent
   try {
+    const setup = cmdkInstance ? null : performance.now()
     const inst = await getCmdkInstance()
     if (serial !== cmdkSerial) return
     const t0 = performance.now()
@@ -570,8 +562,7 @@ async function runCmdk() {
     }).join('')
     $('cmdk-status-pill').textContent = res.status
     $('cmdk-status-pill').dataset.tone = resolved ? 'ok' : 'warn'
-    $('cmdk-banner').textContent = ms + ' ms'
-    $('cmdk-size').textContent = 'Runs locally'
+    showTiming('cmdk-banner', ms, 'WASM', setup == null ? null : t0 - setup)
     setCodeBlock($('cmdk-json'), JSON.stringify(sanitizePublicObject(res), null, 2))
     $('cmdk-json').scrollTop = 0
     $('cmdk-json-copy').disabled = false
@@ -590,7 +581,7 @@ function updateIntentInput() {
   $('cmdk-json-copy').disabled = true
   $('cmdk-candidates').replaceChildren()
   $('cmdk-status-pill').textContent = ''
-  $('cmdk-banner').textContent = ''
+  $('cmdk-banner').textContent = $('cmdk-banner').title = ''
   renderPaletteList()
   updateIntentCode()
 }

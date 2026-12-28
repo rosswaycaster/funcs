@@ -63,7 +63,8 @@ export interface ExtractOptions {
 export interface ExtractAsyncOptions extends ExtractOptions {
   tier?: ModelTier;
   backend?: BackendMode;
-  cartridge?: BinarySource;
+  /** Prebuilt names follow tier or defaultTier. Paths, URLs and bytes use your own cartridge. */
+  cartridge?: 'booking' | 'invoice' | 'support' | BinarySource;
   memory?: BinarySource;
   escalateBelow?: number;
   presenceThreshold?: number;
@@ -172,7 +173,8 @@ export interface IntentOptions {
   wasmUrl?: string;
   modelUrl?: string;
   vocabUrl?: string;
-  cartridge?: BinarySource;
+  /** Use the editor or commerce cartridge by name, or provide a file or bytes. */
+  cartridge?: 'editor' | 'commerce' | BinarySource;
   memory?: BinarySource;
   escalateBelow?: number;
   enableGuards?: boolean;

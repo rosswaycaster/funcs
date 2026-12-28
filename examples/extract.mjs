@@ -1,7 +1,7 @@
 import { CARTRIDGE_DOMAINS } from '../site/data/demos.mjs'
 import { extract } from '@rosswaycaster/funcs'
 
-const syncNote = 'Contact nadia@northstar.io, budget 250 USD, due 2026-07-12'
+const syncNote = 'Contact nadia@example.com, budget 250 USD, due 2026-07-12'
 const quick = extract(syncNote, {
   contact: { type: 'email', required: true },
   budget: { type: 'money', unit: 'USD', required: true },

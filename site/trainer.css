@@ -38,7 +38,8 @@
   border: none; border-radius: 6px; overflow-wrap: anywhere; max-width: 100%;
 }
 #tr-labels button:hover { box-shadow: 0 0 0 1px currentColor; }
-#tr-controls { padding-block: 16px; }
+#tr-controls { padding-block: 16px; flex-wrap: wrap; }
+#tr-guidance { flex-basis: 100%; order: 4; }
 #tr-controls label { display: flex; align-items: center; gap: 10px; font-weight: 560; }
 #tr-controls select { font-weight: 450; }
 #tr-error, #tr-field-error { color: var(--red); font-size: 15px; overflow-wrap: anywhere; }

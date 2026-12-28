@@ -209,3 +209,23 @@ test('trained tasks keep field order, select matching tiers and never execute ge
   writeFileSync(join(task, 'models.manifest.json'), JSON.stringify({ cartridges }))
   setup(['--task', task], /Invalid model or cartridge filename/)
 })
+
+test('prebuilt setup selects the tier, installs offline and checks nested schemas', t => {
+  const { root, dir, source, setup, run } = fixture(t)
+  mkdirSync(join(root, 'dist'))
+  copyFileSync(new URL('../dist/schemas.mjs', import.meta.url), join(root, 'dist/schemas.mjs'))
+  const file = 'standard-invoice.func'
+  copyFileSync(new URL('../../cartridges/' + file, import.meta.url), join(source, file))
+  setup(['--cartridge', 'missing'], /Choose booking/)
+  setup(['intent', '--cartridge', 'invoice'], /No matching model/)
+  setup(['--demo', '--cartridge', 'invoice'], /Choose one/)
+  setup(['standard', '--cartridge', 'invoice'])
+  run(['verify'])
+  const taskPath = join(dir, 'invoice.mobile.json')
+  const task = JSON.parse(readFileSync(taskPath))
+  assert.deepEqual(task.files, {standard: file})
+  assert.ok(task.schema.lineItems)
+  task.schema = { wrong: {type: 'string'} }
+  writeFileSync(taskPath, JSON.stringify(task))
+  run(['verify'], /Mismatched schema/)
+})

@@ -16,7 +16,7 @@ const files = [
   'site/styles.css', 'site/home.css', 'site/playground.css', 'site/trainer.css', 'site/docs.css',
   'site/pages/home.mjs', 'site/pages/playground.mjs', 'site/pages/playground-fields.mjs',
   'site/pages/trainer.mjs', 'site/pages/trainer-worker.mjs', 'site/pages/docs.mjs',
-  'site/data/demos.mjs', 'site/lib/ui.mjs',
+  'site/data/demos.mjs', 'site/data/schemas.mjs', 'site/lib/ui.mjs',
   'site/brand/tokens.css', 'site/brand/og-image.png', 'site/brand/icon/favicon.svg',
   'site/brand/fonts/GoogleSansFlex-Latin.ttf', 'site/brand/fonts/OFL.txt',
   'site/brand/logo/funcs-logo.svg', 'site/brand/logo/funcs-logo-on-dark.svg',

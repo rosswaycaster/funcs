@@ -139,7 +139,7 @@
         <article>
           <img src="/site/art/device.svg" alt="" width="34" height="34">
           <h2>Works offline</h2>
-          <p>Your text stays on your device. Funcs works without a connection once your app has loaded the runtime and any models or cartridges it needs.</p>
+          <p>Your text stays on your device. Once your app loads the files it needs, Funcs works without an internet connection.</p>
         </article>
         <article>
           <img src="/site/art/package.svg" alt="" width="34" height="34">
@@ -163,7 +163,7 @@
           </div>
           <div>
             <h3 id="comparison-title">How do local models compare?</h3>
-            <p id="score-context">We tested 192 synthetic bookings, invoices and support tickets during development.</p>
+            <p id="score-context">Tested on 192 synthetic bookings, invoices and support tickets. A <a href="/docs#training">cartridge</a> is a small file trained on labeled examples. It helps the model find specific fields, like the vendor and total on an invoice.</p>
             <table class="scores" aria-labelledby="comparison-title" aria-describedby="score-context score-definitions">
               <thead>
                 <tr>
@@ -174,32 +174,32 @@
               <tbody class="funcs-models">
                 <tr>
                   <th scope="row">Funcs Light</th>
-                  <td data-label="Size">9.4 MB</td><td data-label="Median time">90 ms</td>
+                  <td data-label="Size">11.3 MB</td><td data-label="Median time">90 ms</td>
                   <td data-label="Precision">74.2%</td><td data-label="Recall">43.6%</td>
                 </tr>
                 <tr class="with-cartridge">
                   <th scope="row"><span class="sr-only">Funcs Light </span>+ cartridge</th>
-                  <td data-label="Size">9.5 MB</td><td data-label="Median time">74 ms</td>
+                  <td data-label="Size">11.4 MB</td><td data-label="Median time">74 ms</td>
                   <td data-label="Precision">93.6%</td><td data-label="Recall">88.2%</td>
                 </tr>
                 <tr>
                   <th scope="row">Funcs Standard</th>
-                  <td data-label="Size">17.5 MB</td><td data-label="Median time">232 ms</td>
+                  <td data-label="Size">19.4 MB</td><td data-label="Median time">232 ms</td>
                   <td data-label="Precision">68.1%</td><td data-label="Recall">52.5%</td>
                 </tr>
                 <tr class="with-cartridge">
                   <th scope="row"><span class="sr-only">Funcs Standard </span>+ cartridge</th>
-                  <td data-label="Size">17.7 MB</td><td data-label="Median time">168 ms</td>
+                  <td data-label="Size">19.5 MB</td><td data-label="Median time">168 ms</td>
                   <td data-label="Precision">95.0%</td><td data-label="Recall">90.1%</td>
                 </tr>
                 <tr>
                   <th scope="row">Funcs Pro</th>
-                  <td data-label="Size">36.9 MB</td><td data-label="Median time">745 ms</td>
+                  <td data-label="Size">38.8 MB</td><td data-label="Median time">745 ms</td>
                   <td data-label="Precision">74.5%</td><td data-label="Recall">52.2%</td>
                 </tr>
                 <tr class="with-cartridge">
                   <th scope="row"><span class="sr-only">Funcs Pro </span>+ cartridge</th>
-                  <td data-label="Size">37.1 MB</td><td data-label="Median time">513 ms</td>
+                  <td data-label="Size">39.0 MB</td><td data-label="Median time">513 ms</td>
                   <td data-label="Precision">96.5%</td><td data-label="Recall">92.7%</td>
                 </tr>
               </tbody>
@@ -250,14 +250,14 @@
     <section class="architecture">
       <div class="container">
         <div>
-          <h2>Models load on demand</h2>
-          <p>Basic extraction runs in plain JavaScript. For model-based extraction and command matching, Funcs loads the model and its vocabulary on first use.</p>
-          <a href="/docs#cli">Model setup and CLI <span aria-hidden="true">→</span></a>
+          <h2>Models load only when you need them</h2>
+          <p>Rules can find dates, prices and email addresses without downloading a model. When a task needs a model, Funcs downloads it automatically and caches it when storage is available.</p>
+          <a href="/docs#cli">Self-hosting and offline use <span aria-hidden="true">→</span></a>
         </div>
         <dl>
-          <div><dt>Base model</dt><dd>*.base.func</dd><dd>9.4–36.9 MB</dd></div>
-          <div><dt>Demo cartridge</dt><dd>*.func</dd><dd>48–179 KB</dd></div>
-          <div><dt>User memory</dt><dd>*.mem.func</dd><dd>~4–17 KB</dd></div>
+          <div><dt>Model</dt><dd>Understands text</dd><dd>11.3–38.8 MB</dd></div>
+          <div><dt>Cartridge</dt><dd>Specializes the model for a task</dd><dd>48–179 KB</dd></div>
+          <div><dt>Saved corrections</dt><dd>Remembers your edits</dd><dd>~4–17 KB</dd></div>
         </dl>
       </div>
     </section>

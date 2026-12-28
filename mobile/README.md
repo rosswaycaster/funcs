@@ -13,7 +13,7 @@ npm install @rosswaycaster/funcs-react-native
 npx funcs-mobile setup --demo
 ```
 
-For offline installation, download the [release tarball](https://github.com/rosswaycaster/funcs/releases/download/mobile-v0.1.1/rosswaycaster-funcs-react-native-0.1.1.tgz) and use `npm install ./rosswaycaster-funcs-react-native-0.1.1.tgz`. Point setup at a local model mirror with `--source ./models`.
+For offline installation, run `npm pack @rosswaycaster/funcs-react-native@0.1.3` on a connected machine. Copy the tarball to the app directory and run `npm install ./rosswaycaster-funcs-react-native-0.1.3.tgz`. Point setup at a local model mirror with `--source ./models`.
 
 **iOS** — Run `(cd ios && bundle exec pod install)` after setup. If your project uses CocoaPods directly, use `(cd ios && pod install)`.
 
@@ -60,14 +60,29 @@ For model calls, run one setup command from the app root. You can add models lat
 
 Setup reuses matching files. It won’t overwrite a different file or delete earlier models. Move obsolete files outside `funcs/` before your release. Re-run pod install on iOS whenever files change, then rebuild your app. Use `--source ./models` with a local mirror to avoid network access, or `--out ./path` for a custom destination. Automatic bundling expects the default location.
 
-| Model | Weight file | Vocabulary | Weights on disk |
-| --- | --- | --- | ---: |
-| Light | light.base.func | ettin.vocab.json | 9.4 MB |
-| Standard | standard.base.func | ettin.vocab.json | 17.5 MB |
-| Pro | pro.base.func | ettin.vocab.json | 36.9 MB |
-| Intent | intent.base.func | minilm6.vocab.txt | 17.7 MB |
+| Model | Model total | With one prebuilt cartridge |
+| --- | ---: | ---: |
+| Light | 11.3 MB | 11.4 MB |
+| Standard | 19.4 MB | 19.5 MB |
+| Pro | 38.8 MB | 39.0 MB |
+| Intent | 17.9 MB | 18.0 MB |
 
-Extraction tiers share one 1.9 MB vocabulary. Intent uses a 232 KB vocabulary. The table excludes these files, cartridges, working memory and native code. Include the applicable [model notices](NOTICES.txt) with distributed assets.
+Totals include the required vocabulary and use uncompressed decimal MB. Extraction tiers share one vocabulary. Intent setup includes the editor cartridge. Native code and working memory are separate. Include the applicable [model notices](NOTICES.txt) with distributed assets.
+
+## Use a prebuilt cartridge
+
+Run `npx funcs-mobile setup light --cartridge invoice`, then `npx funcs-mobile verify`. Run pod install on iOS and rebuild. The CLI bundles the matching files, so the phone can stay offline.
+
+```ts
+import { extract } from '@rosswaycaster/funcs-react-native'
+
+async function readInvoice(text: string) {
+  const result = await extract.async(text, 'invoice.mobile.json', { tier: 'light' })
+  return result.fields
+}
+```
+
+Substitute `booking` or `support` in both the command and filename. For Standard or Pro, change the setup tier and the code together. To bundle several tiers at once use `setup light standard pro --cartridge invoice`. For commands, `setup intent` includes editor. Use `setup intent --cartridge commerce` to add commerce as well.
 
 ## Bring your own extraction task
 
@@ -80,8 +95,8 @@ npx funcs-mobile setup --task ~/Downloads/birding.mobile.json
 **From the training CLI** — Use an existing output directory or train the starter below. The training command requires Node.js 24+. The setup command imports both the original v0.1.1 output and newer folders containing a mobile schema.
 
 ```sh
-npx @rosswaycaster/funcs@0.1.1 train init hikes.json
-npx @rosswaycaster/funcs@0.1.1 train hikes.json --tier all
+npx @rosswaycaster/funcs@0.1.3 train init hikes.json
+npx @rosswaycaster/funcs@0.1.3 train hikes.json --tier all
 npx funcs-mobile setup standard --task ./hikes.trained
 npx funcs-mobile verify
 ```

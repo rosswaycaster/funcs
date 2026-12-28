@@ -1,3 +1,4 @@
+import { MANIFEST } from '/dist/models.mjs'
 import { $, copyText, downloadBytes, escapeHtml as html, getSiteModelBaseUrl, setCodeBlock } from '../lib/ui.mjs'
 import { normalizeLeafValue, validateExtractInputs } from '/dist/extract-neural.mjs'
 
@@ -37,7 +38,7 @@ function changed() {
   dirty = true
   message('')
 }
-const canReplace = () => !dirty || confirm('Replace your edits? Save JSON first if you want to keep them.')
+const canReplace = () => !dirty || confirm('Replace your edits? Save your examples first to keep your edits.')
 
 function reset(data, filename, isDemo = false) {
   $('tr-welcome').hidden = true
@@ -270,7 +271,7 @@ const stages = {
   loading: 'Loading model files',
   encoding: 'Reading examples',
   fitting: 'Training cartridge',
-  base: 'Testing base model',
+  base: 'Testing without a cartridge',
   trained: 'Testing cartridge'
 }
 
@@ -278,7 +279,7 @@ function busy(active) {
   $('tr-editor').inert = active
   $('tr-tier').disabled = $('tr-start').hidden = active
   $('tr-cancel').hidden = !active
-  $('tr-progress').textContent = active ? 'Checking examples…' : 'Save JSON to keep your examples.'
+  $('tr-progress').textContent = active ? 'Checking examples…' : 'Save examples to edit them later.'
 }
 
 function stop() {
@@ -365,7 +366,9 @@ function showResults({ bytes, schema, base, trained, predictions }) {
   $('tr-editor').hidden = $('tr-controls').hidden = true
   $('tr-results').hidden = false
   $('tr-title').textContent = label + ' cartridge ready'
-  $('tr-summary').textContent = 'Trained on ' + task.examples.length + ' examples. Tested on ' + task.test.length +
+  const model = MANIFEST.models[tier]
+  const total = model.rawBytes + MANIFEST.vocabs[model.vocab].rawBytes + bytes.length
+  $('tr-summary').textContent = (total / 1e6).toFixed(1) + ' MB with the cartridge. Trained on ' + task.examples.length + ' examples. Tested on ' + task.test.length +
     ' separate ' + (task.test.length === 1 ? 'example.' : 'examples.') +
     (task.test.length < 10 ? ' This is a small sample.' : '')
   const percent = value => value == null ? '—' : (value * 100).toFixed(1) + '%'
@@ -403,7 +406,7 @@ function showResults({ bytes, schema, base, trained, predictions }) {
     })
     return '<article>' + html(input) + (notes.join('') || '<div>All fields matched</div>') + '</article>'
   }).join('')
-  $('tr-download').textContent = 'Download .func · ' + (bytes.length / 1000).toFixed(1) + ' KB'
+  $('tr-download').textContent = 'Download cartridge · ' + (bytes.length / 1000).toFixed(1) + ' KB'
   $('tr-download').onclick = () => downloadBytes(bytes, file)
   const mobileFile = name + '.mobile.json'
   const cartridgeBase64 = btoa(Array.from(bytes, byte => String.fromCharCode(byte)).join(''))

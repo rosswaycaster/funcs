@@ -221,3 +221,29 @@ test('automatic recovery honors the app limit when the invoice cartridge has non
     }
   }
 })
+
+test('offline prebuilt invoice setup matches the JavaScript fields at each tier', {skip: !hasModels}, async t => {
+  const {root, extract} = harness(t, {missing:true})
+  const web = await import('../../src/index.mjs')
+  const mirror = join(root, 'mirror')
+  mkdirSync(mirror)
+  const tiers = ['light', 'standard', 'pro'].filter(tier => existsSync(join(models, tier + '.base.func')))
+  copyFileSync(join(models, 'ettin.vocab.json'), join(mirror, 'ettin.vocab.json'))
+  for (const tier of tiers) {
+    const file = tier + '-invoice.func'
+    copyFileSync(join(dist, '../../cartridges', file), join(mirror, file))
+    copyFileSync(join(models, tier + '.base.func'), join(mirror, tier + '.base.func'))
+  }
+  const cli = join(dist, '../bin/funcs-mobile.mjs')
+  execFileSync(process.execPath, [cli, 'setup', ...tiers, '--cartridge', 'invoice', '--source', mirror, '--out', root])
+  execFileSync(process.execPath, [cli, 'verify', root])
+  const {schema, presets} = CARTRIDGE_DOMAINS.find(d => d.id === 'invoice')
+  const text = presets[1].text
+  for (const tier of tiers) {
+    const result = await extract.async(text, 'invoice.mobile.json', {tier})
+    const expected = await web.extract.async(text, schema, {tier, cartridge: readFileSync(join(root, tier + '-invoice.func'))})
+    assert.equal(result.fields.invoiceNumber, 'INV-2026-104')
+    assert.equal(result.status, expected.status)
+    assert.deepEqual(JSON.parse(JSON.stringify(result.fields)), JSON.parse(JSON.stringify(expected.fields)))
+  }
+})

@@ -1,6 +1,6 @@
 {
   "name": "@rosswaycaster/funcs",
-  "version": "0.1.1",
+  "version": "0.1.3",
   "private": false,
   "license": "MIT",
   "homepage": "https://funcs.com",
@@ -36,6 +36,10 @@
       "types": "./types/index.d.ts",
       "import": "./dist/index.mjs"
     },
+    "./schemas": {
+      "types": "./types/schemas.d.ts",
+      "import": "./dist/schemas.mjs"
+    },
     "./core": {
       "types": "./types/core.d.ts",
       "import": "./dist/core.mjs"
@@ -47,12 +51,12 @@
   "scripts": {
     "dev": "node scripts/serve-site.mjs --dev",
     "build": "node scripts/build-dist.mjs",
-    "prepack": "node scripts/build-dist.mjs --compact",
+    "prepack": "node scripts/check-release-versions.mjs && node scripts/build-dist.mjs --compact",
     "pull:models": "node scripts/pull-models.mjs",
     "stage:release": "node scripts/stage-release-assets.mjs",
     "test:types": "node scripts/check-types.mjs",
-    "test": "node scripts/test.mjs",
+    "test": "node scripts/test.mjs && node --test scripts/test-prebuilt.mjs",
     "serve:site": "node scripts/serve-site.mjs",
-    "test:site": "node scripts/test-site.mjs"
+    "test:site": "node scripts/test-model-sizes.mjs && node scripts/test-site.mjs"
   }
 }

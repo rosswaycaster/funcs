@@ -8,7 +8,7 @@ Pod::Spec.new do |s|
   s.homepage = 'https://funcs.com'
   s.license = 'MIT'
   s.author = 'Ross Waycaster'
-  s.source = { :git => 'https://github.com/rosswaycaster/funcs.git', :tag => "mobile-v#{s.version}" }
+  s.source = { :git => 'https://github.com/rosswaycaster/funcs.git', :tag => 'mobile-v0.1.1' }
   s.platforms = { :ios => '15.1' }
   s.swift_version = '5.9'
   s.source_files = 'ios/**/*.{h,mm,swift}'

@@ -82,16 +82,17 @@ function validateDtsSyntax(rel, text) {
   assert.equal(stack.length, 0, `${rel}: unclosed delimiter(s) ${stack.join(' ')}`)
 }
 
-// 1. Verify types/ directory contains only index.d.ts and core.d.ts
+// 1. Verify types/ directory contains one declaration per public entry point
 const dtsFiles = readdirSync(resolve(root, 'types')).filter(f => f.endsWith('.d.ts')).sort()
 assert.deepEqual(
   dtsFiles,
-  ['core.d.ts', 'index.d.ts'],
-  `types/ must contain strictly core.d.ts and index.d.ts, found: ${dtsFiles.join(', ')}`
+  ['core.d.ts', 'index.d.ts', 'schemas.d.ts'],
+  `types/ must contain strictly core.d.ts, index.d.ts and schemas.d.ts, found: ${dtsFiles.join(', ')}`
 )
 
 // 2. Verify exact export parity between src/, dist/, and types/
 const expectedExportsByModule = [
+  ['schemas.mjs', 'types/schemas.d.ts', ['booking', 'invoice', 'support']],
   ['index.mjs', 'types/index.d.ts', ['configure', 'extract', 'intent', 'preload']],
   [
     'core.mjs',
@@ -112,7 +113,7 @@ for (const [modFile, dtsRel, expectedSorted] of expectedExportsByModule) {
     `${dtsRel} value exports mismatch: got [${dtsExports.join(', ')}], expected [${expectedSorted.join(', ')}]`
   )
 
-  for (const dir of ['src', 'dist']) {
+  for (const dir of [modFile === 'schemas.mjs' ? 'site/data' : 'src', 'dist']) {
     const jsRel = `${dir}/${modFile}`
     assert.ok(existsSync(resolve(root, jsRel)), `Missing module: ${jsRel}`)
     const mod = await import(new URL('../' + jsRel, import.meta.url).href)
@@ -150,16 +151,17 @@ for (const forbiddenType of [
   )
 }
 
-// 4. Verify package.json exports exposes ONLY "." and "./core"
+// 4. Verify package.json exports exposes only ".", "./core" and "./schemas"
 const pkg = JSON.parse(read('package.json'))
 const exportKeys = Object.keys(pkg.exports || {}).sort()
 assert.deepEqual(
   exportKeys,
-  ['.', './core'],
-  `package.json exports must expose ONLY "." and "./core", found: ${exportKeys.join(', ')}`
+  ['.', './core', './schemas'],
+  `package.json exports must expose only ".", "./core" and "./schemas", found: ${exportKeys.join(', ')}`
 )
 
 const expectedMap = {
+  './schemas': { import: './dist/schemas.mjs', types: './types/schemas.d.ts' },
   '.': { import: './dist/index.mjs', types: './types/index.d.ts' },
   './core': { import: './dist/core.mjs', types: './types/core.d.ts' }
 }

@@ -23,7 +23,26 @@ console.log(result.fields)
 // { contact: 'pat@example.com', budget: 250 }
 ```
 
-For fields that depend on context, use `extract.async()` for one message or `extract.create()` to reuse a model. Classic checks for missing fields by default. Set `recoverMissing: false` to skip this step. Review the fields and spans before use.
+For fields that depend on context, use `extract.async()` for one message or `extract.create()` to reuse a model. Funcs checks for missing fields by default. Set `recoverMissing: false` to skip this step. Review the fields and spans before use.
+
+## Use a prebuilt cartridge
+
+A cartridge helps a model find the fields for a specific task. Funcs downloads and verifies the matching files on first use, then caches them when storage is available.
+
+```js
+import { extract } from '@rosswaycaster/funcs'
+import { invoice } from '@rosswaycaster/funcs/schemas'
+
+const model = await extract.create(invoice, { cartridge: 'invoice' })
+try {
+  const result = await model.run('Invoice INV-2026-104 from Northstar Paper Co. Total $432.00.')
+  console.log(result.fields)
+} finally {
+  model.dispose()
+}
+```
+
+Use `invoice`, `booking` or `support` with its matching schema. Keep the field order. You can change which fields are required. To switch models, add `tier: 'standard'` or `tier: 'pro'` alongside the cartridge name. Funcs uses your configured default tier or Light. For commands, pass `{ cartridge: 'editor' }` or `{ cartridge: 'commerce' }` to `intent.create()`.
 
 ## Match a command
 
@@ -48,7 +67,7 @@ Your app decides whether to run the command, ask the user or call another servic
 
 ## Train an extraction cartridge
 
-Label examples in the [browser Trainer](https://funcs.com/trainer) or start with a sample task in your project.
+A cartridge is a small file trained on labeled examples. It helps a model find fields like the total on an invoice. Train one in the [browser Trainer](https://funcs.com/trainer) or try the CLI.
 
 ```sh
 npx funcs train init hikes.json
@@ -57,13 +76,9 @@ npx funcs train hikes.json --tier all
 
 The CLI writes a separate `.func` file for each tier, a usage module and test results to `hikes.trained/`. Keep each cartridge with its matching Light, Standard or Pro model. [Test it on unfamiliar messages](https://funcs.com/docs#training) before relying on it.
 
-## Mobile
+## Self-hosting and offline deployment
 
-Use [Funcs for React Native, Swift and Kotlin](https://funcs.com/docs#mobile) to bundle models with your app and run them offline. The [mobile guide](https://github.com/rosswaycaster/funcs/blob/mobile-v0.1.1/mobile/README.md) covers installation, trained tasks and command matching.
-
-## Run offline
-
-The first model call loads weights and a vocabulary. Keep these files, the runtime and any cartridges locally for offline use. Set paths with `configure()` and load files early with `preload()`. See [model setup and CLI](https://funcs.com/docs#cli).
+The first model call loads weights and a vocabulary. Keep these files, the runtime and any cartridges locally for offline use. Set paths with `configure()` and load files early with `preload()`. See [offline setup](https://funcs.com/docs#cli).
 
 ## License
 

@@ -22,7 +22,7 @@ const cal = (model, cal_none_bias, field_thresh, presence_thresh, scope_asserted
 })
 
 export const MANIFEST = Object.freeze({
-  version: '0.1.1',
+  version: '0.1.3',
   mirrors: Object.freeze([
     'https://huggingface.co/rosswaycaster/funcs-v0.1/resolve/main/',
     'https://github.com/rosswaycaster/funcs/releases/download/v0.1.0/'
@@ -69,7 +69,47 @@ export const MANIFEST = Object.freeze({
       calibration: null
     })
   }),
+  cartridgeMirrors: Object.freeze([
+    'https://huggingface.co/rosswaycaster/funcs-v0.1/resolve/v0.1.1/',
+    'https://github.com/rosswaycaster/funcs/releases/download/v0.1.1/'
+  ]),
   cartridges: Object.freeze({
+    'standard-booking': Object.freeze({
+      name: 'booking', file: 'standard-booking.func', base: 'standard', format: 'cartridge-v2',
+      rawBytes: 139264, gzip9Bytes: 128878,
+      sha256: '8a35db51c7d9383f723e0fe7a74cac5f6b71ef66a068d16b3947f20791c37800',
+      license: 'MIT'
+    }),
+    'standard-invoice': Object.freeze({
+      name: 'invoice', file: 'standard-invoice.func', base: 'standard', format: 'cartridge-v2',
+      rawBytes: 140432, gzip9Bytes: 129621,
+      sha256: '850a87ec2c886e8f419f7fd3a21572da43440b42c13c538197e306d189a63e50',
+      license: 'MIT'
+    }),
+    'standard-support': Object.freeze({
+      name: 'support', file: 'standard-support.func', base: 'standard', format: 'cartridge-v2',
+      rawBytes: 138672, gzip9Bytes: 128246,
+      sha256: '1d4f12a4a450d5929dd25bc6b6b8baab9ef1b5d1e07fe2f2505f0a0c434881ea',
+      license: 'MIT'
+    }),
+    'pro-booking': Object.freeze({
+      name: 'booking', file: 'pro-booking.func', base: 'pro', format: 'cartridge-v2',
+      rawBytes: 178176, gzip9Bytes: 163922,
+      sha256: '4335c22401a2668cba1f4a8acd760982f7f03ef05451608d2b99f370073958e0',
+      license: 'MIT'
+    }),
+    'pro-invoice': Object.freeze({
+      name: 'invoice', file: 'pro-invoice.func', base: 'pro', format: 'cartridge-v2',
+      rawBytes: 179344, gzip9Bytes: 164768,
+      sha256: '27e9b8506691bfc5162c6079e2a7f4184de4a3e15db155ecb4ddeb6fee121a3e',
+      license: 'MIT'
+    }),
+    'pro-support': Object.freeze({
+      name: 'support', file: 'pro-support.func', base: 'pro', format: 'cartridge-v2',
+      rawBytes: 177584, gzip9Bytes: 163603,
+      sha256: '7ec9844d746191c4729c9e2c7fe8484161e4089a1dcf6999ec22e8ec00940431',
+      license: 'MIT'
+    }),
     booking: Object.freeze({
       name: 'booking', file: 'booking.func', base: 'light', format: 'cartridge-v2',
       rawBytes: 100352, gzip9Bytes: 92947,
@@ -576,8 +616,23 @@ export async function preload(target = 'light', opts = {}) {
 }
 
 export async function resolveBinaryResource(urlOrBytes, opts = {}) {
-  if (typeof urlOrBytes === 'string' && MANIFEST.cartridges[urlOrBytes]) {
-    const res = await resolveManifestArtifact(MANIFEST.cartridges[urlOrBytes], false, getConfig(), opts)
+  if (typeof urlOrBytes === 'string' && MANIFEST.cartridges[urlOrBytes]?.name === urlOrBytes &&
+      Object.hasOwn(MANIFEST.cartridges, urlOrBytes)) {
+    const cfg = getConfig()
+    const named = MANIFEST.cartridges[urlOrBytes]
+    const tier = opts.tier ?? named.base
+    const entry = tier === named.base ? named : MANIFEST.cartridges[tier + '-' + urlOrBytes]
+    if (!entry) throw new Error('Cartridge ' + urlOrBytes + ' is incompatible with model tier ' + tier)
+    // Only the additional Standard and Pro files live on the versioned mirrors.
+    // Leave custom mirrors, modelDir and modelBaseUrl in control of hosting.
+    if (entry.base === 'standard' || entry.base === 'pro') {
+      if (cfg.mirrors.length === MANIFEST.mirrors.length && cfg.mirrors.every((v, i) => v === MANIFEST.mirrors[i])) {
+        cfg.mirrors = MANIFEST.cartridgeMirrors
+        cfg.cdnBaseUrl = cfg.mirrors[0]
+        cfg.mirrorBaseUrl = cfg.mirrors[1]
+      }
+    }
+    const res = await resolveManifestArtifact(entry, false, cfg, opts)
     return res.bytes
   }
   return loadAssetBytes(urlOrBytes, opts)
