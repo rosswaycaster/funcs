@@ -26,13 +26,15 @@ function setColor(el, index) {
   }
 }
 
-function paintRanges(text, ranges) {
+function paintRanges(text, ranges, priority) {
   const visible = []
   let cursor = 0
   let html = ''
-  for (const range of ranges.sort((a, b) => a.start - b.start || b.end - a.end)) {
+  for (const range of ranges) {
+    range.mark = null
     const { start, end, text: value } = range
-    if (start < cursor || end <= start || end > text.length || text.slice(start, end) !== value) continue
+    if (start < cursor) continue
+    if (priority && priority !== range && start < priority.end && end > priority.start) continue
     html += escapeHtml(text.slice(cursor, start))
     html += `<mark class="span-hit">${escapeHtml(value)}</mark>`
     cursor = end
@@ -43,22 +45,26 @@ function paintRanges(text, ranges) {
   visible.forEach((range, i) => {
     range.mark = underlay.children[i]
     setColor(range.mark, range.color)
+    if (range.muted) range.mark.classList.add('is-muted')
   })
 }
 
-function trace(row, range) {
-  const { mark, start, end } = range
-  const highlight = () => mark.classList.add('is-active')
-  const release = () => mark.classList.remove('is-active')
+function trace(row, range, focusRange) {
+  const { start, end } = range
+  const highlight = () => focusRange(range)
+  const release = () => focusRange(null)
   row.addEventListener('mouseenter', highlight)
   row.addEventListener('mouseleave', release)
   row.addEventListener('focus', highlight)
   row.addEventListener('blur', release)
   row.addEventListener('click', () => {
+    highlight()
+    const { mark } = range
+    const offset = mark.getBoundingClientRect().top - underlay.getBoundingClientRect().top
+    const height = mark.offsetHeight
     source.focus()
     source.setSelectionRange(start, end)
-    const offset = mark.getBoundingClientRect().top - underlay.getBoundingClientRect().top
-    if (offset < 0 || offset + mark.offsetHeight > source.clientHeight) {
+    if (offset < 0 || offset + height > source.clientHeight) {
       source.scrollTop += offset - source.clientHeight / 2
     }
     if (source.getBoundingClientRect().top < 70) source.scrollIntoView({ block: 'center' })
@@ -66,10 +72,26 @@ function trace(row, range) {
 }
 
 export function renderFields(text, result, schema) {
-  const ranges = collectSpans(result.spans)
+  const ranges = collectSpans(result.spans).filter(({ start, end, text: value }) =>
+    start >= 0 && end > start && end <= text.length && text.slice(start, end) === value)
   colorFields(ranges, schema)
   const byPath = new Map(ranges.map(range => [range.path, range]))
+  // Earliest finish keeps the most non-overlapping highlights visible. When
+  // ranges overlap, temporarily give the selected field its full source span.
+  ranges.sort((a, b) => a.end - b.end || b.start - a.start)
   paintRanges(text, ranges)
+  let active = null
+  let overlapping = false
+  function focusRange(range) {
+    if (active === range) return
+    active?.mark?.classList.remove('is-active')
+    if (overlapping || (range && !range.mark)) {
+      paintRanges(text, ranges, range)
+      overlapping = !!range
+    }
+    active = range
+    active?.mark.classList.add('is-active')
+  }
   const fields = $('ext-fields')
   fields.replaceChildren()
 
@@ -87,9 +109,12 @@ export function renderFields(text, result, schema) {
       }
       if (Array.isArray(value)) {
         // Keep item details quiet until the corresponding list is expanded.
-        const items = ranges.filter(range => range.mark && range.path.startsWith(path + '['))
+        const items = ranges.filter(range => range.path.startsWith(path + '['))
         function syncHighlights() {
-          for (const { mark } of items) mark.classList.toggle('is-muted', !group.open)
+          for (const range of items) {
+            range.muted = !group.open
+            range.mark?.classList.toggle('is-muted', range.muted)
+          }
         }
         syncHighlights()
         group.addEventListener('toggle', syncHighlights)
@@ -98,13 +123,13 @@ export function renderFields(text, result, schema) {
       return
     }
     const range = byPath.get(path)
-    const row = document.createElement(range?.mark ? 'button' : 'div')
+    const row = document.createElement(range ? 'button' : 'div')
     row.className = 'field-row'
-    if (range?.mark) {
+    if (range) {
       row.type = 'button'
       setColor(row, range.color)
       row.title = `Select “${range.text}” in the input`
-      trace(row, range)
+      trace(row, range, focusRange)
     }
     const key = document.createElement('span')
     const content = document.createElement('span')

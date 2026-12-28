@@ -417,12 +417,12 @@ def run_desktop_landing_interactions(page, base_url: str, screenshot_dir: str | 
     assert page.locator('#score-method').inner_text() == 'Try the Funcs models in the Playground'
     assert page.locator('#benchmarks [data-sample], #score-recovery').count() == 0
     scores = [
-        ('Funcs Light', '9.4 MB', '88 ms', 513, 705),
-        ('Funcs Light + cartridge', '9.5 MB', '78 ms', 1117, 1194),
-        ('Funcs Standard', '17.5 MB', '229 ms', 651, 962),
-        ('Funcs Standard + cartridge', '17.7 MB', '204 ms', 1141, 1201),
-        ('Funcs Pro', '36.9 MB', '739 ms', 644, 870),
-        ('Funcs Pro + cartridge', '37.1 MB', '586 ms', 1174, 1217),
+        ('Funcs Light', '9.4 MB', '90 ms', 552, 744),
+        ('Funcs Light + cartridge', '9.5 MB', '74 ms', 1117, 1194),
+        ('Funcs Standard', '17.5 MB', '232 ms', 665, 976),
+        ('Funcs Standard + cartridge', '17.7 MB', '168 ms', 1141, 1201),
+        ('Funcs Pro', '36.9 MB', '745 ms', 661, 887),
+        ('Funcs Pro + cartridge', '37.1 MB', '513 ms', 1174, 1217),
         ('GLiNER2 Base', '834 MB', '110 ms', 1131, 1366),
         ('Qwen3 4B', '2.26 GB', '2,845 ms', 1167, 1349),
     ]
@@ -651,6 +651,23 @@ def run_desktop_playground_interactions(page, base_url: str, screenshot_dir: str
             assert result['lineItems'] == [row, row]
             assert (result['invoiceNumber'], result['vendor'], result['total']) == ('0042', 'Pine Studio', 36)
             check_source()
+            # Long receipts go beyond the fixed palette. A notes span can overlap
+            # prices, so focus each row to check its own source and swatch.
+            source.fill('Vendor: Pine Studio\nInvoice #0042\nQty | Service | Amount | Price\n'
+                        '2 | Birch | 18 | 9\n1 | Ash | 12 | 12\n3 | Oak | 30 | 10\n'
+                        '1 | Pine | 20 | 20\n4 | Cedar | 40 | 10\n2 | Beech | 20 | 10\nGrand total USD 140')
+            page.locator('#ext-run').click()
+            page.wait_for_function("document.getElementById('ext-json').textContent.includes('Beech')")
+            page.locator('#ext-fields summary', has_text='lineItems').click()
+            page.wait_for_function("!document.querySelector('#ext-spans mark.is-muted')")
+            colors = page.locator('#ext-fields button.field-row').evaluate_all("""rows => rows.map(row => {
+                row.focus()
+                const mark = document.querySelector('#ext-spans mark.is-active')
+                return [getComputedStyle(row, '::before').backgroundColor,
+                    getComputedStyle(mark).backgroundColor, row.title.includes(mark.textContent)]
+            })""")
+            assert len(colors) > 24 and len({color for color, _, _ in colors}) == len(colors)
+            assert all(color == mark and matches for color, mark, matches in colors)
             # The hyphenated identifier must resolve in General AI, without a cartridge.
             page.locator('[data-ext-engine="zeroshot"]').click()
             page.locator('#ext-presets').select_option(label='Net 30 invoice')
