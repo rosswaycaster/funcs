@@ -384,6 +384,7 @@ def check_static_pages(browser, base_url):
         assert 'application/xml' in sitemap.headers['content-type']
         urls = ET.fromstring(sitemap.body()).findall('.//{http://www.sitemaps.org/schemas/sitemap/0.9}loc')
         assert len(urls) == DOC_COUNT + 3
+        positions = {}
         for entry in urls:
             canonical = entry.text
             route = urllib.parse.urlparse(canonical).path
@@ -396,6 +397,17 @@ def check_static_pages(browser, base_url):
                 assert page.locator('#doc-title').inner_text() == (route.split('/')[-1] if route != '/docs' else 'extract')
                 assert 'import' in page.locator('#doc-example').inner_text()
                 assert page.locator('#doc-options-tbody tr').count() > 0
+                page.evaluate('document.fonts.ready')
+                for width in (320, 934, 1280):
+                    page.set_viewport_size({'width': width, 'height': 989})
+                    layout = page.evaluate('''() => {
+                        const links = Array.from(document.querySelectorAll('#api nav a'))
+                        return [...links, document.querySelector('.docs-install'), document.querySelector('.docs-shell')]
+                            .map(el => Math.round(el.getBoundingClientRect().top))
+                    }''')
+                    assert len(set(layout[:4])) == 1, (route, width, layout)
+                    assert layout == positions.setdefault(width, layout), (route, width, layout)
+                page.set_viewport_size({'width': 320, 'height': 700})
         print(f'site-test {len(urls)} static pages and sitemap OK without JavaScript')
     finally:
         ctx.close()
@@ -1011,7 +1023,22 @@ def run_desktop_docs_interactions(page, base_url: str, screenshot_dir: str | Non
     page.goto(base_url.rstrip('/') + '/docs')
     wait_for_route_ready(page, '/docs')
 
-    page.click('a[href="#training"]')
+    preview = json.loads(page.inner_text('#doc-try-result'))
+    assert preview == {'status': 'resolved', 'fields': {
+        'contact': 'nadia@example.com', 'budget': 250, 'dueDate': '2027-07-12'
+    }}
+    page.locator('#doc-tagline a[href="#extraction-models"]').click()
+    page.wait_for_url('**/docs#extraction-models')
+    assert page.locator('#model-heading').bounding_box()['y'] > page.locator('.site-header').bounding_box()['height']
+    for example, method in [('extract-once', 'extract.async('), ('extract-many', 'extract.create(')]:
+        disclosure = page.locator('#extraction-models details').filter(has=page.locator('#' + example))
+        disclosure.locator('summary').click()
+        assert method in disclosure.locator('pre.code-block').inner_text()
+        assert disclosure.locator('button[data-example-copy]').is_visible()
+        disclosure.locator('summary').click()
+    assert 'cartridge' not in page.locator('#doc-options-tbody th').all_inner_texts()
+    assert 'cartridge' in page.locator('#model-options th').all_text_contents()
+    page.click('#api a[href="/docs#training"]')
     assert page.locator('#training a[href="/trainer"]').count() >= 1
     assert page.locator('#training a[href="/playground#invoice"]').count() == 1
     assert page.locator('#training a[href="/playground#booking"]').count() == 1
@@ -1188,7 +1215,8 @@ def main():
                             if route in ('/', '/docs'):
                                 page.evaluate('document.fonts.ready')
                                 anchor = '#benchmarks' if route == '/' else '#training'
-                                page.locator(f'a[href="{anchor}"]').first.click()
+                                target = '#api a[href="/docs#training"]' if route == '/docs' else 'a[href="#benchmarks"]'
+                                page.locator(target).click()
                                 page.wait_for_url('**/' + ('docs' if route == '/docs' else '') + anchor)
                                 gap = page.locator(anchor).evaluate('''target =>
                                     target.getBoundingClientRect().top -

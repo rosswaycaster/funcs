@@ -9,11 +9,14 @@ import { $, setCodeBlock, copyText, sanitizePublicObject, getSiteModelBaseUrl } 
 const siteConfig = configure({ modelBaseUrl: getSiteModelBaseUrl(), backend: 'auto' })
 const plans = ITEMS.map(({ id, name, type }) => ({ id, name, type }))
 const runExample = {
-  extract: text => extract(text, {
-    contact: { type: 'email' },
-    budget: { type: 'money', unit: 'USD' },
-    dueDate: { type: 'date' }
-  }),
+  extract(text) {
+    const { status, fields } = extract(text, {
+      contact: { type: 'email' },
+      budget: { type: 'money', unit: 'USD' },
+      dueDate: { type: 'date' }
+    })
+    return { status, fields }
+  },
   intent: text => intent(text, [
     { id: 'duplicate', label: 'Duplicate Selection' },
     { id: 'flatten', label: 'Flatten Image', disabled: true },
@@ -96,10 +99,10 @@ window.addEventListener('hashchange', openMobileGuide)
 openMobileGuide()
 
 function initCopyButtons() {
-  for (const button of document.querySelectorAll('[data-mobile-copy], [id^="cli-"][id$="-copy"]')) {
+  for (const button of document.querySelectorAll('[data-example-copy], [data-mobile-copy], [id^="cli-"][id$="-copy"]')) {
     const block = button.closest('.code-card').querySelector('pre')
     const code = block.textContent
-    if (button.hasAttribute('data-mobile-copy')) setCodeBlock(block, code)
+    if (button.matches('[data-example-copy], [data-mobile-copy]')) setCodeBlock(block, code)
     button.addEventListener('click', () => copyText(code, button))
   }
 }

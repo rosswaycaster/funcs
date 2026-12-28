@@ -49,19 +49,24 @@ function renderDocs(html, doc) {
     sidebar.push('<a class="doc-nav-btn" href="' + docPath(item) + '" data-fn="' + item.id + '"' +
       (doc === item ? ' aria-current="page"' : '') + '>' + escapeHtml(item.name) + '</a>')
   }
+  const optionRows = options => options.map(([name, type, detail]) =>
+    '<tr><th scope="row"><code>' + escapeHtml(name) + '</code></th><td><code>' +
+    escapeHtml(type) + '</code> ' + escapeHtml(detail) + '</td></tr>').join('')
   const content = {
     'docs-sidebar-list': sidebar.join('\n'),
     'doc-title': escapeHtml(doc.name),
     'doc-badge': escapeHtml(doc.badge),
+    'doc-result': '',
     'doc-tagline': escapeHtml(doc.tagline),
     'doc-filename': escapeHtml(doc.name) + '.js',
     'doc-example': highlightCode(doc.example),
     'doc-sig': escapeHtml(doc.signature),
-    'doc-options-tbody': doc.options.map(([name, type, detail]) =>
-      '<tr><th scope="row"><code>' + escapeHtml(name) + '</code></th><td><code>' +
-      escapeHtml(type) + '</code> ' + escapeHtml(detail) + '</td></tr>').join('')
+    'doc-options-tbody': optionRows(doc.options)
   }
   if (doc.id === 'extract') {
+    content['doc-tagline'] += ' <a href="#extraction-models">When to use a model ↓</a>'
+    content['doc-result'] = '<p class="doc-result">Read the values in <code>fields</code>. If a required field is missing, check <code>status</code> and <code>issues</code>. Use <code>spans</code> to locate each value in the original text.</p>'
+    content['model-options'] = optionRows(doc.modelOptions)
     for (const [name, source] of Object.entries({
       pull: CLI_SNIPPETS.pullAndVerify, config: CLI_SNIPPETS.configureAndPreload,
       train: CLI_SNIPPETS.train, task: CLI_SNIPPETS.task, use: CLI_SNIPPETS.use
@@ -74,18 +79,14 @@ function renderDocs(html, doc) {
   } else {
     // Keep the full training and deployment guides on /docs only.
     html = html.replace(/<!-- guides:start -->[\s\S]*?<!-- guides:end -->/, '')
-      .replaceAll('href="#', 'href="/docs#').replace('href="/docs#top"', 'href="#top"')
-      .replace('aria-label="On this page"', 'aria-label="Guides"').replaceAll('↓</span>', '→</span>')
+      .replace(/<!-- models:start -->[\s\S]*?<!-- models:end -->/, '')
   }
-  const meta = {
-    title, description: doc.tagline, url,
-    heading: doc.id === 'extract' ? 'API reference' : topics[doc.id]
-  }
+  const meta = { title, description: doc.tagline, url }
   const schema = {
     '@context': 'https://schema.org', '@type': 'TechArticle', headline: title,
     description: doc.tagline, url, isPartOf: { '@type': 'WebSite', name: 'Funcs', url: origin + '/' }
   }
-  return html.replace(/{{(title|description|url|heading)}}/g, (_, key) => escapeHtml(meta[key]))
+  return html.replace(/{{(title|description|url)}}/g, (_, key) => escapeHtml(meta[key]))
     .replace(/<!-- content:([\w-]+) -->/g, (_, key) => {
       if (!Object.hasOwn(content, key)) throw Error('Missing HTML for ' + key)
       return content[key]

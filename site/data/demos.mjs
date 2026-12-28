@@ -308,25 +308,25 @@ export const API_DOCS = [
     id: 'extract',
     name: 'extract',
     category: 'Primary API',
-    badge: 'Sync + async',
-    tagline: 'Read dates, amounts and email addresses in plain JavaScript. Use a model when the meaning of a field depends on the surrounding words.',
-    signature: `extract(text: string, schema: ExtractSchema, options?: ExtractOptions): ExtractResult
-extract.async(text: string, schema: ExtractSchema, options?: ExtractAsyncOptions): Promise<ExtractResult>
-extract.create(schema: ExtractSchema, options?: ExtractAsyncOptions): Promise<ExtractorInstance>`,
+    badge: 'Sync',
+    tagline: 'Use JavaScript rules to find dates, amounts and email addresses without a model.',
+    signature: `extract(text: string, schema: ExtractSchema, options?: ExtractOptions): ExtractResult`,
     example: `import { extract } from '@rosswaycaster/funcs'
 
-const text = 'Contact nadia@example.com, budget $250, due 2026-07-12'
-const result = extract(text, {
+const text = 'nadia@example.com, $250 by 2027-07-12'
+const { status, fields } = extract(text, {
   contact: { type: 'email' },
   budget: { type: 'money', unit: 'USD' },
   dueDate: { type: 'date' }
 })
 
-console.log(result.fields)`,
+console.log({ status, fields })`,
     options: [
-      ['text', 'string', 'Source text. Use text.slice(start, end) to recover a span from its UTF-16 offsets.'],
-      ['schema', 'ExtractSchema', 'Use email, url, date, money, duration, percent, number, enum or string. For strings, synchronous extraction uses labels or patterns. Model calls also support boolean, object and array. Set required: true to flag a missing field, even with a cartridge.'],
-      ['options', 'ExtractOptions | ExtractAsyncOptions', 'Use extract() for synchronous parsing, extract.async() for one model call or extract.create() for repeated calls to run(). Call dispose() when finished. The options below apply to model calls.'],
+      ['text', 'string', 'The message to read. Pass one message at a time.'],
+      ['schema', 'ExtractSchema', 'Name each field and set its type to email, url, date, money, duration, percent, number, enum or string. Use a label or pattern for strings. Set required: true to flag a missing value.'],
+      ['options', 'ExtractOptions', 'Leave this out for rule-based extraction. To use a model or cartridge, choose extract.async() or extract.create() below.']
+    ],
+    modelOptions: [
       ['tier', "'light' | 'standard' | 'pro'", 'Light (11.3 MB) is the default. Standard (19.4 MB) balances size and accuracy. Pro (38.8 MB) scored highest on our mixed benchmark.'],
       ['cartridge', 'BinarySource', 'Use booking, invoice or support with the matching schema from @rosswaycaster/funcs/schemas. Funcs selects the cartridge for your tier. You can also pass a URL, file path, Uint8Array or ArrayBuffer.'],
       ['memory', 'BinarySource', 'Use extract.create() to restore corrections from a .mem.func file.'],
@@ -335,7 +335,7 @@ console.log(result.fields)`,
       ['backend', "'auto' | 'webgpu' | 'wasm'", 'With auto, cartridges use WebAssembly. Without a cartridge, auto can select WebGPU.']
     ],
     tryMode: 'sync',
-    sampleInput: 'Contact nadia@example.com, budget $250, due 2026-07-12'
+    sampleInput: 'nadia@example.com, $250 by 2027-07-12'
   },
   {
     id: 'intent',

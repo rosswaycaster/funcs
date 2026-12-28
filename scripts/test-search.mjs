@@ -19,6 +19,7 @@ try {
   assert.equal(pages.size, 3 + API_DOCS.length)
   const titles = new Set()
   const descriptions = new Set()
+  let docsHeader
   for (const [route, file] of pages) {
     const html = read(file)
     const title = html.match(/<title>(.+?)<\/title>/)?.[1]
@@ -35,6 +36,11 @@ try {
     const data = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]+?)<\/script>/)[1])
     assert.equal(data['@graph']?.[0]?.url ?? data.url, origin + route)
     if (route.startsWith('/docs')) {
+      const header = html.match(/<div class="docs-heading" id="api">[\s\S]+?(?=<div class="docs-shell">)/)?.[0]
+      assert.ok(header?.includes('<h1 class="page-title">API reference</h1>'), route)
+      docsHeader ??= header
+      assert.equal(header, docsHeader, 'Keep navigation and installation consistent on ' + route)
+      assert.equal(html.includes('id="extraction-models"'), route === '/docs', route)
       const doc = API_DOCS.find(item => item.id === (route.split('/')[2] || 'extract'))
       assert.ok(html.includes('href="' + route + '" data-fn="' + doc.id + '" aria-current="page"'))
       assert.ok(html.includes('id="doc-sig">' + escapeHtml(doc.signature) + '</pre>'), route)

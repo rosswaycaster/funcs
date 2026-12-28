@@ -51,17 +51,17 @@
   <main id="top" class="docs-page-main">
     <div class="container">
       <div class="docs-heading" id="api">
-        <h1 class="page-title">{{heading}}</h1>
-        <nav aria-label="On this page">
-          <a href="#training">Cartridges <span aria-hidden="true">↓</span></a>
-          <a href="#cli">Offline setup <span aria-hidden="true">↓</span></a>
-          <a href="#mobile">Mobile <span aria-hidden="true">↓</span></a>
-          <a href="#specs">Specs <span aria-hidden="true">↓</span></a>
+        <h1 class="page-title">API reference</h1>
+        <nav aria-label="Guides">
+          <a href="/docs#training">Cartridges</a>
+          <a href="/docs#cli">Offline setup</a>
+          <a href="/docs#mobile">Mobile</a>
+          <a href="/docs#specs">Specs</a>
         </nav>
       </div>
       <div class="docs-install">
         <code>npm install @rosswaycaster/funcs</code>
-        <span>Run the examples in a Node.js 24+ <code>.mjs</code> file or a browser app with an ES module bundler.</span>
+        <span>Use Node.js 24+ with a <code>.mjs</code> file or a browser app with an ES module bundler.</span>
       </div>
       <div class="docs-shell">
         <aside class="docs-sidebar" aria-label="Function index">
@@ -110,12 +110,73 @@
             </form>
           </div>
 
+          <!-- content:doc-result -->
           <h3>TypeScript</h3>
-          <pre id="doc-sig"><!-- content:doc-sig --></pre>
+          <pre class="doc-signature" id="doc-sig"><!-- content:doc-sig --></pre>
           <h3>Parameters and options</h3>
           <table class="doc-table" aria-label="Parameters and options">
             <tbody id="doc-options-tbody"><!-- content:doc-options-tbody --></tbody>
           </table>
+
+          <!-- models:start -->
+          <section id="extraction-models" aria-labelledby="model-heading">
+            <h3 id="model-heading">When to use a model</h3>
+            <p>Use a model when context matters, like telling the total on an invoice from the subtotal and tax.</p>
+            <p>Each example uses Funcs Light with a <a href="#training">cartridge</a> trained for that task (11.4 MB total). Funcs caches the files when possible.</p>
+            <details>
+              <summary><code>extract.async()</code> <span>Read one message</span></summary>
+              <p>Pass the text and schema together. This example finds the total on one invoice.</p>
+              <div class="code-card">
+                <div class="code-window-bar"><span>invoice.mjs</span><button type="button" data-example-copy>Copy</button></div>
+                <pre class="code-block" id="extract-once">import { extract } from '@rosswaycaster/funcs'
+import { invoice } from '@rosswaycaster/funcs/schemas'
+
+const text = 'Invoice INV-104 from Paper Co. Subtotal $400, tax $32, total $432.'
+const result = await extract.async(text, invoice, {
+  cartridge: 'invoice'
+})
+
+console.log(result.fields.total) // 432</pre>
+              </div>
+              <a href="/playground#invoice">Try an invoice in the Playground →</a>
+              <pre class="doc-signature">extract.async(text: string, schema: ExtractSchema, options?: ExtractAsyncOptions): Promise&lt;ExtractResult&gt;</pre>
+            </details>
+            <details>
+              <summary><code>extract.create()</code> <span>Read multiple messages</span></summary>
+              <p>Create the extractor once, call <code>run()</code> for each message, then call <code>dispose()</code> to free its resources.</p>
+              <div class="code-card">
+                <div class="code-window-bar"><span>bookings.mjs</span><button type="button" data-example-copy>Copy</button></div>
+                <pre class="code-block" id="extract-many">import { extract } from '@rosswaycaster/funcs'
+import { booking } from '@rosswaycaster/funcs/schemas'
+
+const messages = [
+  'Order #ORD-5501 for Nadia Chen: reroute to Portland.',
+  'Order #ORD-5502 for Lee Park: cancel shipment.'
+]
+const model = await extract.create(booking, {
+  cartridge: 'booking'
+})
+try {
+  for (const text of messages) {
+    const result = await model.run(text)
+    console.log(result.fields.actionType)
+  }
+} finally {
+  model.dispose()
+}</pre>
+              </div>
+              <a href="/playground#booking">Try a booking in the Playground →</a>
+              <pre class="doc-signature">extract.create(schema: ExtractSchema, options?: ExtractAsyncOptions): Promise&lt;ExtractorInstance&gt;</pre>
+            </details>
+            <details>
+              <summary>Model options</summary>
+              <p>Pass these options to <code>extract.async()</code> or <code>extract.create()</code>. Model schemas can also include booleans, nested objects and arrays.</p>
+              <table class="doc-table" aria-label="Model options">
+                <tbody id="model-options"><!-- content:model-options --></tbody>
+              </table>
+            </details>
+          </section>
+          <!-- models:end -->
         </article>
       </div>
     </div>

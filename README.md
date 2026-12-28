@@ -90,7 +90,7 @@ The CLI writes a separate `.func` file for each tier, a usage module and test re
 
 ## Self-hosting and offline deployment
 
-The first model call loads weights and a vocabulary. Keep these files, the runtime and any cartridges locally for offline use. Set paths with [`configure()`](https://funcs.com/docs/configure) and load files early with [`preload()`](https://funcs.com/docs/preload). See [offline setup](https://funcs.com/docs#cli).
+Funcs downloads the model files on first use. For offline use, keep the runtime, model files and any cartridges on the device. Set paths with [`configure()`](https://funcs.com/docs/configure) and load files early with [`preload()`](https://funcs.com/docs/preload). See [offline setup](https://funcs.com/docs#cli).
 
 ## Development
 
