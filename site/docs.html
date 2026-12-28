@@ -6,7 +6,7 @@
   <title>{{title}}</title>
   <meta name="description" content="{{description}}">
   <link rel="canonical" href="{{url}}">
-  <meta property="og:type" content="article">
+  <meta property="og:type" content="{{type}}">
   <meta property="og:site_name" content="Funcs">
   <meta property="og:title" content="{{title}}">
   <meta property="og:description" content="{{description}}">
@@ -50,35 +50,45 @@
 
   <main id="top" class="docs-page-main">
     <div class="container">
-      <div class="docs-heading" id="api">
-        <h1 class="page-title">API reference</h1>
-        <nav aria-label="Guides">
-          <a href="/docs#training">Cartridges</a>
-          <a href="/docs#cli">Offline setup</a>
-          <a href="/docs#mobile">Mobile</a>
-          <a href="/docs#specs">Specs</a>
-        </nav>
-      </div>
-      <div class="docs-install">
-        <code>npm install @rosswaycaster/funcs</code>
-        <span>Use Node.js 24+ with a <code>.mjs</code> file or a browser app with an ES module bundler.</span>
-      </div>
       <div class="docs-shell">
-        <aside class="docs-sidebar" aria-label="Function index">
+        <aside class="docs-sidebar" aria-label="Documentation">
           <button id="docs-toggle" type="button" aria-controls="docs-index" aria-expanded="false">
-            Browse functions
+            Browse docs
             <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
               <path d="m4 7 5 5 5-5"/>
             </svg>
           </button>
           <div id="docs-index">
-            <nav id="docs-sidebar-list" aria-label="Functions"><!-- content:docs-sidebar-list --></nav>
+            <nav id="docs-sidebar-list" aria-label="Docs"><!-- content:docs-sidebar-list --></nav>
           </div>
         </aside>
 
+        <!-- page:overview -->
+        <article class="doc-section" id="overview">
+          <h1>Getting started</h1>
+          <p>Funcs extracts fields from text and matches requests to app commands. It runs locally in JavaScript or TypeScript.</p>
+          <div class="docs-install">
+            <code>npm install @rosswaycaster/funcs</code>
+          </div>
+          <h2>Extract your first fields</h2>
+          <p>Save this as <code>example.mjs</code> and run <code>node example.mjs</code> with Node.js 24+. You can also use a browser app with an ES module bundler. This example runs without a model download.</p>
+          <div class="code-card">
+            <div class="code-window-bar">
+              <span class="doc-file"><img src="/site/brand/mark/funcs-mark.svg" alt="" width="18" height="18">example.mjs</span>
+              <button type="button" data-example-copy>Copy</button>
+            </div>
+            <pre class="code-block" id="first-example"><!-- content:first-example --></pre>
+          </div>
+          <p>To find an invoice vendor or other fields that depend on context, <a href="/docs/extract#extraction-models">use a model</a>.</p>
+          <h2>API overview</h2>
+          <div id="api-list"><!-- content:api-list --></div>
+        </article>
+        <!-- endpage -->
+
+        <!-- page:reference -->
         <article class="docs-content" id="docs-content">
           <div class="doc-header">
-            <h2 id="doc-title" tabindex="-1"><!-- content:doc-title --></h2>
+            <h1 id="doc-title" tabindex="-1"><!-- content:doc-title --></h1>
             <span id="doc-badge"><!-- content:doc-badge --></span>
           </div>
           <p id="doc-tagline"><!-- content:doc-tagline --></p>
@@ -111,18 +121,18 @@
           </div>
 
           <!-- content:doc-result -->
-          <h3>TypeScript</h3>
+          <h2>TypeScript</h2>
           <pre class="doc-signature" id="doc-sig"><!-- content:doc-sig --></pre>
-          <h3>Parameters and options</h3>
+          <h2>Parameters and options</h2>
           <table class="doc-table" aria-label="Parameters and options">
             <tbody id="doc-options-tbody"><!-- content:doc-options-tbody --></tbody>
           </table>
 
           <!-- models:start -->
           <section id="extraction-models" aria-labelledby="model-heading">
-            <h3 id="model-heading">When to use a model</h3>
+            <h2 id="model-heading">When to use a model</h2>
             <p>Use a model when context matters, like telling the total on an invoice from the subtotal and tax.</p>
-            <p>Each example uses Funcs Light with a <a href="#training">cartridge</a> trained for that task (11.4 MB total). Funcs caches the files when possible.</p>
+            <p>Each example uses Funcs Light with a <a href="/docs/cartridges">cartridge</a> trained for that task (11.4 MB total). Funcs caches the files when possible.</p>
             <details>
               <summary><code>extract.async()</code> <span>Read one message</span></summary>
               <p>Pass the text and schema together. This example finds the total on one invoice.</p>
@@ -178,18 +188,16 @@ try {
           </section>
           <!-- models:end -->
         </article>
-      </div>
-    </div>
+        <!-- endpage -->
 
-    <!-- guides:start -->
-    <section class="doc-section" id="training">
-      <div class="container">
+        <!-- page:cartridges -->
+        <article class="doc-section" id="training">
         <div class="docs-heading">
-          <h2>Train a cartridge</h2>
+          <h1>Cartridges</h1>
           <a href="/trainer">Open Trainer <span aria-hidden="true">↗</span></a>
         </div>
         <p>A <strong>cartridge</strong> is a small file that helps a model find the fields you care about. You train it by labeling examples. The same model can use one cartridge for invoices and another for bookings.</p>
-        <h3>Try a prebuilt cartridge</h3>
+        <h2>Try a prebuilt cartridge</h2>
         <p>Use <code>invoice</code>, <code>booking</code> or <code>support</code> with the matching schema. Funcs downloads and verifies the files on first use and caches them when storage is available.</p>
         <div class="code-card">
           <div class="code-window-bar"><span>invoice.mjs</span><button type="button" data-mobile-copy>Copy</button></div>
@@ -206,7 +214,7 @@ try {
         </div>
         <p>Start with <strong>Light</strong> (11.3 MB) for the smallest download and fastest runs on our mixed benchmark. <strong>Standard</strong> (19.4 MB) balances size and accuracy. <strong>Pro</strong> (38.8 MB) scored highest on that benchmark. With one prebuilt cartridge the totals are 11.4 MB, 19.5 MB and 39.0 MB. Set <code>tier: 'pro'</code> alongside <code>cartridge: 'invoice'</code> to switch both together.</p>
         <p>For commands use <code>intent.create(commands, { cartridge: 'editor' })</code> or choose <code>commerce</code>. The intent model takes 17.9 MB, or 18.0 MB with either cartridge.</p>
-        <h3>Train your own</h3>
+        <h2>Train your own</h2>
         <p>For example, an invoice might say “Subtotal $100, tax $8, total $108.” You label <strong>$108</strong> as <code>total</code>. After seeing examples with different amounts and wording, the cartridge helps the model pick out the total on a new invoice.</p>
         <p>Use the same model tier and field definitions you trained with. You can change which fields are <code>required</code> without retraining. <a href="/playground#invoice">Try the invoice cartridge</a> to see how the fields map to the text.</p>
         <details>
@@ -220,7 +228,7 @@ try {
         </details>
         <div class="doc-columns">
           <div>
-            <h3>In the browser</h3>
+            <h2>In the browser</h2>
             <ol>
               <li>Open the <a href="/trainer">Trainer</a> and choose <strong>Load example</strong> to try bird sightings. For your own task, choose <strong>Create fields</strong> or <strong>Import examples</strong>.</li>
               <li>Under <strong>Training</strong>, add at least four examples. Select the words in each sentence and click the corresponding field name. Leave missing values blank.</li>
@@ -229,7 +237,7 @@ try {
             </ol>
           </div>
           <div>
-            <h3>From the command line</h3>
+            <h2>From the command line</h2>
             <p>Use Node.js 24 or later. Run these commands in your app to create a sample hiking log and train a cartridge for each model tier.</p>
             <div class="code-card">
               <div class="code-window-bar"><span>Terminal</span><button type="button" id="cli-train-copy">Copy</button></div>
@@ -238,7 +246,7 @@ try {
             <p>Already saved a task in the browser? Skip <code>train init</code> and replace <code>hikes.json</code> with your file. The CLI writes the cartridges and test results to a new folder next to your task.</p>
           </div>
         </div>
-        <h3>Prepare a task</h3>
+        <h2>Prepare a task</h2>
         <div class="doc-columns">
           <div>
             <p>A task has a <code>schema</code>, labeled <code>examples</code> and an optional <code>test</code> set. With a separate test set, supply at least four training messages and one test message. Both tools train up to 20 individual fields. The prebuilt Playground cartridges also handle nested objects and lists. You can’t train those structures or intent commands in this Trainer.</p>
@@ -251,7 +259,7 @@ try {
             <pre class="code-block" id="cli-task-code"><!-- content:cli-task-code --></pre>
           </div>
         </div>
-        <h3>Read the results</h3>
+        <h2>Read the results</h2>
         <p><strong>Precision</strong> asks how many returned values were correct. <strong>Recall</strong> asks how many expected values were found. A dash means there were no values to score. Open <strong>Cartridge scores by field</strong> in the Trainer to see which fields need work. Test on unfamiliar values, different wording and messages with no matching fields. A high score on a handful of examples can be misleading.</p>
         <details>
           <summary>What do the homepage scores measure?</summary>
@@ -263,7 +271,7 @@ try {
           <ul>
             <li><code>--tier light|standard|pro|all</code> defaults to Light. Use <code>all</code> to train one file per model.</li>
             <li><code>--out &lt;new-directory&gt;</code> defaults to <code>&lt;task&gt;.trained</code>. Choose an unused path for each run.</li>
-            <li><code>--model-dir &lt;directory&gt;</code> reads the matching base files and vocabulary locally for offline training. See <a href="#cli">model downloads</a>.</li>
+            <li><code>--model-dir &lt;directory&gt;</code> reads the matching base files and vocabulary locally for offline training. See <a href="/docs/offline">model downloads</a>.</li>
             <li><code>--augment</code> swaps values between training examples. Use this only when the values are interchangeable.</li>
             <li><code>--json</code> prints a machine-readable summary. The output folder contains <code>report.json</code>, <code>models.manifest.json</code> for verification, a <code>.func</code> for each tier, <code>task.mjs</code> and <code>task.d.mts</code>.</li>
             <li>The CLI can also execute trusted <code>.ts</code> or <code>.mjs</code> files with a default export. Use JSON for data from other people.</li>
@@ -279,7 +287,7 @@ try {
         </details>
         <details>
           <summary>Use a trained cartridge in React Native</summary>
-          <p>After <a href="#mobile">installing the mobile package</a>, setup copies the schema, cartridge and matching model into <code>funcs/</code>. Training examples stay out of the app.</p>
+          <p>After <a href="/docs/mobile">installing the mobile package</a>, setup copies the schema, cartridge and matching model into <code>funcs/</code>. Training examples stay out of the app.</p>
           <ul>
             <li><strong>Browser Trainer</strong> — Under <strong>Use this cartridge in a mobile app</strong>, choose <strong>Download mobile task</strong>. Copy the setup command and run it from your app directory.</li>
             <li><strong>CLI</strong> — For the hiking example, run <code>npx funcs-mobile setup standard --task ./hikes.trained</code>.</li>
@@ -295,18 +303,17 @@ try {
             <li>Check missed and incorrect fields under <strong>Review test results</strong>. Add varied training examples or try a different tier. Use a fresh test set if you tuned against earlier results.</li>
           </ul>
         </details>
-      </div>
-    </section>
+        </article>
+        <!-- endpage -->
 
-    <section class="doc-section" id="cli">
-      <div class="container">
+        <!-- page:offline -->
+        <article class="doc-section" id="cli">
         <div class="docs-heading">
-          <h2>Self-hosting &amp; offline deployment</h2>
-          <a href="#api">API reference <span aria-hidden="true">↑</span></a>
+          <h1>Self-hosting &amp; offline deployment</h1>
         </div>
         <div class="doc-columns">
           <div>
-            <h3>Download model files</h3>
+            <h2>Download model files</h2>
             <p>Skip this step for automatic downloads. To host your own files, run these commands with Node.js 24 or later. Add <code>--cartridges</code> to include the prebuilt cartridges for those models.</p>
             <div class="code-card">
               <div class="code-window-bar">
@@ -317,7 +324,7 @@ try {
             </div>
           </div>
           <div>
-            <h3>Load from your app</h3>
+            <h2>Load from your app</h2>
             <p>Serve those files at <code>/funcs</code> in a browser. For Node.js, use <code>configure({ modelDir: './public/funcs' })</code> instead. With a custom URL, your app handles offline caching.</p>
             <div class="code-card">
               <div class="code-window-bar">
@@ -328,20 +335,20 @@ try {
             </div>
           </div>
         </div>
-        <h3>CLI reference</h3>
+        <h2>CLI reference</h2>
         <table class="doc-table" aria-label="CLI commands">
           <tbody>
             <tr><th scope="row"><code>pull</code></th><td>Choose one or more of <code>light</code>, <code>standard</code>, <code>pro</code> and <code>intent</code>, or use <code>all</code>. Set <code>--out</code> to a folder. Use <code>--source</code> with a local folder or URL to supply your own mirror.</td></tr>
             <tr><th scope="row"><code>inspect</code></th><td>Pass one <code>.func</code> file to check its format, size and integrity. Add <code>--json</code> for scripts.</td></tr>
             <tr><th scope="row"><code>verify</code></th><td>Pass the download directory. Checks recognized files against the manifest, checks binary integrity and looks for companion vocabularies. A successful check can cover a subset of models.</td></tr>
-            <tr><th scope="row"><code>train</code></th><td>See the <a href="#training">training guide</a> for the task format, commands and evaluation.</td></tr>
+            <tr><th scope="row"><code>train</code></th><td>See the <a href="/docs/cartridges">training guide</a> for the task format, commands and evaluation.</td></tr>
           </tbody>
         </table>
-        <h3>Which cartridge goes with which model?</h3>
+        <h2>Which cartridge goes with which model?</h2>
         <p>The original cartridges <code>booking.func</code>, <code>invoice.func</code> and <code>support.func</code> fit Light. The <code>editor.func</code> and <code>commerce.func</code> files fit the intent model.</p>
         <p>The newer filenames start with the model. Choose <code>light-invoice.func</code>, <code>standard-invoice.func</code> or <code>pro-invoice.func</code> and copy the schema from <strong>View JavaScript</strong> in the <a href="/playground#invoice">invoice example</a>. Keep the original field order. With a short name, Funcs selects the file for your tier. If you pass a path or URL, choose the file yourself. Booking and support follow the same pattern. Use <code>intent-editor.func</code> or <code>intent-commerce.func</code> for intent.</p>
         <p>With Funcs v0.1.1 or later installed, <code>npx funcs pull all --out ./public/funcs --cartridges</code> downloads all tiers and keeps the five original filenames. For offline use, cache the runtime, WebAssembly, model, vocabulary and cartridge in your app.</p>
-        <h3>File formats</h3>
+        <h2>File formats</h2>
         <table class="doc-table" aria-label="Model file formats">
           <tbody>
             <tr>
@@ -358,7 +365,7 @@ try {
             </tr>
           </tbody>
         </table>
-        <h3>Default model sources</h3>
+        <h2>Default model sources</h2>
         <p>By default, browsers fetch model files from Hugging Face. Node.js and the CLI can fall back to GitHub Releases. The CLI uses the v0.1.1 mirrors for cartridges with a model prefix, such as <code>light-invoice.func</code> and <code>intent-editor.func</code>.</p>
         <table class="doc-table" aria-label="Model sources">
           <tbody>
@@ -372,13 +379,13 @@ try {
             </tr>
           </tbody>
         </table>
-      </div>
-    </section>
+        </article>
+        <!-- endpage -->
 
-    <section class="doc-section" id="mobile">
-      <div class="container">
+        <!-- page:mobile -->
+        <article class="doc-section" id="mobile">
         <div class="doc-header">
-          <h2>Mobile</h2>
+          <h1>Mobile</h1>
           <a href="https://github.com/rosswaycaster/funcs/releases/tag/mobile-v0.1.1">Downloads ↗</a>
         </div>
         <p>Extract fields and match commands on the device. Bundle the models you need when you build your app. The first call works offline.</p>
@@ -464,15 +471,14 @@ override fun onDestroy() {
           </div>
         </details>
         <p>For a prebuilt invoice example, run <code>npx funcs-mobile setup light --cartridge invoice</code> before rebuilding and use <code>await extract.create('invoice.mobile.json', { tier: 'light' })</code>. Mobile setup bundles the files before the app runs.</p>
-        <p>Ready to use your own data? <a href="#training">Train a cartridge</a> and download the mobile task. Keep examples and saved corrections outside the bundled <code>funcs/</code> folder. See the <a href="https://github.com/rosswaycaster/funcs/blob/main/mobile/README.md">mobile guide ↗</a> for command matching and reusable sessions.</p>
-      </div>
-    </section>
+        <p>Ready to use your own data? <a href="/docs/cartridges">Train a cartridge</a> and download the mobile task. Keep examples and saved corrections outside the bundled <code>funcs/</code> folder. See the <a href="https://github.com/rosswaycaster/funcs/blob/main/mobile/README.md">mobile guide ↗</a> for command matching and reusable sessions.</p>
+        </article>
+        <!-- endpage -->
 
-    <section class="doc-section" id="specs">
-      <div class="container">
+        <!-- page:specs -->
+        <article class="doc-section" id="specs">
         <div class="docs-heading">
-          <h2>Specs</h2>
-          <a href="#api">API reference <span aria-hidden="true">↑</span></a>
+          <h1>Specs</h1>
         </div>
         <p>Sizes use uncompressed decimal MB and include all files needed for each model. Cartridges and saved corrections vary by task.</p>
         <table class="doc-table" aria-label="Package size, runtimes and performance">
@@ -480,18 +486,19 @@ override fun onDestroy() {
         </table>
         <div class="doc-columns">
           <div>
-            <h3>Where Funcs works well</h3>
+            <h2>Where Funcs works well</h2>
             <ul id="specs-good-fit"><!-- content:specs-good-fit --></ul>
           </div>
           <div>
-            <h3>When to escalate</h3>
+            <h2>When to escalate</h2>
             <ul id="specs-escalate"><!-- content:specs-escalate --></ul>
             <p>Check <code>status</code> before acting. Use <code>escalateBelow</code> to flag low-confidence matches. Your app can ask for clarification or call another model. Funcs never sends that request for you.</p>
           </div>
         </div>
+        </article>
+        <!-- endpage -->
       </div>
-    </section>
-    <!-- guides:end -->
+    </div>
   </main>
 
   <footer class="site-footer">
@@ -503,7 +510,7 @@ override fun onDestroy() {
         <a href="/playground">Playground</a>
         <a href="/trainer">Trainer</a>
         <a href="/docs">Docs</a>
-        <a href="/docs#specs">Specs</a>
+        <a href="/docs/specs">Specs</a>
         <a href="https://github.com/rosswaycaster/funcs">GitHub ↗</a>
       </nav>
     </div>

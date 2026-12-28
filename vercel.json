@@ -6,8 +6,7 @@
   "redirects": [
     { "source": "/site/index.html", "destination": "/", "permanent": true },
     { "source": "/site/:page(playground|trainer|docs).html", "destination": "/:page", "permanent": true },
-    { "source": "/site/api/:fn.html", "destination": "/docs/:fn", "permanent": true },
-    { "source": "/docs/extract", "destination": "/docs", "permanent": true }
+    { "source": "/site/api/:fn.html", "destination": "/docs/:fn", "permanent": true }
   ],
   "rewrites": [
     { "source": "/", "destination": "/site/index.html" },

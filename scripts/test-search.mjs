@@ -16,10 +16,11 @@ try {
   const urls = [...read('sitemap.xml').matchAll(/<loc>(.*?)<\/loc>/g)].map(match => match[1])
   assert.match(read('robots.txt'), /^Sitemap: https:\/\/funcs\.com\/sitemap\.xml$/m)
   assert.deepEqual(urls, [...pages.keys()].map(route => origin + route))
-  assert.equal(pages.size, 3 + API_DOCS.length)
+  assert.equal(pages.size, 8 + API_DOCS.length)
   const titles = new Set()
   const descriptions = new Set()
-  let docsHeader
+  const redirects = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url))).redirects
+  const guideIds = { cartridges: 'training', offline: 'cli', mobile: 'mobile', specs: 'specs' }
   for (const [route, file] of pages) {
     const html = read(file)
     const title = html.match(/<title>(.+?)<\/title>/)?.[1]
@@ -36,17 +37,33 @@ try {
     const data = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]+?)<\/script>/)[1])
     assert.equal(data['@graph']?.[0]?.url ?? data.url, origin + route)
     if (route.startsWith('/docs')) {
-      const header = html.match(/<div class="docs-heading" id="api">[\s\S]+?(?=<div class="docs-shell">)/)?.[0]
-      assert.ok(header?.includes('<h1 class="page-title">API reference</h1>'), route)
-      docsHeader ??= header
-      assert.equal(header, docsHeader, 'Keep navigation and installation consistent on ' + route)
-      assert.equal(html.includes('id="extraction-models"'), route === '/docs', route)
-      const doc = API_DOCS.find(item => item.id === (route.split('/')[2] || 'extract'))
+      assert.ok(!redirects.some(rule => rule.source === route), route)
+      const sidebar = html.match(/<nav id="docs-sidebar-list"[^>]*>([\s\S]*?)<\/nav>/)[1]
+      const links = [...sidebar.matchAll(/href="([^"]+)"([^>]*)>/g)]
+      assert.deepEqual(links.map(link => link[1]), [...pages.keys()].filter(path => path.startsWith('/docs')))
+      assert.deepEqual(links.filter(link => link[2].includes('aria-current="page"')).map(link => link[1]), [route])
+      assert.equal(html.includes('id="extraction-models"'), route === '/docs/extract', route)
+      assert.equal(html.includes('id="overview"'), route === '/docs', route)
+      if (route === '/docs') {
+        assert.equal(data['@type'], 'CollectionPage')
+        assert.ok(html.includes('npm install @rosswaycaster/funcs'))
+        const list = html.match(/<div id="api-list">([\s\S]*?)<\/div>/)[1]
+        for (const fn of API_DOCS) assert.ok(list.includes('href="/docs/' + fn.id + '"'))
+        continue
+      }
+      assert.equal(data['@type'], 'TechArticle')
+      const slug = route.split('/')[2]
+      if (guideIds[slug]) {
+        assert.ok(html.includes('id="' + guideIds[slug] + '"'), route)
+        assert.ok(!html.includes('id="doc-try-box"'), route)
+        continue
+      }
+      const doc = API_DOCS.find(item => item.id === slug)
       assert.ok(html.includes('href="' + route + '" data-fn="' + doc.id + '" aria-current="page"'))
       assert.ok(html.includes('id="doc-sig">' + escapeHtml(doc.signature) + '</pre>'), route)
       assert.ok(html.includes('id="doc-example">' + highlightCode(doc.example) + '</pre>'), route)
       assert.ok(html.includes('id="doc-options-tbody"><tr>'), route)
-      assert.equal(html.match(/class="doc-nav-btn"/g)?.length, API_DOCS.length)
+      assert.equal(html.match(/ data-fn=/g)?.length, API_DOCS.length)
     }
   }
   console.log('Verified ' + pages.size + ' public pages, metadata, static API reference and sitemap.')

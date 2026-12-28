@@ -54,6 +54,7 @@ FORBIDDEN_RE = re.compile(r'\bmilestone\s+\d+\b', re.IGNORECASE)
 VIEWPORTS = [(1280, 900), (390, 844), (320, 700)]
 ROUTES = ['/', '/playground', '/trainer', '/docs']
 DOC_COUNT = 13  # 4 primary exports and 9 core utilities
+DOC_PAGES = DOC_COUNT + 5  # Overview and four guides
 
 
 def http_get(base_url: str, path: str) -> tuple[int, str, bytes]:
@@ -210,9 +211,9 @@ def wait_for_route_ready(page, route: str):
         page.wait_for_selector('#tr-welcome')
         assert page.is_hidden('#tr-editor') and page.locator('#tr-list mark').count() == 0
     elif route == '/docs':
-        page.wait_for_function(f"document.querySelectorAll('#docs-sidebar-list .doc-nav-btn').length === {DOC_COUNT}")
-        page.wait_for_function("document.getElementById('doc-sig').textContent.trim().length > 0")
-        page.wait_for_function("document.getElementById('specs-footprint-tbody').children.length >= 4")
+        page.wait_for_function(f"document.querySelectorAll('#docs-sidebar-list .doc-nav-btn').length === {DOC_PAGES}")
+        assert page.locator('#api-list a').count() == DOC_COUNT
+        assert page.locator('#first-example').is_visible()
 
 
 def assert_meta_and_font(page, route: str):
@@ -286,7 +287,7 @@ def assert_common_view_invariants(page, route: str, width: int, height: int, req
         assert page.locator('[data-pg-tab="preview"]').count() == 0, 'Removed preview tab must not exist'
         assert page.locator('[data-pg-tab="compiler"]').count() == 0, 'Removed compiler tab must not exist'
     elif route == '/docs':
-        assert page.locator('#docs-sidebar-list .doc-nav-btn').count() == DOC_COUNT
+        assert page.locator('#docs-sidebar-list .doc-nav-btn').count() == DOC_PAGES
 
     assert_meta_and_font(page, route)
 
@@ -315,7 +316,7 @@ def assert_common_view_invariants(page, route: str, width: int, height: int, req
     check_forbidden_terms(body_text, f'{route} at {width}x{height}')
 
 
-def audit_links_and_fragments(browser, base_url: str):
+def audit_links_and_fragments(browser, base_url: str, routes):
     ctx = browser.new_context(viewport={'width': 1280, 'height': 900})
     page = ctx.new_page()
     page.set_default_timeout(30000)
@@ -324,9 +325,10 @@ def audit_links_and_fragments(browser, base_url: str):
         links_by_page: dict[str, list[dict[str, str]]] = {}
         ids_by_path: dict[str, set[str]] = {}
 
-        for route in ROUTES:
+        for route in routes:
             page.goto(base_url.rstrip('/') + route)
-            wait_for_route_ready(page, route)
+            if route in ROUTES:
+                wait_for_route_ready(page, route)
             links_by_page[route] = page.evaluate("""() => {
               return Array.from(document.querySelectorAll('a[href]')).map(a => ({
                 raw: a.getAttribute('href') || '',
@@ -383,7 +385,7 @@ def check_static_pages(browser, base_url):
         sitemap = ctx.request.get(base_url + 'sitemap.xml')
         assert 'application/xml' in sitemap.headers['content-type']
         urls = ET.fromstring(sitemap.body()).findall('.//{http://www.sitemaps.org/schemas/sitemap/0.9}loc')
-        assert len(urls) == DOC_COUNT + 3
+        assert len(urls) == DOC_PAGES + 3
         positions = {}
         for entry in urls:
             canonical = entry.text
@@ -393,22 +395,26 @@ def check_static_pages(browser, base_url):
             assert page.locator('link[rel="canonical"]').get_attribute('href') == canonical
             assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), route
             if route.startswith('/docs'):
-                assert page.locator('#docs-sidebar-list a:visible').count() == DOC_COUNT
-                assert page.locator('#doc-title').inner_text() == (route.split('/')[-1] if route != '/docs' else 'extract')
-                assert 'import' in page.locator('#doc-example').inner_text()
-                assert page.locator('#doc-options-tbody tr').count() > 0
+                assert page.locator('#docs-sidebar-list a:visible').count() == DOC_PAGES
+                current = page.locator('#docs-sidebar-list [aria-current="page"]')
+                assert current.get_attribute('href') == route
+                assert page.locator('article h1').count() == 1
+                if current.get_attribute('data-fn'):
+                    assert page.locator('#doc-title').inner_text() == route.split('/')[-1]
+                    assert 'import' in page.locator('#doc-example').inner_text()
+                    assert page.locator('#doc-options-tbody tr').count() > 0
                 page.evaluate('document.fonts.ready')
                 for width in (320, 934, 1280):
                     page.set_viewport_size({'width': width, 'height': 989})
-                    layout = page.evaluate('''() => {
-                        const links = Array.from(document.querySelectorAll('#api nav a'))
-                        return [...links, document.querySelector('.docs-install'), document.querySelector('.docs-shell')]
-                            .map(el => Math.round(el.getBoundingClientRect().top))
+                    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), (route, width)
+                    layout = page.locator('article').evaluate('''el => {
+                        const {x, y, width} = el.getBoundingClientRect()
+                        return [x, y, width].map(Math.round)
                     }''')
-                    assert len(set(layout[:4])) == 1, (route, width, layout)
                     assert layout == positions.setdefault(width, layout), (route, width, layout)
                 page.set_viewport_size({'width': 320, 'height': 700})
         print(f'site-test {len(urls)} static pages and sitemap OK without JavaScript')
+        return [urllib.parse.urlparse(entry.text).path for entry in urls]
     finally:
         ctx.close()
 
@@ -455,7 +461,7 @@ def run_desktop_landing_interactions(page, base_url: str, screenshot_dir: str | 
     assert page.locator('#score-context').inner_text().startswith(
         'Tested on 192 synthetic bookings, invoices and support tickets.'
     )
-    assert page.locator('#score-context a[href="/docs#training"]').inner_text() == 'cartridge'
+    assert page.locator('#score-context a[href="/docs/cartridges"]').inner_text() == 'cartridge'
     assert ' '.join(page.locator('#score-definitions').inner_text().split()) == (
         'Precision is the share of returned values that were correct. '
         'Recall is the share of expected values the model found.'
@@ -1023,12 +1029,15 @@ def run_desktop_docs_interactions(page, base_url: str, screenshot_dir: str | Non
     page.goto(base_url.rstrip('/') + '/docs')
     wait_for_route_ready(page, '/docs')
 
+    assert page.locator('.docs-install > code').inner_text() == 'npm install @rosswaycaster/funcs'
+    page.click('#api-list a[href="/docs/extract"]')
+    page.wait_for_url('**/docs/extract')
     preview = json.loads(page.inner_text('#doc-try-result'))
     assert preview == {'status': 'resolved', 'fields': {
         'contact': 'nadia@example.com', 'budget': 250, 'dueDate': '2027-07-12'
     }}
     page.locator('#doc-tagline a[href="#extraction-models"]').click()
-    page.wait_for_url('**/docs#extraction-models')
+    page.wait_for_url('**/docs/extract#extraction-models')
     assert page.locator('#model-heading').bounding_box()['y'] > page.locator('.site-header').bounding_box()['height']
     for example, method in [('extract-once', 'extract.async('), ('extract-many', 'extract.create(')]:
         disclosure = page.locator('#extraction-models details').filter(has=page.locator('#' + example))
@@ -1038,7 +1047,7 @@ def run_desktop_docs_interactions(page, base_url: str, screenshot_dir: str | Non
         disclosure.locator('summary').click()
     assert 'cartridge' not in page.locator('#doc-options-tbody th').all_inner_texts()
     assert 'cartridge' in page.locator('#model-options th').all_text_contents()
-    page.click('#api a[href="/docs#training"]')
+    page.click('#docs-sidebar-list a[href="/docs/cartridges"]')
     assert page.locator('#training a[href="/trainer"]').count() >= 1
     assert page.locator('#training a[href="/playground#invoice"]').count() == 1
     assert page.locator('#training a[href="/playground#booking"]').count() == 1
@@ -1048,6 +1057,10 @@ def run_desktop_docs_interactions(page, base_url: str, screenshot_dir: str | Non
     comparison.locator('summary').click()
     assert 'npx funcs train init hikes.json' in page.inner_text('#training')
     assert 'extract.create' in page.text_content('#cli-use-code')
+    assert "cartridge: 'invoice'" in page.locator('#prebuilt-example').text_content()
+    assert '@rosswaycaster/funcs/schemas' in page.locator('#prebuilt-example').text_content()
+    assert 'npx funcs-mobile setup standard --task ./hikes.trained' in page.text_content('#training')
+    page.click('#docs-sidebar-list a[href="/docs/mobile"]')
     assert page.locator('#mobile [data-mobile-copy]').count() == 6
     assert page.locator('#react-native pre').first.text_content().splitlines() == [
         'npm install @rosswaycaster/funcs-react-native',
@@ -1059,9 +1072,8 @@ def run_desktop_docs_interactions(page, base_url: str, screenshot_dir: str | Non
         page.locator('#' + platform + ' summary').click()
         assert page.locator('#' + platform + ' pre').first.is_visible()
         page.locator('#' + platform + ' summary').click()
-    assert 'npx funcs-mobile setup standard --task ./hikes.trained' in page.text_content('#training')
     total_btns = page.locator('#docs-sidebar-list .doc-nav-btn').count()
-    assert total_btns == DOC_COUNT, f'Expected {DOC_COUNT} .doc-nav-btn entries, got {total_btns}'
+    assert total_btns == DOC_PAGES, f'Expected {DOC_PAGES} .doc-nav-btn entries, got {total_btns}'
 
     if screenshot_dir:
         page.screenshot(path=str(Path(screenshot_dir) / 'desktop_docs.png'))
@@ -1095,21 +1107,20 @@ def run_desktop_docs_interactions(page, base_url: str, screenshot_dir: str | Non
 
     assert page.url.endswith('/docs/intent')
     assert page.locator('link[rel="canonical"]').get_attribute('href') == 'https://funcs.com/docs/intent'
-    page.goto(base_url.rstrip('/') + '/docs?fn=configure')
+    page.click('#docs-sidebar-list a[href="/docs/configure"]')
     page.wait_for_url('**/docs/configure')
     assert page.locator('#doc-title').inner_text() == 'configure'
-    page.locator('a[href="/docs#cli"]').first.click()
-    page.wait_for_url('**/docs#cli')
+    page.locator('a[href="/docs/offline"]').first.click()
+    page.wait_for_url('**/docs/offline')
 
     # Verify #cli and #specs content (including 2-mirror HF + GitHub Releases preservation)
     cli_text = page.locator('#cli').inner_text()
+    page.click('#docs-sidebar-list a[href="/docs/specs"]')
+    assert page.locator('#specs-footprint-tbody tr').count() >= 4
     specs_text = page.locator('#specs').inner_text()
     combined = f'{cli_text}\n{specs_text}'
     assert 'npx @rosswaycaster/funcs pull' in cli_text, 'Missing npx @rosswaycaster/funcs pull in #cli'
-    assert page.locator('.docs-install > code').inner_text() == 'npm install @rosswaycaster/funcs'
     assert 'Self-hosting & offline deployment' in cli_text
-    assert "cartridge: 'invoice'" in page.locator('#prebuilt-example').text_content()
-    assert '@rosswaycaster/funcs/schemas' in page.locator('#prebuilt-example').text_content()
     assert 'github.com/rosswaycaster/funcs' in combined, 'Missing GitHub Releases mirror in #cli/#specs'
     assert 'huggingface.co/rosswaycaster/' in combined, 'Missing Hugging Face mirror in #cli/#specs'
     check_forbidden_terms(combined, '/docs #cli/#specs')
@@ -1171,7 +1182,7 @@ def main():
         with sync_playwright() as pw:
             browser = pw.chromium.launch(executable_path=CHROME, headless=True)
             try:
-                check_static_pages(browser, url)
+                public_routes = check_static_pages(browser, url)
                 # 2. Multi-viewport baseline verification across all pages
                 for width, height in VIEWPORTS:
                     for route in ROUTES:
@@ -1207,17 +1218,16 @@ def main():
                                     assert links.count() == 0
                                     toggle.click()
                                     assert toggle.get_attribute('aria-expanded') == 'true'
-                                assert links.count() == DOC_COUNT
-                                assert page.locator('#docs-sidebar-list [aria-current="page"]').inner_text() == 'extract'
+                                assert links.count() == DOC_PAGES
+                                assert page.locator('#docs-sidebar-list [aria-current="page"]').inner_text() == 'Getting started'
                                 if width <= 820:
                                     toggle.click()
                                     assert links.count() == 0
-                            if route in ('/', '/docs'):
+                            if route == '/':
                                 page.evaluate('document.fonts.ready')
-                                anchor = '#benchmarks' if route == '/' else '#training'
-                                target = '#api a[href="/docs#training"]' if route == '/docs' else 'a[href="#benchmarks"]'
-                                page.locator(target).click()
-                                page.wait_for_url('**/' + ('docs' if route == '/docs' else '') + anchor)
+                                anchor = '#benchmarks'
+                                page.locator('a[href="#benchmarks"]').click()
+                                page.wait_for_url('**/' + anchor)
                                 gap = page.locator(anchor).evaluate('''target =>
                                     target.getBoundingClientRect().top -
                                     document.querySelector('.site-header').getBoundingClientRect().bottom
@@ -1247,7 +1257,7 @@ def main():
                     print(f'site-test {width}x{height} baseline OK ({len(ROUTES)} views, 0 errors, 0 overflow, lazy WASM)')
 
                 # 3. Exhaustive link & fragment audit
-                audit_links_and_fragments(browser, url)
+                audit_links_and_fragments(browser, url, public_routes)
                 print('site-test link & fragment audit OK')
 
                 # 4. End-to-end interactive demo assertions (1280x900)

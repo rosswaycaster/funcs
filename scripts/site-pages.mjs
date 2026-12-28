@@ -19,11 +19,36 @@ const topics = {
   compose: 'Compose functions from right to left'
 }
 
-const docPath = doc => doc.id === 'extract' ? '/docs' : '/docs/' + doc.id
-const docs = new Map(API_DOCS.map(doc => [docPath(doc), doc]))
+const overview = {
+  name: 'Getting started', title: 'Getting started and API overview',
+  description: 'Install Funcs, run a JavaScript example and explore the API for extracting fields, matching commands and parsing text in Node.js and the browser.'
+}
+const guides = {
+  cartridges: {
+    name: 'Cartridges', title: 'Use and train cartridges',
+    description: 'Try a prebuilt Funcs cartridge or train one on your own examples with the browser Trainer or CLI. Learn how to test it on new messages.'
+  },
+  offline: {
+    name: 'Offline setup', title: 'Self-hosting and offline setup',
+    description: 'Download and verify Funcs models, serve them from your own app and configure local paths and caching for offline use.'
+  },
+  mobile: {
+    name: 'Mobile', title: 'On-device extraction for React Native, Swift and Kotlin',
+    description: 'Set up Funcs for iOS and Android, bundle model files with your app and extract fields on the device using React Native, Swift or Kotlin.'
+  },
+  specs: {
+    name: 'Specs', title: 'Model sizes and runtime specifications',
+    description: 'Compare Funcs model and cartridge sizes, check runtime requirements and decide when to use local extraction or ask for clarification.'
+  }
+}
+const docs = new Map([
+  ['/docs', overview],
+  ...API_DOCS.map(doc => ['/docs/' + doc.id, doc]),
+  ...Object.entries(guides).map(([slug, guide]) => ['/docs/' + slug, guide])
+])
 export const pages = new Map([
   ['/', 'site/index.html'], ['/playground', 'site/playground.html'], ['/trainer', 'site/trainer.html'],
-  ...Array.from(docs, ([url, doc]) => [url, url === '/docs' ? 'site/docs.html' : 'site/api/' + doc.id + '.html'])
+  ...Array.from(docs.keys(), path => [path, path === '/docs' ? 'site/docs.html' : 'site/api/' + path.slice('/docs/'.length) + '.html'])
 ])
 
 export const crawlFiles = new Map([
@@ -36,57 +61,78 @@ export const crawlFiles = new Map([
   ].join('\n')]
 ])
 
-function renderDocs(html, doc) {
-  const url = origin + docPath(doc)
-  const title = doc.name + '() – ' + topics[doc.id] + ' | Funcs JS API'
+function renderDocs(html, route) {
+  const doc = docs.get(route)
+  const url = origin + route
+  const title = doc.id ? doc.name + '() – ' + topics[doc.id] + ' | Funcs JS API' : doc.title + ' | Funcs Docs'
+  const description = doc.tagline ?? doc.description
+  const view = doc.id ? 'reference' : doc === overview ? 'overview' : route.slice('/docs/'.length)
+  html = html.replace(/<!-- page:(\w+) -->([\s\S]*?)<!-- endpage -->/g, (_, page, body) => page === view ? body : '')
+  if (doc.id !== 'extract') html = html.replace(/<!-- models:start -->[\s\S]*?<!-- models:end -->/, '')
+
   const sidebar = []
   let category
-  for (const item of API_DOCS) {
-    if (category !== item.category) {
-      category = item.category
-      sidebar.push('<div class="docs-cat-label">' + escapeHtml(category) + '</div>')
+  for (const [path, item] of docs) {
+    const group = item.category ?? (item === overview ? null : 'Guides')
+    if (group && group !== category) {
+      category = group
+      sidebar.push('<div class="docs-cat-label">' + escapeHtml(group) + '</div>')
     }
-    sidebar.push('<a class="doc-nav-btn" href="' + docPath(item) + '" data-fn="' + item.id + '"' +
-      (doc === item ? ' aria-current="page"' : '') + '>' + escapeHtml(item.name) + '</a>')
+    const fn = item.id ? ' data-fn="' + item.id + '"' : ''
+    sidebar.push('<a class="doc-nav-btn" href="' + path + '"' + fn +
+      (path === route ? ' aria-current="page"' : '') + '>' + escapeHtml(item.name) + '</a>')
   }
-  const optionRows = options => options.map(([name, type, detail]) =>
-    '<tr><th scope="row"><code>' + escapeHtml(name) + '</code></th><td><code>' +
-    escapeHtml(type) + '</code> ' + escapeHtml(detail) + '</td></tr>').join('')
-  const content = {
-    'docs-sidebar-list': sidebar.join('\n'),
-    'doc-title': escapeHtml(doc.name),
-    'doc-badge': escapeHtml(doc.badge),
-    'doc-result': '',
-    'doc-tagline': escapeHtml(doc.tagline),
-    'doc-filename': escapeHtml(doc.name) + '.js',
-    'doc-example': highlightCode(doc.example),
-    'doc-sig': escapeHtml(doc.signature),
-    'doc-options-tbody': optionRows(doc.options)
+  const content = { 'docs-sidebar-list': sidebar.join('\n') }
+  if (doc === overview) {
+    content['first-example'] = highlightCode(SETUP_SNIPPETS.extract)
+    const groups = Object.groupBy(API_DOCS, item => item.category)
+    content['api-list'] = Object.entries(groups).map(([group, items]) => {
+      const rows = items.map(item =>
+        '<li><a href="/docs/' + item.id + '"><code>' + escapeHtml(item.name) + '()</code><span>' +
+        escapeHtml(topics[item.id]) + '</span></a></li>').join('\n')
+      const source = group === 'Core utilities' ? '@rosswaycaster/funcs/core' : '@rosswaycaster/funcs'
+      return '<h3>' + escapeHtml(group) + '</h3><code>' + source + '</code><ul>' + rows + '</ul>'
+    }).join('\n')
   }
-  if (doc.id === 'extract') {
-    content['doc-tagline'] += ' <a href="#extraction-models">When to use a model ↓</a>'
-    content['doc-result'] = '<p class="doc-result">Read the values in <code>fields</code>. If a required field is missing, check <code>status</code> and <code>issues</code>. Use <code>spans</code> to locate each value in the original text.</p>'
-    content['model-options'] = optionRows(doc.modelOptions)
+  if (doc.id) {
+    const optionRows = options => options.map(([name, type, detail]) =>
+      '<tr><th scope="row"><code>' + escapeHtml(name) + '</code></th><td><code>' +
+      escapeHtml(type) + '</code> ' + escapeHtml(detail) + '</td></tr>').join('')
+    Object.assign(content, {
+      'doc-title': escapeHtml(doc.name),
+      'doc-badge': escapeHtml(doc.badge),
+      'doc-result': '',
+      'doc-tagline': escapeHtml(doc.tagline),
+      'doc-filename': escapeHtml(doc.name) + '.js',
+      'doc-example': highlightCode(doc.example),
+      'doc-sig': escapeHtml(doc.signature),
+      'doc-options-tbody': optionRows(doc.options)
+    })
+    if (doc.id === 'extract') {
+      content['doc-tagline'] += ' <a href="#extraction-models">When to use a model ↓</a>'
+      content['doc-result'] = '<p class="doc-result">Read the values in <code>fields</code>. If a required field is missing, check <code>status</code> and <code>issues</code>. Use <code>spans</code> to locate each value in the original text.</p>'
+      content['model-options'] = optionRows(doc.modelOptions)
+    }
+  }
+  if (doc === guides.cartridges || doc === guides.offline) {
     for (const [name, source] of Object.entries({
       pull: CLI_SNIPPETS.pullAndVerify, config: CLI_SNIPPETS.configureAndPreload,
       train: CLI_SNIPPETS.train, task: CLI_SNIPPETS.task, use: CLI_SNIPPETS.use
     })) content['cli-' + name + '-code'] = highlightCode(source)
+  }
+  if (doc === guides.specs) {
     content['specs-footprint-tbody'] = SPECS_DATA.footprint.map(([label, value]) =>
       '<tr><th scope="row">' + escapeHtml(label) + '</th><td>' + escapeHtml(value) + '</td></tr>').join('')
     const list = items => items.map(item => '<li>' + escapeHtml(item) + '</li>').join('')
     content['specs-good-fit'] = list(SPECS_DATA.goodFit)
     content['specs-escalate'] = list(SPECS_DATA.escalateToLlm)
-  } else {
-    // Keep the full training and deployment guides on /docs only.
-    html = html.replace(/<!-- guides:start -->[\s\S]*?<!-- guides:end -->/, '')
-      .replace(/<!-- models:start -->[\s\S]*?<!-- models:end -->/, '')
   }
-  const meta = { title, description: doc.tagline, url }
+  const meta = { title, description, url, type: doc === overview ? 'website' : 'article' }
   const schema = {
-    '@context': 'https://schema.org', '@type': 'TechArticle', headline: title,
-    description: doc.tagline, url, isPartOf: { '@type': 'WebSite', name: 'Funcs', url: origin + '/' }
+    '@context': 'https://schema.org', '@type': doc === overview ? 'CollectionPage' : 'TechArticle',
+    name: title, description, url, isPartOf: { '@type': 'WebSite', name: 'Funcs', url: origin + '/' }
   }
-  return html.replace(/{{(title|description|url)}}/g, (_, key) => escapeHtml(meta[key]))
+  return html.replace(/{{(title|description|url|type)}}/g, (_, key) => escapeHtml(meta[key]))
     .replace(/<!-- content:([\w-]+) -->/g, (_, key) => {
       if (!Object.hasOwn(content, key)) throw Error('Missing HTML for ' + key)
       return content[key]
@@ -96,7 +142,7 @@ function renderDocs(html, doc) {
 }
 
 export function renderPage(route, html) {
-  if (docs.has(route)) return renderDocs(html, docs.get(route))
+  if (docs.has(route)) return renderDocs(html, route)
   if (route === '/') return html.replace('<!-- setup:extract -->', () => highlightCode(SETUP_SNIPPETS.extract))
   return html
 }

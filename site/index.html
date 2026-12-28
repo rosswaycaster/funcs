@@ -92,9 +92,9 @@
             <a class="benchmark-link" href="#benchmarks">Benchmarks <span aria-hidden="true">↓</span></a>
           </div>
           <nav class="compatibility" aria-label="Platform guides">
-            <a href="/docs#api">Browser</a>
-            <a href="/docs#cli">Node.js</a>
-            <a href="/docs#mobile">Mobile</a>
+            <a href="/docs">Browser</a>
+            <a href="/docs/offline">Node.js</a>
+            <a href="/docs/mobile">Mobile</a>
             <a href="https://github.com/rosswaycaster/funcs/blob/main/LICENSE">MIT License</a>
           </nav>
         </div>
@@ -193,7 +193,7 @@
           </div>
           <div>
             <h3 id="comparison-title">How do local models compare?</h3>
-            <p id="score-context">Tested on 192 synthetic bookings, invoices and support tickets. A <a href="/docs#training">cartridge</a> is a small file trained on labeled examples. It helps the model find specific fields, like the vendor and total on an invoice.</p>
+            <p id="score-context">Tested on 192 synthetic bookings, invoices and support tickets. A <a href="/docs/cartridges">cartridge</a> is a small file trained on labeled examples. It helps the model find specific fields, like the vendor and total on an invoice.</p>
             <table class="scores" aria-labelledby="comparison-title" aria-describedby="score-context score-definitions">
               <thead>
                 <tr>
@@ -259,7 +259,7 @@
     <section id="how-it-works" class="container setup">
       <div>
         <h2>How it works</h2>
-        <p>Define the <a href="/docs">fields to extract</a> or the <a href="/docs/intent">commands to match</a>. Your code decides what to do with the result.</p>
+        <p>Define the <a href="/docs/extract">fields to extract</a> or the <a href="/docs/intent">commands to match</a>. Your code decides what to do with the result.</p>
         <div class="patterns" id="setup-tabs" role="group" aria-label="Example">
           <button type="button" data-setup="extract" aria-pressed="true">Extract fields</button>
           <button type="button" data-setup="intent" aria-pressed="false">Match a command</button>
@@ -282,7 +282,7 @@
         <div>
           <h2>Models load only when you need them</h2>
           <p>Rules can find dates, prices and email addresses without downloading a model. When a task needs a model, Funcs downloads it automatically and caches it when storage is available.</p>
-          <a href="/docs#cli">Self-hosting and offline use <span aria-hidden="true">→</span></a>
+          <a href="/docs/offline">Self-hosting and offline use <span aria-hidden="true">→</span></a>
         </div>
         <dl>
           <div><dt>Model</dt><dd>Understands text</dd><dd>11.3–38.8 MB</dd></div>
@@ -310,7 +310,7 @@
         <a href="/playground">Playground</a>
         <a href="/trainer">Trainer</a>
         <a href="/docs">Docs</a>
-        <a href="/docs#specs">Specs</a>
+        <a href="/docs/specs">Specs</a>
         <a href="https://github.com/rosswaycaster/funcs">GitHub ↗</a>
       </nav>
     </div>

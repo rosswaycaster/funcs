@@ -99,7 +99,7 @@ function selectExample(key, updateHash = true) {
   for (const name of ['ext-code', 'ext-code-copy']) $(name).hidden = isIntent
   for (const name of ['cmdk-code', 'cmdk-code-copy']) $(name).hidden = !isIntent
   $('pg-filename').textContent = fn + '.js'
-  $('pg-docs').href = isIntent ? '/docs/intent' : '/docs'
+  $('pg-docs').href = isIntent ? '/docs/intent' : '/docs/extract'
   if (isIntent) {
     currentIntent = index - firstIntent
     $('cmdk-input').value = intentDrafts.get(currentIntent) ?? INTENT_PRESETS[currentIntent].q

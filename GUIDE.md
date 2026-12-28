@@ -1,6 +1,6 @@
 # Funcs developer guide
 
-[Quick start](README.md) · [API reference](https://funcs.com/docs) · [Playground](https://funcs.com/playground) · [Trainer](https://funcs.com/trainer)
+[Quick start](README.md) · [Docs](https://funcs.com/docs) · [Playground](https://funcs.com/playground) · [Trainer](https://funcs.com/trainer)
 
 Install Funcs in a JavaScript or TypeScript project. Use Node.js 24+ for the CLI and Node examples. For the browser, use an ESM bundler that serves the package’s WebAssembly assets.
 

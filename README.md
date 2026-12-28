@@ -2,7 +2,7 @@
 
 Extract structured data from text and match requests to app commands in JavaScript or TypeScript. Funcs runs on your device, without an API key. The browser and Node.js package has no runtime npm dependencies.
 
-[Website](https://funcs.com) · [Playground](https://funcs.com/playground) · [API reference](https://funcs.com/docs) · [Trainer](https://funcs.com/trainer) · [Developer guide](https://github.com/rosswaycaster/funcs/blob/main/GUIDE.md)
+[Website](https://funcs.com) · [Playground](https://funcs.com/playground) · [Docs](https://funcs.com/docs) · [Trainer](https://funcs.com/trainer) · [Developer guide](https://github.com/rosswaycaster/funcs/blob/main/GUIDE.md)
 
 ## Install
 
@@ -12,11 +12,11 @@ Use Node.js 24+ or a browser bundler that serves WebAssembly assets. Save each J
 npm install @rosswaycaster/funcs
 ```
 
-For React Native, Swift or Kotlin, follow the [mobile setup guide](https://funcs.com/docs#mobile). The [JavaScript](https://www.npmjs.com/package/@rosswaycaster/funcs) and [React Native](https://www.npmjs.com/package/@rosswaycaster/funcs-react-native) packages share a version. The model files and native binaries keep their original release tags until they change.
+For React Native, Swift or Kotlin, follow the [mobile setup guide](https://funcs.com/docs/mobile). The [JavaScript](https://www.npmjs.com/package/@rosswaycaster/funcs) and [React Native](https://www.npmjs.com/package/@rosswaycaster/funcs-react-native) packages share a version. The model files and native binaries keep their original release tags until they change.
 
 ## Extract fields
 
-Start with `extract()` for recognizable values like email addresses, amounts and dates. It runs synchronously in JavaScript without a model download.
+Start with [`extract()`](https://funcs.com/docs/extract) for recognizable values like email addresses, amounts and dates. It runs synchronously in JavaScript without a model download.
 
 ```js
 import { extract } from '@rosswaycaster/funcs'
@@ -86,11 +86,11 @@ npx funcs train hikes.json --tier all
 npx funcs verify hikes.trained
 ```
 
-The CLI writes a separate `.func` file for each tier, a usage module and test results to `hikes.trained/`. Keep each cartridge with its matching Light, Standard or Pro model. [Test it on unfamiliar messages](https://funcs.com/docs#training) before relying on it.
+The CLI writes a separate `.func` file for each tier, a usage module and test results to `hikes.trained/`. Keep each cartridge with its matching Light, Standard or Pro model. [Test it on unfamiliar messages](https://funcs.com/docs/cartridges) before relying on it.
 
 ## Self-hosting and offline deployment
 
-Funcs downloads the model files on first use. For offline use, keep the runtime, model files and any cartridges on the device. Set paths with [`configure()`](https://funcs.com/docs/configure) and load files early with [`preload()`](https://funcs.com/docs/preload). See [offline setup](https://funcs.com/docs#cli).
+Funcs downloads the model files on first use. For offline use, keep the runtime, model files and any cartridges on the device. Set paths with [`configure()`](https://funcs.com/docs/configure) and load files early with [`preload()`](https://funcs.com/docs/preload). See [offline setup](https://funcs.com/docs/offline).
 
 ## Development
 

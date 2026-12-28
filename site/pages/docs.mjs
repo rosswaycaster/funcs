@@ -49,15 +49,8 @@ const toggle = $('docs-toggle')
 const input = $('doc-try-input')
 const result = $('doc-try-result')
 const run = $('doc-try-run')
-const activeDoc = API_DOCS.find(doc => doc.id === document.querySelector('.doc-nav-btn[aria-current]').dataset.fn)
-const legacyId = new URLSearchParams(location.search).get('fn')
-const legacy = API_DOCS.find(doc => doc.id === legacyId)
-if (legacy && location.pathname === '/docs') {
-  const url = new URL(location.href)
-  url.searchParams.delete('fn')
-  if (legacy.id !== 'extract') url.pathname = '/docs/' + legacy.id
-  location.replace(url)
-}
+const current = document.querySelector('#docs-sidebar-list [aria-current]')
+const activeDoc = API_DOCS.find(doc => doc.id === current.dataset.fn)
 let trySerial = 0
 
 async function runDocSandbox() {
@@ -111,21 +104,23 @@ toggle.addEventListener('click', () => {
   const open = toggle.getAttribute('aria-expanded') === 'true'
   toggle.setAttribute('aria-expanded', String(!open))
 })
-$('doc-copy').addEventListener('click', e => copyText(activeDoc.example, e.currentTarget))
-input.addEventListener('keydown', event => {
-  if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return
-  event.preventDefault()
-  if (!run.disabled) runDocSandbox()
-})
-$('doc-try-box').addEventListener('submit', event => {
-  event.preventDefault()
-  runDocSandbox()
-})
-$('doc-try-box').addEventListener('input', () => {
-  if (activeDoc.tryMode === 'sync') return runDocSandbox()
-  ++trySerial
-  run.disabled = false
-  result.textContent = 'Run to match this request.'
-})
-initSandbox(activeDoc)
+if (activeDoc) {
+  $('doc-copy').addEventListener('click', e => copyText(activeDoc.example, e.currentTarget))
+  input.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return
+    event.preventDefault()
+    if (!run.disabled) runDocSandbox()
+  })
+  $('doc-try-box').addEventListener('submit', event => {
+    event.preventDefault()
+    runDocSandbox()
+  })
+  $('doc-try-box').addEventListener('input', () => {
+    if (activeDoc.tryMode === 'sync') return runDocSandbox()
+    ++trySerial
+    run.disabled = false
+    result.textContent = 'Run to match this request.'
+  })
+  initSandbox(activeDoc)
+}
 initCopyButtons()

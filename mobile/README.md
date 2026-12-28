@@ -4,7 +4,7 @@ Extract fields and match commands on iOS and Android. After setup, inference wor
 
 Use React Native 0.82+ with the New Architecture, a native build and Node.js 22+ for setup. Expo Go cannot load this native module. The package includes precompiled libraries, so app developers do not need Rust. For native apps see [Swift](#swift-without-react-native) or [Kotlin](#kotlin-without-react-native).
 
-[Mobile docs](https://funcs.com/docs#mobile) · [Trainer](https://funcs.com/trainer) · [JavaScript and TypeScript](https://funcs.com/docs)
+[Mobile docs](https://funcs.com/docs/mobile) · [Trainer](https://funcs.com/trainer) · [JavaScript and TypeScript](https://funcs.com/docs)
 
 ## Install and try the demo
 
