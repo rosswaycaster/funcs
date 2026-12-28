@@ -27,10 +27,11 @@
   padding-bottom: var(--docs-space);
 }
 .docs-sidebar {
+  --sidebar-top: calc(var(--header-height) + var(--docs-space) - 4px);
   position: sticky;
-  top: 90px;
+  top: var(--sidebar-top);
   align-self: start;
-  max-height: calc(100dvh - 110px);
+  max-height: calc(100dvh - var(--sidebar-top) - 20px);
   overflow: auto;
   padding: 4px clamp(18px, 2.4vw, 30px) 4px 4px;
   margin: -4px 0 0 -4px;

@@ -412,6 +412,14 @@ def check_static_pages(browser, base_url):
                         return [x, y, width].map(Math.round)
                     }''')
                     assert layout == positions.setdefault(width, layout), (route, width, layout)
+                    if route == '/docs/cartridges' and width > 820:
+                        positions_y = page.locator('.docs-sidebar').evaluate('''sidebar =>
+                            [0, 1, 300, 0].map(y => {
+                                window.scrollTo(0, y)
+                                return sidebar.getBoundingClientRect().top
+                            })
+                        ''')
+                        assert max(positions_y) - min(positions_y) < 0.1, (width, positions_y)
                 page.set_viewport_size({'width': 320, 'height': 700})
         print(f'site-test {len(urls)} static pages and sitemap OK without JavaScript')
         return [urllib.parse.urlparse(entry.text).path for entry in urls]
