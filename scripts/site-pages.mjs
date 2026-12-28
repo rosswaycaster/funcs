@@ -41,10 +41,12 @@ const guides = {
     description: 'Compare Funcs model and cartridge sizes, check runtime requirements and decide when to use local extraction or ask for clarification.'
   }
 }
+const apiRoutes = API_DOCS.map(doc => ['/docs/' + doc.id, doc])
 const docs = new Map([
   ['/docs', overview],
-  ...API_DOCS.map(doc => ['/docs/' + doc.id, doc]),
-  ...Object.entries(guides).map(([slug, guide]) => ['/docs/' + slug, guide])
+  ...apiRoutes.filter(([, doc]) => doc.category === 'Primary API'),
+  ...Object.entries(guides).map(([slug, guide]) => ['/docs/' + slug, guide]),
+  ...apiRoutes.filter(([, doc]) => doc.category !== 'Primary API')
 ])
 export const pages = new Map([
   ['/', 'site/index.html'], ['/playground', 'site/playground.html'], ['/trainer', 'site/trainer.html'],

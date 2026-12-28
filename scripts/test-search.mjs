@@ -39,6 +39,8 @@ try {
     if (route.startsWith('/docs')) {
       assert.ok(!redirects.some(rule => rule.source === route), route)
       const sidebar = html.match(/<nav id="docs-sidebar-list"[^>]*>([\s\S]*?)<\/nav>/)[1]
+      const groups = [...sidebar.matchAll(/class="docs-cat-label">([^<]+)/g)].map(match => match[1])
+      assert.deepEqual(groups, ['Primary API', 'Guides', 'Core utilities'], route)
       const links = [...sidebar.matchAll(/href="([^"]+)"([^>]*)>/g)]
       assert.deepEqual(links.map(link => link[1]), [...pages.keys()].filter(path => path.startsWith('/docs')))
       assert.deepEqual(links.filter(link => link[2].includes('aria-current="page"')).map(link => link[1]), [route])
