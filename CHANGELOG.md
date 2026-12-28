@@ -2,6 +2,11 @@
 
 All notable changes to `funcs` are documented in this file.
 
+## v0.2.0 — 2026-12-28
+
+- Train a Cartridge for `intent()` in the browser Trainer or with `npx funcs train init calls.json --intent`. Label requests with a command or **No match** and compare the results on separate test examples.
+- Use custom command Cartridges in browsers and Node.js. Mobile supports custom extraction Cartridges and prebuilt command Cartridges.
+
 ## v0.1.3 — 2026-12-28
 
 - Use a prebuilt cartridge by name with the matching schema from `@rosswaycaster/funcs/schemas`. Standard and Pro now load the matching tier. Light and intent keep their existing filenames.

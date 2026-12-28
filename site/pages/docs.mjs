@@ -84,13 +84,16 @@ function initSandbox(doc) {
   else result.textContent = 'Run to load the model and match a command.'
 }
 
-function openMobileGuide() {
+function openGuide() {
   const id = location.hash.slice(1)
   const section = $(id)
-  if (section?.matches('#mobile details')) section.open = true
+  if (section?.matches('#mobile details, #training details')) {
+    section.open = true
+    section.scrollIntoView()
+  }
 }
-window.addEventListener('hashchange', openMobileGuide)
-openMobileGuide()
+window.addEventListener('hashchange', openGuide)
+openGuide()
 
 function initCopyButtons() {
   for (const button of document.querySelectorAll('[data-example-copy], [data-mobile-copy], [id^="cli-"][id$="-copy"]')) {

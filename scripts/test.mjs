@@ -15,6 +15,7 @@
  *  10. scripts/stage-release-assets.mjs against temp mock --source / --cache fixtures
  */
 
+import './test-extract-recovery.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -24,7 +25,9 @@ import http from 'node:http'
 import crypto from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 import { performance } from 'node:perf_hooks'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { stageSite } from './stage-site.mjs'
+import { pages } from './site-pages.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(__dirname, '..')
@@ -518,6 +521,8 @@ test('1b. npm run build -> dist/, vercel.json validity, & npm pack --dry-run --j
     'dist/core.mjs',
     'dist/extract.mjs',
     'dist/extract-neural.mjs',
+    'dist/extract-recovery.mjs',
+    'dist/extract-invoice.mjs',
     'dist/semantic.mjs',
     'dist/cartridge.mjs',
     'dist/fmem.mjs',
@@ -543,6 +548,8 @@ test('1b. npm run build -> dist/, vercel.json validity, & npm pack --dry-run --j
   const packedPaths = new Set((info.files || []).map(f => f.path))
   for (const reqPath of [
     'bin/funcs.mjs',
+    'bin/dist/main.mjs',
+    'bin/dist/train.mjs',
     'bin/train/cli.mjs',
     'dist/train-adapter.mjs',
     'dist/train.mjs',
@@ -572,6 +579,7 @@ test('1b. npm run build -> dist/, vercel.json validity, & npm pack --dry-run --j
     /^examples\//,
     /^cartridges\//,
     /^scripts\//,
+    /^(?:research|mobile|\.site-build|\.local-models)\//,
     /^release-assets\//,
     /^vercel\.json$/,
     /\.base\.func$/,
@@ -586,14 +594,17 @@ test('1b. npm run build -> dist/, vercel.json validity, & npm pack --dry-run --j
     }
   }
 
-  // Verify vercel.json exists, is valid JSON, rewrites /, /playground, /docs -> /site/*.html, and sets immutable Cache-Control on .wasm & .func
+  // All public routes must resolve inside the isolated static site build.
   const vercelPath = path.join(ROOT, 'vercel.json')
   assert.ok(fs.existsSync(vercelPath), 'Missing vercel.json')
   const vercel = JSON.parse(fs.readFileSync(vercelPath, 'utf8'))
+  assert.equal(vercel.outputDirectory, '.site-build')
+  assert.match(vercel.buildCommand, /node scripts\/stage-site\.mjs/)
   const rewrites = vercel.rewrites || []
   for (const [srcRoute, destHtml] of [
     ['/', '/site/index.html'],
     ['/playground', '/site/playground.html'],
+    ['/trainer', '/site/trainer.html'],
     ['/docs', '/site/docs.html']
   ]) {
     assert.ok(
@@ -627,6 +638,44 @@ test('1b. npm run build -> dist/, vercel.json validity, & npm pack --dry-run --j
   assert.ok(hasNosniffFor('.wasm'), 'vercel.json must set X-Content-Type-Options: nosniff on .wasm')
   assert.ok(hasNosniffFor('.func'), 'vercel.json must set X-Content-Type-Options: nosniff on .func')
 })
+
+test('1c. Static build contains the public runtime and verified demos without local assets', () =>
+  withTempDirAsync(async dir => {
+    stageSite(dir)
+    const paths = listFilesRec(dir, () => true).map(file => path.relative(dir, file).split(path.sep).join('/'))
+    const publicFiles = new Set(paths)
+    const manifest = JSON.parse(readText('models.manifest.json'))
+    assert.deepEqual(paths.filter(name => name.startsWith('cartridges/')),
+      Object.values(manifest.cartridges).map(x => 'cartridges/' + x.file).sort())
+    assert.deepEqual(paths.filter(name => name.startsWith('assets/')),
+      ['assets/fnc2_kernel.wasm', 'assets/plato112_learn.wasm'])
+    for (const name of paths) {
+      assert.match(name, /^(site\/|dist\/|assets\/|cartridges\/|models\.manifest\.json$|robots\.txt$|sitemap\.xml$)/)
+      assert.doesNotMatch(name, /^site\/funcs\/|\.base\.func$|\.vocab\.|\.zip$/)
+      if (!/^site\/.*\.(?:html|css|mjs)$/.test(name)) continue
+      const text = fs.readFileSync(path.join(dir, name), 'utf8')
+      for (const [, file] of text.matchAll(/["']\/((?:site|dist|cartridges)\/[\w./-]+)["']/g)) {
+        assert.ok(publicFiles.has(file), name + ' references missing file ' + file)
+      }
+    }
+    for (const { destination } of JSON.parse(readText('vercel.json')).rewrites) {
+      const slugs = destination.includes(':fn')
+        ? [...pages.keys()].filter(route => route.startsWith('/docs/')).map(route => route.slice(6)) : ['']
+      assert.ok(slugs.length)
+      for (const slug of slugs) {
+        const file = destination.slice(1).replace(':fn', slug)
+        assert.ok(publicFiles.has(file), 'Missing route destination ' + file)
+      }
+    }
+    assert.ok(publicFiles.has('site/pages/trainer-worker.mjs'))
+    for (const mod of ['index', 'core', 'train', 'cartridge', 'fnc2']) {
+      await import(pathToFileURL(path.join(dir, 'dist', mod + '.mjs')))
+    }
+    const privateFile = path.join(dir, 'private.txt')
+    fs.writeFileSync(privateFile, 'keep')
+    assert.throws(() => stageSite(dir), /Unexpected file/)
+    assert.equal(fs.readFileSync(privateFile, 'utf8'), 'keep')
+  }))
 
 // ---------------------------------------------------------------------------
 // 2. Sync extract() + funcs/core Deterministic Tests
@@ -1361,6 +1410,37 @@ test('5a. extract.create(): booking/invoice/support, UTF-16 spans, .learn(), swa
         bookingExt.dispose?.()
       }
 
+      // Check the base model without a cartridge. Reused extractors
+      // should behave the same way, including after a temporary opt-out.
+      const net30 = 'Invoice INV-2026-104 from Northstar Paper Co. Currency: USD. Subtotal $400.00, tax $32.00, total $432.00. Due 2026-05-15 under Net 30 terms. Status: unpaid.'
+      const general = await api.extract.async(net30, INVOICE_SCHEMA, { tier: 'light' })
+      assert.equal(general.status, 'resolved')
+      assert.equal(general.fields.invoiceNumber, 'INV-2026-104')
+      const id = general.spans.invoiceNumber
+      assert.equal(net30.slice(id.start, id.end), 'INV-2026-104')
+      const reusable = await api.extract.create(INVOICE_SCHEMA, { tier: 'light' })
+      try {
+        const original = await reusable.run(net30, { recoverMissing: false })
+        assert.equal(original.status, 'partial')
+        assert.deepEqual((await reusable.run(net30)).fields, general.fields)
+        await reusable.learn(net30, { field: 'vendor', span: 'Northstar Paper Co.' })
+        const learned = await reusable.run(net30)
+        assert.deepEqual(learned.fields, (await reusable.run(net30, { recoverMissing: false })).fields)
+        reusable.resetMemory()
+        assert.deepEqual((await reusable.run(net30)).fields, general.fields)
+      } finally {
+        reusable.dispose()
+      }
+
+      const bounded = await api.extract.async(
+        'Bill #INV-3341 from Kestrel Security: subtotal $600.00, no tax applies (do not add $48.00 tax), total $600.00, Due on receipt, not yet paid.',
+        { ...INVOICE_SCHEMA, total: { ...INVOICE_SCHEMA.total, max: 500 } },
+        { tier: 'light', cartridge: invoiceCart }
+      )
+      assert.equal(bounded.status, 'partial')
+      assert.equal(bounded.fields.total, undefined)
+      assert.equal(bounded.fields.invoiceNumber, 'INV-3341')
+
       // invoice.func & support.func direct smoke
       const invExt = await api.extract.create(INVOICE_SCHEMA, { tier: 'light', cartridge: invoiceCart })
       try {
@@ -1525,6 +1605,126 @@ test('5b. intent() & intent.create(): editor & commerce, disabled union, escalat
 // 6. CLI (`bin/funcs.mjs pull | inspect | verify`)
 // ---------------------------------------------------------------------------
 
+test('Command matching respects precise targets, direction and explicit cancellations', { skip: ALLOW_CI_MODEL_SKIP }, async () => {
+  const { intent, configure } = await import('@rosswaycaster/funcs')
+  const { getConfig } = await import('../dist/models.mjs')
+  const { PALETTE_COMMANDS } = await import('../site/data/demos.mjs')
+  const old = getConfig()
+  try {
+    configure({ modelDir: requireLocalModelDir(), backend: 'wasm' })
+    for (const cartridge of [undefined, readBytes('cartridges/editor.func')]) {
+      const palette = await intent.create(PALETTE_COMMANDS, { cartridge })
+      for (const [i, { label, disabled }] of PALETTE_COMMANDS.entries()) {
+        const match = await palette.run(label)
+        assert.equal(match.status, disabled ? 'unavailable' : 'resolved')
+        assert.equal(disabled ? match.blocked : match.index, i)
+        assert.equal((await palette.run(label, { disabled:[i] })).status, 'unavailable')
+      }
+      for (const text of ['Hide the selected layer', 'unlock layer', 'Align right', 'Delete Selection is not working',
+        'Do not duplicate this', 'Delete all hidden layers', 'Export as JPG', 'Forget about duplicating this']) {
+        assert.notEqual((await palette.run(text)).status, 'resolved', text)
+      }
+      palette.dispose()
+    }
+    const reply = await intent('Reply to just the sender', ['Archive Email', 'Delete Email', 'Mark as Read',
+      'Mark as Unread', 'Flag for Follow-Up', 'Forward Email', 'Reply to Sender', 'Reply All'])
+    assert.equal(reply.value, 'Reply to Sender')
+  } finally { configure(old) }
+})
+
+test('Command training rejects leakage and keeps each class in an automatic split', async () => {
+  const { prepareIntent } = await import('../dist/train-intent.mjs')
+  const { intentExample: task } = await import('../dist/intent-example.mjs')
+  const split = prepareIntent({ ...task, test: undefined })
+  assert.equal(split.train.length + split.test.length, task.examples.length)
+  for (const id of [null, ...task.commands.map(c => c.id)]) {
+    assert.ok(split.train.some(r => r.output === id))
+    assert.ok(split.test.some(r => r.output === id))
+  }
+  const row = { input: 'Mute   MY MIC ', output: 'mute' }
+  for (const test of [[row], [null], null, [{ ...row, output: 'ghost' }],
+    [{ input: 'Open Chat', output: null }], [{ ...row, group: 'bad' }]]) {
+    assert.throws(() => prepareIntent({ ...task, test }))
+  }
+  assert.throws(() => prepareIntent({ ...task, commands: ['One','one'] }), /distinct/)
+  assert.throws(() => prepareIntent({ ...task, commands: [...task.commands,'Other'] }), /examples for Other/)
+  assert.equal(prepareIntent({ ...task, test: [] }).train.length, task.examples.length)
+})
+
+test('Intent CLI, Trainer and public palette agree offline, including rejection, reordered commands and memory',
+  { skip: ALLOW_CI_MODEL_SKIP }, async () => {
+    const api = await import('@rosswaycaster/funcs')
+    const { getConfig } = await import('../dist/models.mjs')
+    const { prepareIntent } = await import('../dist/train-intent.mjs')
+    const { trainTier } = await import('../dist/train.mjs')
+    const modelDir = requireLocalModelDir()
+    const old = getConfig()
+    try {
+      api.configure({ modelDir, backend: 'wasm' })
+      await withTempDirAsync(async cwd => {
+        const run = (...args) => spawnSync(process.execPath, [path.join(ROOT, 'bin/funcs.mjs'), ...args],
+          { cwd, encoding: 'utf8', env: { ...process.env, FUNCS_CACHE_DIR: cwd } })
+        assert.equal(run('train', 'init', 'calls.json', '--intent').status, 0)
+        assert.notEqual(run('train', 'init', 'calls.json', '--intent').status, 0)
+        for (const flags of [['--augment'], ['--architecture','classic'], ['--tier','all']])
+          assert.notEqual(run('train','calls.json',...flags).status, 0)
+        const task = JSON.parse(fs.readFileSync(path.join(cwd, 'calls.json')))
+        const cli = run('train', 'calls.json', '--model-dir', modelDir, '--json')
+        assert.equal(cli.status, 0, cli.stderr)
+        const { out, models: { intent: { trained } } } = JSON.parse(cli.stdout)
+        assert.equal(trained.correct, 6)
+        assert.equal(trained.unsupported, 3)
+        assert.equal(trained.falseMatches, 0)
+        assert.equal(trained.byCommand.chat.correct, 2)
+        assert.equal(run('verify', out).status, 0)
+        const { commands, options } = await import(pathToFileURL(path.join(out,'task.mjs')))
+        const cartridge = fs.readFileSync(options().cartridge)
+        const info = JSON.parse(run('inspect', fileURLToPath(options().cartridge), '--json').stdout)
+        assert.deepEqual(info.commands, commands)
+        assert.equal(info.trainingRows, task.examples.length)
+        assert.equal(info.rejectionClasses, 1)
+        assert.ok(!cartridge.includes(task.examples[0].input))
+        // Relabel a supported request as negative only in the test split.
+        task.test[0].output = null
+        const model = await trainTier(prepareIntent(task), 'intent', () => {})
+        assert.deepEqual(Buffer.from(model.bytes), cartridge)
+        assert.equal(model.trained.falseMatches, 1)
+        assert.equal(model.trained.precision, 5/6)
+        assert.equal(model.trained.recall, 1)
+        model.dispose()
+
+        const swapped = commands.toReversed()
+        const palette = await api.intent.create(swapped, { ...options(), disabled: [1] })
+        assert.equal((await palette.run('Let me see the sidebar')).id, 'chat')
+        assert.equal((await palette.run('Show me the chat', { disabled: [0] })).status, 'unavailable')
+        assert.equal((await palette.run('Share my desktop', { disabled: [0] })).status, 'unavailable')
+        assert.equal((await palette.run('Mute my mic', { escalateBelow: 1 })).status, 'escalate')
+        for (const text of ['Do not mute me', 'How do I mute my mic?', 'Is my microphone muted?',
+          'Unmute me', 'Mute everyone', 'Turn on my camera', 'Cancel that', 'Open chat or mute me']) {
+          assert.equal((await palette.run(text)).status, 'unknown', text)
+        }
+        await palette.learn('lights out', 'mute')
+        await assert.rejects(palette.learn('Unmute me', 'mute'), /rejection/)
+        const memory = palette.exportMemory()
+        palette.dispose()
+        const learned = await api.intent.create(commands, { cartridge, memory })
+        assert.equal((await learned.run('lights out')).id, 'mute')
+        assert.equal((await learned.run('UNMUTE   me')).status, 'unknown')
+        for (const [i, c] of commands.entries()) {
+          assert.equal((await learned.run(c.label)).id, c.id)
+          assert.equal((await learned.run(c.label, {disabled:[i]})).blocked, i)
+          assert.equal((await api.intent(c.label, commands)).id, c.id)
+        }
+        learned.dispose()
+        const wrong = commands.map(c => ({ ...c }))
+        wrong[0].id = 'other'
+        await assert.rejects(api.intent.create(wrong, options()), /mismatch/)
+        cartridge[cartridge.length - 6] ^= 1
+        await assert.rejects(api.intent.create(commands, { cartridge }), /CRC32/)
+      })
+    } finally { api.configure(old) }
+  })
+
 test('CLI trainer validates labels, preserves splits, and keeps augmentation local', async () => {
   const { prepareTask } = await import('../dist/train-task.mjs')
   const starter = JSON.parse(readText('bin/train/starter.json'))
@@ -1539,6 +1739,11 @@ test('CLI trainer validates labels, preserves splits, and keeps augmentation loc
   const implicit = prepareTask({ ...starter, test: undefined })
   assert.equal(implicit.train.length, 4)
   assert.equal(implicit.test.length, 2)
+  const withoutTest = n => prepareTask({ schema: starter.schema, examples: starter.examples.slice(0, n) })
+  const minimum = withoutTest(5)
+  assert.equal(minimum.train.length, 4)
+  assert.equal(minimum.test.length, 1)
+  assert.throws(() => withoutTest(4), /5 or more examples/)
   assert.throws(() => prepareTask({ ...starter, test: [starter.examples[0]] }), /duplicates/)
   assert.throws(() => prepareTask({ ...starter, test: [] }), /must contain/)
   const examples = structuredClone(starter.examples)
@@ -1556,7 +1761,6 @@ test('CLI trainer validates labels, preserves splits, and keeps augmentation loc
 })
 
 test('CLI trains reusable cartridges offline and never trains on test labels', { skip: ALLOW_CI_MODEL_SKIP }, async () => {
-  const { pathToFileURL } = await import('node:url')
   const modelDir = requireLocalModelDir()
   const tiers = ['standard', 'pro'].every(t => fs.existsSync(path.join(modelDir, t + '.base.func')))
     ? ['light', 'standard', 'pro'] : ['light']
@@ -1573,6 +1777,9 @@ test('CLI trains reusable cartridges offline and never trains on test labels', {
     assert.match(run('train', 'task.json').stderr, /already exists/)
     const entry = path.join(out, 'task.mjs')
     const { schema, options } = await import(pathToFileURL(entry))
+    const mobile = JSON.parse(fs.readFileSync(path.join(out, 'task.mobile.json'), 'utf8'))
+    assert.equal(JSON.stringify(mobile.schema), JSON.stringify(schema))
+    assert.deepEqual(mobile.files, Object.fromEntries(tiers.map(tier => [tier, tier + '-task.func'])))
     assert.throws(() => options('intent'), /Available tiers/)
     for (const tier of tiers) {
       const bytes = fs.readFileSync(options(tier).cartridge)

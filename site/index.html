@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Funcs – Local AI for JavaScript and TypeScript</title>
-  <meta name="description" content="Extract structured data from text and match requests to app commands in the browser, Node.js or mobile apps. Run locally without an API key.">
+  <meta name="description" content="Extract fields and match commands locally in JavaScript or TypeScript. Train a Cartridge for either task with your own examples. No API key needed.">
   <link rel="canonical" href="https://funcs.com/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Funcs">
   <meta property="og:title" content="Funcs – Local AI for JavaScript and TypeScript">
-  <meta property="og:description" content="Extract structured data from text and match requests to app commands in the browser, Node.js or mobile apps. Run locally without an API key.">
+  <meta property="og:description" content="Extract fields and match commands locally in JavaScript or TypeScript. Train a Cartridge for either task with your own examples. No API key needed.">
   <meta property="og:url" content="https://funcs.com/">
   <meta property="og:image" content="https://funcs.com/site/brand/og-image.png">
   <meta property="og:image:alt" content="Funcs — Intelligence you can import.">
@@ -17,7 +17,7 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Funcs – Local AI for JavaScript and TypeScript">
-  <meta name="twitter:description" content="Extract structured data from text and match requests to app commands in the browser, Node.js or mobile apps. Run locally without an API key.">
+  <meta name="twitter:description" content="Extract fields and match commands locally in JavaScript or TypeScript. Train a Cartridge for either task with your own examples. No API key needed.">
   <meta name="twitter:image" content="https://funcs.com/site/brand/og-image.png">
   <meta name="twitter:image:alt" content="Funcs — Intelligence you can import.">
   <link rel="icon" type="image/svg+xml" href="/site/brand/icon/favicon.svg">
@@ -38,7 +38,7 @@
       "@type": "SoftwareSourceCode",
       "name": "Funcs",
       "url": "https://funcs.com/",
-      "description": "Extract structured data from text and match requests to app commands in the browser, Node.js or mobile apps. Run locally without an API key.",
+      "description": "Extract fields and match commands locally in JavaScript or TypeScript. Train a Cartridge for either task with your own examples. No API key needed.",
       "programmingLanguage": [
         "JavaScript",
         "TypeScript"
@@ -78,7 +78,7 @@
       <div class="container hero-grid">
         <div class="intro">
           <h1>Intelligence<br> you can <em>import.</em></h1>
-          <p>Extract fields from text and match requests to app commands in JavaScript or TypeScript. Run locally, offline, and without an API key.</p>
+          <p>Extract fields and match commands locally in JavaScript or TypeScript. Train a <a href="/docs/cartridges">Cartridge</a> for either task with your own examples.</p>
           <noscript><code>npm install @rosswaycaster/funcs</code></noscript>
           <div class="hero-actions">
             <button class="install" id="install-copy-btn" type="button" aria-label="Copy npm install @rosswaycaster/funcs">
@@ -169,17 +169,17 @@
         <article>
           <img src="/site/art/device.svg" alt="" width="34" height="34">
           <h2>Works offline</h2>
-          <p>Your text stays on your device. Once your app loads the files it needs, Funcs works without an internet connection.</p>
+          <p>Your text stays on your device. Once the files are loaded, Funcs works without an internet connection.</p>
         </article>
         <article>
           <img src="/site/art/package.svg" alt="" width="34" height="34">
           <h2>Skip LLM API fees</h2>
-          <p>Suggest commands as users type or autofill forms from pasted text. Funcs handles both locally, so you don’t pay per request.</p>
+          <p>Autofill a form or suggest a command as someone types. Funcs runs locally, with no API key or per-request fees.</p>
         </article>
         <article>
           <img src="/site/art/source.svg" alt="" width="34" height="34">
-          <h2>Handle uncertain matches</h2>
-          <p>Use confidence scores to decide whether to run a command, let the user choose from the closest matches, or fall back to an LLM call.</p>
+          <h2>Train on your examples</h2>
+          <p>Teach Funcs to find an invoice total or match “silence me” to Mute Microphone. <a href="/trainer">Try the Trainer</a> in your browser.</p>
         </article>
       </div>
       <section class="container" id="benchmarks" aria-labelledby="benchmark-title">
@@ -200,7 +200,7 @@
           </div>
           <div>
             <h3 id="comparison-title">How well do models extract fields?</h3>
-            <p id="score-context">Tested on 192 synthetic bookings, invoices and support tickets. A <a href="/docs/cartridges">Cartridge</a> is a small file trained on labeled examples. It helps the model find specific fields, like the vendor and total on an invoice.</p>
+            <p id="score-context">Tested on 192 synthetic bookings, invoices and support tickets. Each “+ <a href="/docs/cartridges">Cartridge</a>” row uses a file trained for that type of document.</p>
             <table class="scores" aria-labelledby="comparison-title" aria-describedby="score-context score-definitions">
               <thead>
                 <tr>
@@ -266,22 +266,25 @@
     <section id="how-it-works" class="container setup">
       <div>
         <h2>How it works</h2>
-        <p>Define the <a href="/docs/extract">fields to extract</a> or the <a href="/docs/intent">commands to match</a>. Train a <a href="/docs/cartridges#train">Cartridge</a> on your own examples so Funcs can recognize your fields. <a href="/docs/memories">Memories</a> let Funcs learn each user’s phrases and field corrections at runtime without retraining the model.</p>
+        <p>Start with <a href="/docs/extract">extract()</a> for fields or <a href="/docs/intent">intent()</a> for commands. A <a href="/docs/cartridges#train">Cartridge</a> saves what Funcs learns from your examples in a small file you can ship with your app. <a href="/docs/memories">Memories</a> save each user’s corrections.</p>
         <div class="patterns" id="setup-tabs" role="group" aria-label="Example">
           <button type="button" data-setup="extract" aria-pressed="true">Extract fields</button>
           <button type="button" data-setup="intent" aria-pressed="false">Match a command</button>
-          <button type="button" data-setup="cartridge" aria-pressed="false">Use your own Cartridge</button>
+          <button type="button" data-setup="cartridge" aria-pressed="false">Train a Cartridge</button>
           <button type="button" data-setup="memory" aria-pressed="false">Teach a phrase with Memories</button>
           <button type="button" data-setup="fallback" aria-pressed="false">Add an LLM fallback</button>
           <button type="button" data-setup="selfHost" aria-pressed="false">Self-host models</button>
         </div>
       </div>
-      <div class="code-card">
-        <div class="code-window-bar">
-          <span id="setup-filename">extract.js</span>
-          <button type="button" id="setup-copy">Copy</button>
+      <div>
+        <div class="code-card">
+          <div class="code-window-bar">
+            <span id="setup-filename">extract.js</span>
+            <button type="button" id="setup-copy">Copy</button>
+          </div>
+          <pre class="code-block" id="setup-code" tabindex="0"><!-- setup:extract --></pre>
         </div>
-        <pre class="code-block" id="setup-code" tabindex="0"><!-- setup:extract --></pre>
+        <p id="setup-trainer" hidden>You can also <a href="/trainer">train a Cartridge online in your browser</a>.</p>
       </div>
     </section>
 
@@ -294,7 +297,7 @@
         </div>
         <dl>
           <div><dt><a href="/docs/offline">Models</a></dt><dd>Understand text</dd><dd>11.3–38.8 MB</dd></div>
-          <div><dt><a href="/docs/cartridges">Cartridges</a></dt><dd>Specialize models for a task</dd><dd>48–179 KB</dd></div>
+          <div><dt><a href="/docs/cartridges">Cartridges</a></dt><dd>Teach fields or commands</dd><dd>48–179 KB prebuilt</dd></div>
           <div><dt><a href="/docs/memories">Memories</a></dt><dd>Store your corrections</dd><dd>~4–17 KB</dd></div>
         </dl>
       </div>
@@ -303,7 +306,7 @@
       <img src="/site/brand/mark/funcs-mark.svg" width="54" height="54" alt="">
       <h2>Try it with your own data</h2>
       <div class="hero-actions">
-        <a href="/playground" class="btn-brick">Open playground <span aria-hidden="true">→</span></a>
+        <a href="/trainer" class="btn-brick">Train a Cartridge <span aria-hidden="true">→</span></a>
         <a href="/docs" class="btn-subtle">Read the docs</a>
       </div>
     </section>

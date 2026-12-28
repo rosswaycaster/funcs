@@ -70,6 +70,11 @@ try {
       if (guideIds[slug]) {
         assert.ok(html.includes('id="' + guideIds[slug] + '"'), route)
         assert.ok(!html.includes('id="doc-try-box"'), route)
+        if (slug === 'cartridges') {
+          for (const id of ['train-fields', 'train-commands']) assert.ok(html.includes('id="' + id + '"'))
+          for (const url of ['/trainer', '/trainer#intent']) assert.ok(html.includes('href="' + url + '"'))
+          assert.ok(html.includes('npx funcs train init calls.json --intent'))
+        }
         if (slug === 'specs') {
           const table = html.match(/<tbody id="specs-footprint-tbody">([\s\S]*?)<\/tbody>/)[1]
           const mobile = table.match(/<a href="\/docs\/mobile">Mobile<\/a><\/th><td>(.*?)<\/td>/)?.[1]

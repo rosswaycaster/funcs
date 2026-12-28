@@ -37,7 +37,8 @@
   font: 650 19px/1.4 var(--mono);
   letter-spacing: -.03em;
 }
-.pg-menu a + h2 { margin-top: 38px; }
+.pg-menu div + h2 { margin-top: 38px; }
+#pg-train { margin-top: 18px; }
 .pg-menu :is(button, a), .pg-link, #pg-docs, .field-row, .cmdk-item button {
   display: flex;
   align-items: center;

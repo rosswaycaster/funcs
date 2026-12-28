@@ -257,22 +257,15 @@ const commands = [
 const match = await intent('Group these layers', commands)
 console.log(match.status, match.value)`,
 
-  cartridge: `import { extract } from '@rosswaycaster/funcs'
+  cartridge: `npm install @rosswaycaster/funcs
 
-// Match the fields used to train sales.func.
-const schema = {
-  company: { type: 'string' },
-  seats: { type: 'number' }
-}
+# Extract fields from hiking notes
+npx funcs train init hikes.json
+npx funcs train hikes.json
 
-const text = 'Acme requested 25 seats.'
-const { fields } = await extract.async(text, schema, {
-  tier: 'standard',
-  cartridge: './sales.func'
-})
-
-console.log(fields)
-// { company: 'Acme', seats: 25 }`,
+# Match video call commands
+npx funcs train init calls.json --intent
+npx funcs train calls.json`,
 
   prebuiltInvoice: `import { extract } from '@rosswaycaster/funcs'
 import { invoice } from '@rosswaycaster/funcs/schemas'
@@ -332,7 +325,7 @@ export const CLI_SNIPPETS = {
   pullAndVerify: SETUP_SNIPPETS.selfHost,
   train: `npm install @rosswaycaster/funcs
 npx funcs train init hikes.json
-npx funcs train hikes.json --tier all`,
+npx funcs train hikes.json`,
   task: `{
   "schema": { "trail": "string" },
   "examples": [
@@ -352,9 +345,9 @@ npx funcs train hikes.json --tier all`,
   use: `import { extract } from '@rosswaycaster/funcs'
 import { schema, options } from './hikes.trained/task.mjs'
 
-const model = await extract.create(schema, options('standard'))
+const model = await extract.create(schema, options())
 try {
-  const result = await model.run('Hiked 5 miles on Willow Pass.')
+  const result = await model.run('We walked 5 miles on Willow Pass.')
   console.log(result.fields)
 } finally {
   model.dispose()
@@ -420,10 +413,10 @@ console.log(match.status, match.id)`,
       ['text', 'string', 'The request to match against your commands.'],
       ['commands', 'CommandInput[]', 'One to 32 distinct strings or objects with a label and optional id, disabled and description properties.'],
       ['config', 'IntentOptions', 'Pass the options below to intent() or build a reusable palette with intent.create(). Call palette.run(text) to match a command or palette.learn(text, id) to teach a phrase. Call palette.dispose() when finished.'],
-      ['cartridge', 'BinarySource', 'Use editor or commerce, or supply a URL, local path or bytes.'],
+      ['cartridge', 'BinarySource', 'Use editor, commerce or a trained command Cartridge by URL, local path or bytes. Keep the IDs and labels from training.'],
       ['memory', 'BinarySource', 'Optional .mem.func file restoring learned phrases.'],
       ['disabled', 'number[]', 'Zero-based indices of commands currently disabled in UI state.'],
-      ['escalateBelow', 'number', 'Flag low-confidence matches for review. Unknown and disabled commands can still return "unknown" or "unavailable".']
+      ['escalateBelow', 'number', 'Flag low scores for review. Confidence is a ranking score. Unknown and disabled commands can still return "unknown" or "unavailable".']
     ],
     tryMode: 'lazy',
     sampleInput: 'Duplicate this layer'

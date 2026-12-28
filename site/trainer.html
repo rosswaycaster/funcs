@@ -3,21 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Train a Custom Text Extractor in Your Browser | Funcs</title>
-  <meta name="description" content="Label examples, test which fields your model finds and download a reusable Cartridge for JavaScript or mobile apps. Your training examples stay on your device.">
+  <title>Train Extraction and Intent Cartridges in Your Browser | Funcs</title>
+  <meta name="description" content="Train a Cartridge for extract() or intent() in your browser. Test it on new text and download the file for your app. Your examples stay on your device.">
   <link rel="canonical" href="https://funcs.com/trainer">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Funcs">
-  <meta property="og:title" content="Train a Custom Text Extractor in Your Browser | Funcs">
-  <meta property="og:description" content="Label examples, test which fields your model finds and download a reusable Cartridge for JavaScript or mobile apps. Your training examples stay on your device.">
+  <meta property="og:title" content="Train Extraction and Intent Cartridges in Your Browser | Funcs">
+  <meta property="og:description" content="Train a Cartridge for extract() or intent() in your browser. Test it on new text and download the file for your app. Your examples stay on your device.">
   <meta property="og:url" content="https://funcs.com/trainer">
   <meta property="og:image" content="https://funcs.com/site/brand/og-image.png">
   <meta property="og:image:alt" content="Funcs — Intelligence you can import.">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Train a Custom Text Extractor in Your Browser | Funcs">
-  <meta name="twitter:description" content="Label examples, test which fields your model finds and download a reusable Cartridge for JavaScript or mobile apps. Your training examples stay on your device.">
+  <meta name="twitter:title" content="Train Extraction and Intent Cartridges in Your Browser | Funcs">
+  <meta name="twitter:description" content="Train a Cartridge for extract() or intent() in your browser. Test it on new text and download the file for your app. Your examples stay on your device.">
   <meta name="twitter:image" content="https://funcs.com/site/brand/og-image.png">
   <meta name="twitter:image:alt" content="Funcs — Intelligence you can import.">
   <link rel="icon" type="image/svg+xml" href="/site/brand/icon/favicon.svg">
@@ -31,7 +31,7 @@
   "@type": "WebApplication",
   "name": "Funcs Trainer",
   "url": "https://funcs.com/trainer",
-  "description": "Label examples, test which fields your model finds and download a reusable Cartridge for JavaScript or mobile apps. Your training examples stay on your device.",
+  "description": "Train a Cartridge for extract() or intent() in your browser. Test it on new text and download the file for your app. Your examples stay on your device.",
   "applicationCategory": "DeveloperApplication",
   "operatingSystem": "Web browser"
 }
@@ -60,10 +60,10 @@
   </header>
 
   <main id="top" class="container playground-main trainer-main">
-    <div class="pg-heading">
+    <div class="pg-heading" id="intent">
       <h1 class="page-title" id="train">Train a Cartridge</h1>
       <div class="pg-row">
-        <p class="page-description">Label examples to teach a model which fields to extract. The Trainer saves what it learns in a small <code>.func</code> file called a Cartridge.</p>
+        <p class="page-description">Label examples for one task, test on new text and download a small <code>.func</code> file for your app.</p>
         <span id="runtime-pill" data-wasm="lazy">Runs in your browser</span>
       </div>
     </div>
@@ -73,23 +73,37 @@
     </noscript>
     <section class="pg-studio" id="pane-train" aria-labelledby="train" spellcheck="false">
       <input id="tr-file" type="file" accept=".json,application/json" hidden>
+      <div class="tr-mode" id="tr-mode">
+        <div class="seg-group" role="group" aria-label="Training task">
+          <button id="tr-extract" aria-pressed="true">Extract fields</button>
+          <button id="tr-intent" aria-pressed="false">Match commands</button>
+        </div>
+      </div>
       <div id="tr-welcome">
         <div class="tr-intro">
-          <h2>What do you want to extract?</h2>
-          <p>Start by naming the fields your app needs, or load a set of labeled bird sightings to see how it works.</p>
+          <h2 id="tr-prompt">What do you want to extract?</h2>
+          <p id="tr-intro-copy">Start by naming the fields your app needs, or load a set of labeled bird sightings to see how it works.</p>
           <div class="tr-buttons">
             <button class="btn-brick" id="tr-create" aria-haspopup="dialog">Create fields <span aria-hidden="true">→</span></button>
             <button class="btn-subtle" id="tr-load">Load example</button>
             <button class="pg-link" id="tr-open">Import examples</button>
           </div>
         </div>
-        <figure class="tr-figure" aria-label="Example of extracting count, species and site from a bird sighting">
+        <figure id="tr-fields-preview" class="tr-figure" aria-label="Example of extracting count, species and site from a bird sighting">
           <figcaption>Example input</figcaption>
           <p>Spotted <mark data-color="0">4</mark> <mark data-color="1">barn owls</mark> at <mark data-color="2">Willow Farm</mark>.</p>
           <dl>
             <div data-color="0"><dt>count</dt><dd>4</dd></div>
             <div data-color="1"><dt>species</dt><dd>barn owls</dd></div>
             <div data-color="2"><dt>site</dt><dd>Willow Farm</dd></div>
+          </dl>
+        </figure>
+        <figure class="tr-figure" id="tr-intent-preview" hidden>
+          <figcaption>Example request</figcaption>
+          <p>“Please silence my mic.”</p>
+          <dl>
+            <div data-color="0"><dt>Match</dt><dd>Mute Microphone</dd></div>
+            <div data-color="1"><dt>Command ID</dt><dd><code>mute</code></dd></div>
           </dl>
         </figure>
       </div>
@@ -123,16 +137,17 @@
             </div>
             <textarea id="tr-text" rows="3" placeholder="Type or paste a sample of your text…"></textarea>
             <div class="pg-row tr-fields-head">
-              <h3>Expected fields</h3>
+              <h3 id="tr-expected">Expected fields</h3>
               <button class="pg-link" id="tr-edit" aria-haspopup="dialog">Edit fields</button>
             </div>
-            <p class="pg-detail">Select text above, then click a field name to label it. Leave missing values blank.</p>
+            <p class="pg-detail" id="tr-label-hint">Select text above, then click a field name to label it. Leave missing values blank.</p>
             <div id="tr-labels"></div>
           </div>
         </div>
       </div>
       <p role="alert" id="tr-error"></p>
       <div class="pg-foot pg-row" id="tr-controls" hidden>
+        <span id="tr-intent-model" hidden>Intent · 17.9 MB</span>
         <label>Model
           <select id="tr-tier" aria-describedby="tr-guidance">
             <option value="light">Light · 11.3 MB</option>
@@ -161,9 +176,9 @@
             <p class="pg-detail" id="tr-advice"></p>
             <p class="pg-detail"><strong>Precision</strong> is the share of returned values that were correct.<br><strong>Recall</strong> is the share of expected values the model found.</p>
             <details id="tr-breakdown">
-              <summary>Cartridge scores by field</summary>
+              <summary id="tr-breakdown-title">Cartridge scores by field</summary>
               <table>
-                <thead><tr><th>Field</th><th>Found</th><th>Precision</th><th>Recall</th></tr></thead>
+                <thead><tr><th id="tr-col">Field</th><th>Found</th><th>Precision</th><th>Recall</th></tr></thead>
                 <tbody id="tr-by-field"></tbody>
               </table>
               <p class="pg-detail">Found shows correct values out of all expected values. A dash means there was nothing to score.</p>
@@ -199,7 +214,7 @@
       <dialog id="tr-dialog" aria-labelledby="tr-dialog-title">
         <form id="tr-form" autocomplete="off">
           <h2 id="tr-dialog-title">Edit fields</h2>
-          <p class="pg-detail">Define the values to extract from each example.</p>
+          <p class="pg-detail" id="tr-dialog-help">Define the values to extract from each example.</p>
           <div id="tr-fields"></div>
           <button type="button" class="pg-link" id="tr-field-add">+ Add field</button>
           <p role="alert" id="tr-field-error"></p>
@@ -213,18 +228,18 @@
     <section class="tr-guide" aria-label="How training works">
       <div>
         <h2><span>1</span> Label examples</h2>
-        <p>Give each field a name and type. Add at least four training texts. Select a value and click its field name. Leave absent fields blank.</p>
+        <p>For extraction, select words and assign them to fields. For commands, choose the action each request should match. Include requests with no match.</p>
       </div>
       <div>
         <h2><span>2</span> Test on fresh text</h2>
-        <p>Add at least one test message. Use new names and phrasing to check what the model can find with and without your Cartridge.</p>
+        <p>Keep test examples separate. Compare results with and without the Cartridge. Check similar requests that should lead to different results.</p>
       </div>
       <div>
         <h2><span>3</span> Use it in your app</h2>
         <p>Download the Cartridge and copy the JavaScript for your model. Save your examples to edit or retrain later.</p>
       </div>
     </section>
-    <div class="tr-help">Your examples stay in this tab. Training downloads model files as needed. <a href="/docs/cartridges">Read the training guide →</a></div>
+    <div class="tr-help">Your examples stay in this tab. Training downloads model files as needed. <a id="tr-guide" href="/docs/cartridges#train-fields">Read the training guide →</a></div>
   </main>
 
   <footer class="site-footer">

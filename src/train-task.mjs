@@ -134,9 +134,9 @@ export function prepareTask(task, augment = false) {
     })
   }
   const cut = task.test === undefined ? task.examples.length - Math.ceil(task.examples.length / 5) : task.examples.length
-  check(cut >= 4, 'Supply at least 6 examples, or 4 training examples plus a separate test array.')
+  check(cut >= 4, 'Supply 5 or more examples, or 4 training examples and a nonempty test set.')
   const train = parse(task.examples.slice(0, cut), 'examples')
-  const test = parse(task.test ?? task.examples.slice(cut), 'test')
+  const test = parse(task.test === undefined ? task.examples.slice(cut) : task.test, 'test')
   for (const key of keys) {
     check(train.some(row => row.output[key] != null), 'No training labels for ' + key + '. Include it before the test split.')
   }

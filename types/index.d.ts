@@ -173,7 +173,7 @@ export interface IntentOptions {
   wasmUrl?: string;
   modelUrl?: string;
   vocabUrl?: string;
-  /** Use the editor or commerce cartridge by name, or provide a file or bytes. */
+  /** Use editor, commerce or a trained command cartridge with its original IDs and labels. */
   cartridge?: 'editor' | 'commerce' | BinarySource;
   memory?: BinarySource;
   escalateBelow?: number;
@@ -200,6 +200,7 @@ export interface IntentResult extends FuncResult {
   learned?: boolean;
   ranked: RankedChoice[];
   top?: number;
+  /** Match score, not a probability. */
   confidence?: number;
   pNone?: number;
   margin?: number;
@@ -216,7 +217,7 @@ export interface IntentResult extends FuncResult {
   };
 }
 
-/** Stateful intent palette instance supporting v1 `.func` cartridges and portable `.mem.func` `.learn()` memory. */
+/** Stateful intent palette supporting trained and prebuilt `.func` cartridges and portable `.mem.func` `.learn()` memory. */
 export interface IntentPaletteInstance {
   commands: Array<{ id: string; label: string; disabled: boolean; description: string }>;
   run(text: string, config?: IntentOptions): Promise<IntentResult>;

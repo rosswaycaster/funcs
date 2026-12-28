@@ -21,12 +21,12 @@ const topics = {
 
 const overview = {
   name: 'Getting started', title: 'Getting started and API overview',
-  description: 'Install Funcs, run a JavaScript example and explore the API for extracting fields, matching commands and parsing text in Node.js and the browser.'
+  description: 'Extract fields and match commands in JavaScript. Try both functions, then train a Cartridge with your own examples in the browser or Node.js.'
 }
 const guides = {
   cartridges: {
     name: 'Cartridges', title: 'Use and train Cartridges',
-    description: 'Try a prebuilt Funcs Cartridge or train one on your own examples with the browser Trainer or CLI. Learn how to test it on new messages.'
+    description: 'Teach extract() which fields to find or intent() which command to suggest. Train a Cartridge in your browser or from the command line.'
   },
   memories: {
     name: 'Memories', title: 'Memories – Teach commands and save field corrections',
@@ -121,8 +121,8 @@ function renderDocs(html, route) {
       content['model-options'] = optionRows(doc.modelOptions)
     }
     if (doc.id === 'intent') {
-      content['doc-result'] = '<p class="doc-result">Before acting, check for <code>status: "resolved"</code> and <code>route: "act"</code>. For <code>unavailable</code>, explain why the command is disabled. For <code>unknown</code> or <code>escalate</code>, ask for clarification or use your app’s fallback.</p>' +
-        '<p class="doc-result">For repeated requests, <a href="/docs/memories">teach a phrase</a> with <code>intent.create()</code>. For iOS or Android, see <a href="/docs/mobile#mobile-commands">mobile command matching</a>.</p>'
+      content['doc-result'] = '<p class="doc-result">When <code>status</code> is <code>resolved</code>, show the suggested command for confirmation. For <code>unavailable</code>, explain why it’s disabled. For <code>unknown</code> or <code>escalate</code>, ask for clarification.</p>' +
+        '<p class="doc-result"><a href="/docs/cartridges#train-commands">Train a Cartridge</a> for your app’s commands or <a href="/docs/memories">teach a phrase</a> for one user. See also <a href="/docs/mobile#mobile-commands">mobile command matching</a>.</p>'
     }
   }
   if (doc === guides.cartridges) content['prebuilt-example'] = highlightCode(SETUP_SNIPPETS.prebuiltInvoice)

@@ -1,3 +1,4 @@
+import { readIntentHead } from './intent-head.mjs'
 // Manifest-driven model resolution, 2-mirror failover, SHA-256 + CRC32 verification,
 // and Browser/Node caching.
 // Zero node:* import strings; Node builtins accessed lazily via process.getBuiltinModule.
@@ -22,7 +23,7 @@ const cal = (model, cal_none_bias, field_thresh, presence_thresh, scope_asserted
 })
 
 export const MANIFEST = Object.freeze({
-  version: '0.1.3',
+  version: '0.2.0',
   mirrors: Object.freeze([
     'https://huggingface.co/rosswaycaster/funcs-v0.1/resolve/main/',
     'https://github.com/rosswaycaster/funcs/releases/download/v0.1.0/'
@@ -653,6 +654,7 @@ export function inspectFuncBytes(bytes) {
   const magic = String.fromCharCode(u8[0], u8[1], u8[2], u8[3])
   const sha256 = Array.from(sha256Bytes(u8), b => b.toString(16).padStart(2, '0')).join('')
 
+  if (magic === 'FIN1') return { ...readIntentHead(u8, MANIFEST.models.intent.sha256).info, sha256 }
 
   if (magic === 'FNC2') {
     const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength)

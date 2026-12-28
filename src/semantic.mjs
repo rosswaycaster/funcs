@@ -9,12 +9,14 @@ import {
   computeEntropyStats,
   detectSemanticContradiction,
   dotProduct,
+  intentConflict,
   projectFmemVector,
   remapFmemMatrix,
   splitCorrectionFocus
 } from './guard.mjs'
 import { computeFmemCompatHash, encodeFmem, parseFmem } from './fmem.mjs'
-import { getConfig, resolveBinaryResource, resolveModelAssets } from './models.mjs'
+import { isIntentHead, readIntentHead, rejectionKey } from './intent-head.mjs'
+import { MANIFEST, getConfig, resolveBinaryResource, resolveModelAssets } from './models.mjs'
 import { inspectPltc } from './pltc-v2.mjs'
 import { buildOrthonormalMatrix } from './utils.mjs'
 
@@ -45,7 +47,7 @@ function softmaxWithNone(logits, noneLogit) {
   return { probs, pNone: Math.exp(Math.max(noneLogit - maxVal, -60)) * inv }
 }
 
-async function loadIntentBackend(cfg = {}) {
+export async function loadIntentBackend(cfg = {}) {
   if (import.meta.funcsNative) return { kind: 'engine', engine: globalThis.funcsNative.intent() }
   if (cfg.backend && typeof cfg.backend.intent === 'function' && typeof cfg.backend.closest === 'function') {
     return { kind: 'backend', backend: cfg.backend }
@@ -522,7 +524,8 @@ async function runContrastMode(rawQuery, items, disabled, scoreFn, cfg = {}) {
       idx !== literalTop &&
       terms.some(w => optionTerms[literalTop].some(z => stemTerm(w) === stemTerm(z)) && queryStems.has(stemTerm(w)))
   )
-  const residualWeight = isShortLabel && !hasStemCollision && !hasNegMarker && !hasMultiMarker ? 0.2 : 0.8
+  const clearLead = rawScores[literalTop] > 0.89 && rawScores[literalTop] - rawScores[residualTop] > 0.1
+  const residualWeight = clearLead || (isShortLabel && !hasStemCollision && !hasNegMarker && !hasMultiMarker) ? 0.2 : 0.8
 
   const combined = items.map((_, i) =>
     eliminated.has(i) ? -1 : Number((rawScores[i] * (1 - residualWeight) + (residualScores[i] + 0.04) * residualWeight).toFixed(4))
@@ -666,6 +669,50 @@ async function getScorer(cfg) {
   }
 }
 
+// A literal label is unambiguous even when embedding scores tie. Apply the
+// same disabled set and escalation policy on all paths, including memory.
+function selected(index, labels, cfg, ranked, confidence, margin) {
+  const value = labels[index]
+  const candidates = toCandidates(ranked)
+  const meta = { confidence, margin, ranked, candidates }
+  const result = applyAvailabilityGuard({
+    status: 'resolved', route: 'act', index, value, blocked: null, issues: [], question: null, ...meta
+  }, labels, cfg.disabled)
+  if (result.status === 'resolved' && confidence < cfg.escalateBelow)
+    return skipResult('LOW_CONFIDENCE_ESCALATE', 'Below escalateBelow', {
+      ...meta, status: 'escalate', route: 'escalate'
+    })
+  return result
+}
+
+function exact(text, labels, cfg) {
+  const index = labels.findIndex(s => s.trim().toLowerCase() === text.trim().toLowerCase())
+  if (index < 0) return null
+  const ranked = labels.map((value,i) => ({value, index:i, score:Number(i === index)})).sort((a,b) => b.score-a.score)
+  return selected(index, labels, cfg, ranked, 0.999, 1)
+}
+
+function checkMatch(text, result, cfg, head) {
+  if (cfg.enableGuards !== false && result.status === 'resolved' && intentConflict(text, result.value, head?.questions[result.index]))
+    return skipResult('COMMAND_CONFLICT', 'Check the requested action and its constraints.')
+  return result
+}
+
+function matchHead(head, engine, text, labels, cfg) {
+  const query = splitCorrectionFocus(text).effectiveQuery.replace(/\boff mute\b/gi, 'unmute')
+  const vec = engine.embed(query, { pooling: 'mean' })
+  const scores = head.weights.map(w => dotProduct(w, vec))
+  const ranked = head.order.map((index,i) => ({index, value:labels[index], score:scores[i]})).sort((a,b) => b.score-a.score)
+  const [first, second] = ranked
+  const reject = Math.max(-1, ...scores.slice(labels.length))
+  if (reject >= first.score) return skipResult('NO_COMMAND', 'No matching command')
+  const margin = first.score - Math.max(reject, second?.score ?? 0)
+  const confidence = Math.min(0.99, Math.max(0, first.score + 0.6 * margin))
+  if (margin < 0.01 || confidence < head.cut)
+    return skipResult('WEAK_MATCH', 'Confirm the command', { ranked, candidates:toCandidates(ranked), confidence, margin })
+  return selected(first.index, labels, cfg, ranked, confidence, margin)
+}
+
 async function runIntentChoice(text, options, callCfg = {}) {
   const cfg = { ...callCfg }
   const normalized = normalizeOptions(options, cfg.disabled ?? [])
@@ -676,6 +723,8 @@ async function runIntentChoice(text, options, callCfg = {}) {
 
   const argIssue = validateChoiceArgs(text, normalized.labels, normalized.disabled, 32)
   if (argIssue) return argIssue
+  const literal = exact(text, normalized.labels, { ...cfg, disabled: normalized.disabled })
+  if (literal) return normalized.hasObjects && literal.index !== null ? { ...literal, id: normalized.items[literal.index].id } : literal
 
   if (cfg.enableGuards !== false) {
     const contra = detectSemanticContradiction(text)
@@ -687,35 +736,24 @@ async function runIntentChoice(text, options, callCfg = {}) {
     }
   }
 
-  const attachId = result =>
-    normalized.hasObjects && result.index !== null ? { ...result, id: normalized.items[result.index].id } : result
+  const attachId = result => {
+    const checked = checkMatch(text, result, cfg)
+    return normalized.hasObjects && checked.index !== null ? { ...checked, id: normalized.items[checked.index].id } : checked
+  }
+  const classify = async backend => {
+    const raw = await backend.intent(text, normalized.labels)
+    const ranked = Array.isArray(raw.ranked) ? raw.ranked : []
+    const candidates = toCandidates(ranked)
+    if ((raw.status === 'suggestion' || raw.status === 'resolved') && normalized.labels[raw.index] && Number.isInteger(raw.index))
+      return attachId(applyAvailabilityGuard({
+        status: 'resolved', route: 'act', value: normalized.labels[raw.index], index: raw.index,
+        blocked: null, issues: [], candidates, question: null, ranked
+      }, normalized.labels, normalized.disabled))
+    return skipResult('SEMANTIC_UNCERTAIN', raw.reason || 'No match', { candidates, ranked })
+  }
 
   if (mode === 'cross') {
-    if (cfg.backend) {
-      const raw = await cfg.backend.intent(text, normalized.labels)
-      const ranked = Array.isArray(raw.ranked) ? raw.ranked : []
-      const candidates = toCandidates(ranked)
-      if ((raw.status === 'suggestion' || raw.status === 'resolved') && Number.isInteger(raw.index)) {
-        return attachId(
-          applyAvailabilityGuard(
-            {
-              status: 'resolved',
-              route: 'act',
-              value: raw.value,
-              index: raw.index,
-              blocked: null,
-              issues: [],
-              candidates,
-              question: null,
-              ranked
-            },
-            normalized.labels,
-            normalized.disabled
-          )
-        )
-      }
-      return skipResult('SEMANTIC_UNCERTAIN', raw.reason || 'No match', { candidates, ranked })
-    }
+    if (cfg.backend) return classify(cfg.backend)
     if (normalized.labels.length > 16) {
       throw RangeError('Cross mode <= 16 options')
     }
@@ -737,32 +775,7 @@ async function runIntentChoice(text, options, callCfg = {}) {
   }
 
   const { scorer, backend } = await getScorer(cfg)
-  if (backend) {
-    const raw = await backend.intent(text, normalized.labels)
-    const ranked = Array.isArray(raw.ranked) ? raw.ranked : []
-    const candidates = toCandidates(ranked)
-    if ((raw.status === 'suggestion' || raw.status === 'resolved') && Number.isInteger(raw.index)) {
-      return attachId(
-        applyAvailabilityGuard(
-          {
-            status: 'resolved',
-            route: 'act',
-            value: raw.value,
-            index: raw.index,
-            blocked: null,
-            issues: [],
-            candidates,
-            question: null,
-            ranked
-          },
-          normalized.labels,
-          normalized.disabled
-        )
-      )
-    }
-    return skipResult('SEMANTIC_UNCERTAIN', raw.reason || 'No match', { candidates, ranked })
-  }
-
+  if (backend) return classify(backend)
   return attachId(await runGuardMode(text, normalized.labels, normalized.disabled, scorer, cfg))
 }
 
@@ -793,19 +806,24 @@ intent.create = async function createIntentPalette(commands, config = {}) {
   const engine = loaded.engine
   const cartridgeMod = await import('./cartridge.mjs')
 
-  let cartridgeRunner = null
+  let head, cartridgeRunner = null
   if (config.cartridge) {
     const cartBytes = await resolveBinaryResource(config.cartridge, { tier: 'intent', signal: config.signal, onProgress: config.onProgress })
-    const cartInfo = inspectPltc(cartBytes)
-    if (cartInfo.version !== 1) {
-      throw new Error(`intent.create() requires a v1 .func cartridge (got v${cartInfo.version})`)
+    if (isIntentHead(cartBytes)) {
+      if (config.modelBytes || config.modelUrl || config.assetUrl) throw Error('Use the built-in Intent model with trained commands.')
+      head = readIntentHead(cartBytes, MANIFEST.models.intent.sha256, normalized.items)
+    } else {
+      const cartInfo = inspectPltc(cartBytes)
+      if (cartInfo.version !== 1) {
+        throw new Error(`intent.create() requires a v1 .func cartridge (got v${cartInfo.version})`)
+      }
+      cartridgeRunner = await cartridgeMod.createCartridgeRunner({
+        engine,
+        cartridgeBytes: cartBytes,
+        spec: { id: 'intent', options: normalized.items, disabledIndices: normalized.disabled },
+        guardConfig: config
+      })
     }
-    cartridgeRunner = await cartridgeMod.createCartridgeRunner({
-      engine,
-      cartridgeBytes: cartBytes,
-      spec: { id: 'intent', options: normalized.items, disabledIndices: normalized.disabled },
-      guardConfig: config
-    })
   }
 
   const dim = 64
@@ -816,7 +834,6 @@ intent.create = async function createIntentPalette(commands, config = {}) {
   const targetBank = buildOrthonormalMatrix(normalized.items.length + 1, dim, seed + 1009)
   const compatHash = computeFmemCompatHash({ kind: 'intent', inputDim, dim, projectorSeed: seed })
   const labelKeys = normalized.items.map(item => (item.hasId ? item.id : item.label))
-  const disabledSet = new Set(normalized.disabled)
   const activationThreshold = typeof config.activationThreshold === 'number' ? config.activationThreshold : 0.55
 
   let stepCount = 0
@@ -869,6 +886,65 @@ intent.create = async function createIntentPalette(commands, config = {}) {
     await loadMemory(config.memory)
   }
 
+  async function match(text, mergedCfg) {
+    if (mergedCfg.enableGuards !== false) {
+      const contra = detectSemanticContradiction(text)
+      if (contra) return skipResult('CONTRADICTION', contra, { question: 'Clarify single action.' })
+      const negAnalysis = analyzeNegationAndExclusions(text, normalized.labels)
+      if (negAnalysis.isPureNegation) {
+        return skipResult('PURE_NEGATION', negAnalysis.reason || 'Pure negation', {
+          question: 'State what to do instead.'
+        })
+      }
+    }
+
+    if (head?.negatives.has(rejectionKey(text))) return skipResult('NO_COMMAND', 'No matching command')
+    if (stepCount > 0) {
+      const recalledVec = mem.query(projectFmemVector(engine.embed(text, { pooling: 'mean' }), projector, inputDim, dim))
+      let normSq = 0
+      for (let i = 0; i < dim; i++) normSq += recalledVec[i] * recalledVec[i]
+      if (Math.sqrt(normSq) >= activationThreshold) {
+        let bestIdx = -1
+        let bestDot = -Infinity
+        let secondDot = -Infinity
+        const entries = []
+        for (let s = 0; s < normalized.items.length; s++) {
+          let dot = 0
+          const offset = s * dim
+          for (let i = 0; i < dim; i++) {
+            dot += recalledVec[i] * targetBank[offset + i]
+          }
+          entries.push({
+            index: s,
+            value: normalized.labels[s],
+            label: normalized.labels[s],
+            score: Number(Math.max(0, dot).toFixed(5))
+          })
+          if (dot > bestDot) {
+            secondDot = bestDot
+            bestDot = dot
+            bestIdx = s
+          } else if (dot > secondDot) {
+            secondDot = dot
+          }
+        }
+
+        if (bestIdx >= 0 && bestDot >= activationThreshold && bestDot - secondDot >= 0.15) {
+          const ranked = entries.sort((a, b) => b.score - a.score)
+          const confidence = Number(Math.min(0.99, Math.max(0.75, bestDot)).toFixed(5))
+          const result = selected(bestIdx, normalized.labels, mergedCfg, ranked, confidence,
+            entries.length > 1 ? bestDot - secondDot : bestDot)
+          return result.status === 'resolved' ? { ...result, learned: true } : result
+        }
+      }
+    }
+
+    if (head) return matchHead(head, engine, text, normalized.labels, mergedCfg)
+    return cartridgeRunner
+      ? cartridgeRunner.choice(text, normalized.labels, mergedCfg)
+      : runIntentChoice(text, normalized.labels, mergedCfg)
+  }
+
   return {
     commands: normalized.items.map(item => ({ ...item })),
 
@@ -880,106 +956,14 @@ intent.create = async function createIntentPalette(commands, config = {}) {
       const argIssue = validateChoiceArgs(text, normalized.labels, mergedCfg.disabled, 32)
       if (argIssue) return argIssue
 
-      if (mergedCfg.enableGuards !== false) {
-        const contra = detectSemanticContradiction(text)
-        if (contra) return skipResult('CONTRADICTION', contra, { question: 'Clarify single action.' })
-        const negAnalysis = analyzeNegationAndExclusions(text, normalized.labels)
-        if (negAnalysis.isPureNegation) {
-          return skipResult('PURE_NEGATION', negAnalysis.reason || 'Pure negation', {
-            question: 'State what to do instead.'
-          })
-        }
-      }
-
-      if (stepCount > 0) {
-        const recalledVec = mem.query(projectFmemVector(engine.embed(text, { pooling: 'mean' }), projector, inputDim, dim))
-        let normSq = 0
-        for (let i = 0; i < dim; i++) normSq += recalledVec[i] * recalledVec[i]
-        if (Math.sqrt(normSq) >= activationThreshold) {
-          let bestIdx = -1
-          let bestDot = -Infinity
-          let secondDot = -Infinity
-          const entries = []
-          for (let s = 0; s < normalized.items.length; s++) {
-            let dot = 0
-            const offset = s * dim
-            for (let i = 0; i < dim; i++) {
-              dot += recalledVec[i] * targetBank[offset + i]
-            }
-            entries.push({
-              index: s,
-              value: normalized.labels[s],
-              label: normalized.labels[s],
-              score: Number(Math.max(0, dot).toFixed(5))
-            })
-            if (dot > bestDot) {
-              secondDot = bestDot
-              bestDot = dot
-              bestIdx = s
-            } else if (dot > secondDot) {
-              secondDot = dot
-            }
-          }
-
-          if (bestIdx >= 0 && bestDot >= activationThreshold && bestDot - secondDot >= 0.15) {
-            const ranked = entries.sort((a, b) => b.score - a.score)
-            const confidence = Number(Math.min(0.99, Math.max(0.75, bestDot)).toFixed(5))
-            const escalateBelow = typeof mergedCfg.escalateBelow === 'number' ? mergedCfg.escalateBelow : 0
-
-            if (escalateBelow > 0 && confidence < escalateBelow) {
-              return {
-                status: 'escalate',
-                route: 'escalate',
-                value: null,
-                index: null,
-                blocked: null,
-                confidence,
-                issues: [{ code: 'LOW_CONFIDENCE_ESCALATE', reason: 'Below escalateBelow' }],
-                candidates: ranked.slice(0, 4),
-                ranked,
-                question: 'Escalate.'
-              }
-            }
-            if (disabledSet.has(bestIdx) || (mergedCfg.disabled || []).includes(bestIdx)) {
-              return {
-                status: 'unavailable',
-                route: 'act',
-                value: null,
-                index: null,
-                blocked: bestIdx,
-                confidence,
-                issues: [{ code: 'OPTION_UNAVAILABLE', reason: `"${normalized.labels[bestIdx]}" unavailable` }],
-                candidates: ranked.slice(0, 4),
-                ranked,
-                question: `"${normalized.labels[bestIdx]}" unavailable.`
-              }
-            }
-            return {
-              status: 'resolved',
-              route: 'act',
-              index: bestIdx,
-              value: normalized.labels[bestIdx],
-              ...(normalized.hasObjects ? { id: normalized.items[bestIdx].id } : {}),
-              blocked: null,
-              confidence,
-              learned: true,
-              issues: [],
-              candidates: ranked.slice(0, 4),
-              ranked,
-              question: null
-            }
-          }
-        }
-      }
-
-      const res = cartridgeRunner
-        ? await cartridgeRunner.choice(text, normalized.labels, mergedCfg)
-        : await runIntentChoice(text, normalized.labels, mergedCfg)
+      const literal = exact(text, normalized.labels, mergedCfg)
+      const res = literal ?? checkMatch(text, await match(text, mergedCfg), mergedCfg, head)
       return normalized.hasObjects && res.index !== null ? { ...res, id: normalized.items[res.index].id } : res
     },
 
     async learn(text, target, strength = 1.0) {
       ensureAlive()
+      if (head?.negatives.has(rejectionKey(text))) throw Error('Remove this rejection from training first.')
       const idx = resolveTargetIndex(target)
       const keyVec = projectFmemVector(engine.embed(text, { pooling: 'mean' }), projector, inputDim, dim)
       const valVec = targetBank.subarray(idx * dim, (idx + 1) * dim)

@@ -15,7 +15,7 @@ npm install @rosswaycaster/funcs-react-native
 npx funcs-mobile setup --demo
 ```
 
-For offline installation, run `npm pack @rosswaycaster/funcs-react-native@0.1.3` on a connected machine. Copy the tarball to the app directory and run `npm install ./rosswaycaster-funcs-react-native-0.1.3.tgz`. Point setup at a local model mirror with `--source ./models`.
+For offline installation, run `npm pack @rosswaycaster/funcs-react-native@0.2.0` on a connected machine. Copy the tarball to the app directory and run `npm install ./rosswaycaster-funcs-react-native-0.2.0.tgz`. Point setup at a local model mirror with `--source ./models`.
 
 **iOS** — Run `(cd ios && bundle exec pod install)` after setup. If your project uses CocoaPods directly, use `(cd ios && pod install)`.
 
@@ -36,7 +36,7 @@ async function readNote() {
 }
 ```
 
-The demo adds the Light extractor, intent model, vocabularies, editor commands and a small coffee cartridge to `funcs/` alongside `ios/` and `android/`. Setup verifies the downloads. No model download runs on the phone. **Keep training data and private files outside this folder.**
+The demo adds the Light extractor, intent model, vocabularies, editor commands and a small coffee Cartridge to `funcs/` alongside `ios/` and `android/`. Setup verifies the downloads. No model download runs on the phone. **Keep training data and private files outside this folder.**
 
 ## Choose what to bundle
 
@@ -53,25 +53,25 @@ For model calls, run one setup command from the app root. You can add models lat
 
 | Command | Files added to `funcs/` |
 | --- | --- |
-| `npx funcs-mobile setup` | Light and intent with their vocabularies and the editor cartridge |
-| `npx funcs-mobile setup intent` | Intent, its vocabulary and the editor cartridge |
+| `npx funcs-mobile setup` | Light and intent with their vocabularies and the editor Cartridge |
+| `npx funcs-mobile setup intent` | Intent, its vocabulary and the editor Cartridge |
 | `npx funcs-mobile setup light` | Light and the extraction vocabulary |
-| `npx funcs-mobile setup pro intent` | Pro and intent with their vocabularies and the editor cartridge |
+| `npx funcs-mobile setup pro intent` | Pro and intent with their vocabularies and the editor Cartridge |
 | `npx funcs-mobile setup --demo` | Default setup plus the coffee task |
 | `npx funcs-mobile verify` | Checks the files already installed, offline |
 
 Setup reuses matching files. It won’t overwrite a different file or delete earlier models. Move obsolete files outside `funcs/` before your release. Re-run pod install on iOS whenever files change, then rebuild your app. Use `--source ./models` with a local mirror to avoid network access, or `--out ./path` for a custom destination. Automatic bundling expects the default location.
 
-| Model | Model total | With one prebuilt cartridge |
+| Model | Model total | With one prebuilt Cartridge |
 | --- | ---: | ---: |
 | Light | 11.3 MB | 11.4 MB |
 | Standard | 19.4 MB | 19.5 MB |
 | Pro | 38.8 MB | 39.0 MB |
 | Intent | 17.9 MB | 18.0 MB |
 
-Totals include the required vocabulary and use uncompressed decimal MB. Extraction tiers share one vocabulary. Intent setup includes the editor cartridge. Native code and working memory are separate. Include the applicable [model notices](https://github.com/rosswaycaster/funcs/blob/main/NOTICES.txt) with distributed assets.
+Totals include the required vocabulary and use uncompressed decimal MB. Extraction tiers share one vocabulary. Intent setup includes the editor Cartridge. Native code and working memory are separate. Include the applicable [model notices](https://github.com/rosswaycaster/funcs/blob/main/NOTICES.txt) with distributed assets.
 
-## Use a prebuilt cartridge
+## Use a prebuilt Cartridge
 
 Run `npx funcs-mobile setup light --cartridge invoice`, then `npx funcs-mobile verify`. Run pod install on iOS and rebuild. The CLI bundles the matching files, so the phone can stay offline.
 
@@ -88,7 +88,9 @@ Substitute `booking` or `support` in both the command and filename. For Standard
 
 ## Bring your own extraction task
 
-**From the browser** — In the [Trainer](https://funcs.com/trainer), train a task. Under **Use this cartridge in a mobile app**, choose **Download mobile task**. Keep the original filename. This file contains both the cartridge and the field definitions. Setup unpacks them and installs the matching model. For a task named `birding`, run
+Mobile supports custom extraction Cartridges and the prebuilt `editor` and `commerce` command Cartridges. Custom command Cartridges currently run in browsers and Node.js.
+
+**From the browser** — Choose **Extract fields** in the [Trainer](https://funcs.com/trainer), label your examples and click **Train Cartridge**. Under **Use this Cartridge in a mobile app**, choose **Download mobile task**. Keep the original filename. This file contains both the Cartridge and the field definitions. Setup unpacks them and installs the matching model. For a task named `birding`, run
 
 ```sh
 npx funcs-mobile setup --task ~/Downloads/birding.mobile.json
@@ -97,13 +99,13 @@ npx funcs-mobile setup --task ~/Downloads/birding.mobile.json
 **From the training CLI** — Use an existing output directory or train the starter below. The training command requires Node.js 24+. The setup command imports both the original v0.1.1 output and newer folders containing a mobile schema.
 
 ```sh
-npx @rosswaycaster/funcs@0.1.3 train init hikes.json
-npx @rosswaycaster/funcs@0.1.3 train hikes.json --tier all
+npx @rosswaycaster/funcs train init hikes.json
+npx @rosswaycaster/funcs train hikes.json --tier all
 npx funcs-mobile setup standard --task ./hikes.trained
 npx funcs-mobile verify
 ```
 
-Omitting the tier installs every tier in the task. Each cartridge requires its matching model and original field order. Ship the generated mobile schema with the cartridge. The JavaScript training module is unnecessary in Metro.
+Omitting the tier installs every tier in the task. Each Cartridge requires its matching model and original field order. Ship the generated mobile schema with the Cartridge. The JavaScript training module is unnecessary in Metro.
 
 After pod install on iOS and a native rebuild, reuse a session for repeated requests.
 
@@ -127,7 +129,7 @@ Use the same tier you selected during setup. Light is the default. With the stan
 
 ## Route commands and remember corrections
 
-Install the intent files with `npx funcs-mobile setup intent` or use the default setup. The example uses the editor cartridge. Omit the cartridge option for your own command list.
+Install the intent files with `npx funcs-mobile setup intent` or use the default setup. The example uses the editor Cartridge. Omit the Cartridge option for your own command list.
 
 ```ts
 import { intent } from '@rosswaycaster/funcs-react-native'
@@ -229,8 +231,8 @@ Keep the engine alive across requests. For repeated Swift or Kotlin calls, use `
 
 - Hermes runs synchronous extraction and core helpers. A TurboModule sends JSON requests to the same Swift and Kotlin hosts used by standalone apps. Rust owns model storage, embeddings, transformer inference and span scoring on a worker thread. Model bytes stay out of the React Native bridge.
 - The libraries embed QuickJS to run Funcs’ shared tokenizer, decision rules and learning logic. Only the bundled code runs. Cartridges are data. The mobile package ships no HTML or WASM assets.
-- Model and vocabulary files are verified against the manifest. The engine reads local resources only. Use app-owned cartridges and verify them before distribution. Avoid URLs, file paths, callbacks and regular expressions in neural options.
-- For a missing native module, check autolinking and rebuild the native app. Run `npx funcs-mobile verify` before debugging the host. For missing files, check the final bundle paths and filenames. For a schema mismatch, copy the matching mobile schema, cartridge and model tier from the same training run. On Android, target the supported 64-bit ABIs only.
+- Model and vocabulary files are verified against the manifest. The engine reads local resources only. Use app-owned Cartridges and verify them before distribution. Avoid URLs, file paths, callbacks and regular expressions in neural options.
+- For a missing native module, check autolinking and rebuild the native app. Run `npx funcs-mobile verify` before debugging the host. For missing files, check the final bundle paths and filenames. For a schema mismatch, copy the matching mobile schema, Cartridge and model tier from the same training run. On Android, target the supported 64-bit ABIs only.
 - Run `npm test` in `mobile/` with Cargo and libclang to exercise the React Native client against the host Rust library. Full offline tests use the models in `../release-assets` or `FUNCS_CACHE_DIR`. Without them the real model tests skip. Check memory pressure and latency on your target devices before shipping.
 
 ## Measure performance in your app

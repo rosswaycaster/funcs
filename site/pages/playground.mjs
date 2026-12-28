@@ -107,6 +107,9 @@ function selectExample(key, updateHash = true) {
   for (const name of ['ext-code', 'ext-code-copy']) $(name).hidden = isIntent
   for (const name of ['cmdk-code', 'cmdk-code-copy']) $(name).hidden = !isIntent
   $('pg-filename').textContent = fn + '.js'
+  for (const link of document.querySelectorAll('a[href^="/trainer"]')) {
+    link.href = isIntent ? '/trainer#intent' : '/trainer'
+  }
   $('pg-docs').href = isIntent ? '/docs/intent' : '/docs/extract'
   if (isIntent) {
     currentIntent = index - firstIntent

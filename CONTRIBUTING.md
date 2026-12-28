@@ -4,13 +4,14 @@ For product usage and runnable examples, see the [developer guide](GUIDE.md). Fo
 
 ## Start from a fresh checkout
 
-Use Node.js 24 or later. Build the runtime before downloading the models.
+Use Node.js 24 or later. Build the runtime and CLI before downloading the models.
 
 ```sh
 npm ci
 npm run build
 npm run pull:models -- all
 npm run test:types
+npm run test:intent
 npm test
 ```
 
@@ -41,6 +42,6 @@ To inspect the built modules, run `npm run serve:site` (port 4199). The producti
 ## Before a pull request
 
 - Keep the root API limited to `extract`, `intent`, `configure` and `preload`. The nine deterministic helpers live in `@rosswaycaster/funcs/core` and the prebuilt extraction schemas in `@rosswaycaster/funcs/schemas`.
-- Keep the runtime dependency-free and browser-safe. Load Node-specific APIs lazily. Edit `src/`, `types/` and `bin/` directly. The build generates `dist/`.
+- Keep the runtime dependency-free and browser-safe. Load Node-specific APIs lazily. Edit `src/`, `types/` and `bin/src/` directly. The build generates `dist/` and `bin/dist/`.
 - Add regression coverage and run the checks above. For a kernel change, install the Rust target with `rustup target add wasm32-unknown-unknown` and run `bash wasm/build.sh` before testing.
 - Check that `npm pack --dry-run --json` stays below 150,000 bytes. Keep base weights and vocabularies out of Git. Only the small demo cartridges belong in `cartridges/`.

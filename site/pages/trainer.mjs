@@ -1,3 +1,5 @@
+import { intentExample } from '/dist/intent-example.mjs'
+import { intentCommands, prepareIntent } from '/dist/train-intent.mjs'
 import { MANIFEST } from '/dist/models.mjs'
 import { $, copyText, downloadBytes, escapeHtml as html, getSiteModelBaseUrl, setCodeBlock } from '../lib/ui.mjs'
 import { normalizeLeafValue, validateExtractInputs } from '/dist/extract-neural.mjs'
@@ -40,21 +42,159 @@ function changed() {
 }
 const canReplace = () => !dirty || confirm('Replace your edits? Save your examples first to keep your edits.')
 
+let matching = false
+const intentPrompt = 'Enter a request to see the matching command.'
+const commandName = id => id === null ? 'No match' : task.commands.find(c => c.id === id)?.label ?? 'Choose a command'
+const blank = () => matching ? { input:'' } : empty()
+
+function mode(intent) {
+  matching = intent
+  if (intent !== (location.hash === '#intent')) {
+    history.replaceState(history.state, '', location.pathname + location.search + (intent ? '#intent' : ''))
+  }
+  $('tr-guide').href = '/docs/cartridges#' + (intent ? 'train-commands' : 'train-fields')
+  $('tr-intent').setAttribute('aria-pressed', intent)
+  $('tr-extract').setAttribute('aria-pressed', !intent)
+  $('tr-fields-preview').hidden = intent
+  $('tr-intent-preview').hidden = !intent
+  $('tr-prompt').textContent = intent ? 'Which commands can your app run?' : 'What do you want to extract?'
+  $('tr-intro-copy').textContent = intent ? 'Try the video call example. Match “silence me” to Mute Microphone and choose No match for unsupported requests.'
+    : 'Start by naming the fields your app needs, or load a set of labeled bird sightings to see how it works.'
+  $('tr-create').textContent = intent ? 'Create commands →' : 'Create fields →'
+}
+
+function chooseCommand(row) {
+  const select = document.createElement('select')
+  select.setAttribute('aria-label', 'Expected command')
+  select.add(new Option('Choose a command…', ''))
+  select.options[0].disabled = true
+  for (const c of task.commands) select.add(new Option(c.label, c.id))
+  const none = new Option('No match', '')
+  select.add(none)
+  const group = document.createElement('input')
+  group.setAttribute('aria-label', 'Rejection group')
+  group.placeholder = 'Optional group, e.g. Stop sharing'
+  select.disabled = !row
+  select.selectedIndex = row?.output === null ? select.length - 1 : task.commands.findIndex(c => c.id === row?.output) + 1
+  group.hidden = row?.output !== null || split === 'test'
+  group.value = row?.group ?? ''
+  select.onchange = () => {
+    row.output = select.value || null
+    group.hidden = row.output !== null || split === 'test'
+    if (group.hidden) {
+      delete row.group
+      group.value = ''
+    }
+    updatePreview()
+  }
+  group.oninput = () => {
+    if (group.value.trim()) row.group = group.value.trim()
+    else delete row.group
+    changed()
+  }
+  $('tr-labels').replaceChildren(select, group)
+}
+
+function addCommand(command) {
+  const line = document.createElement('div')
+  line.className = 'tr-command'
+  line.dataset.original = command?.id ?? ''
+  line.innerHTML = '<input required aria-label="Command label" placeholder="Mute Microphone" maxlength="240">' +
+    '<input required aria-label="Command ID" placeholder="mute" maxlength="240">' +
+    '<button type="button" aria-label="Remove command" class="pg-link">×</button>'
+  const [label, id, remove] = line.children
+  label.value = command?.label ?? ''
+  id.value = command?.id ?? ''
+  let manual = !!command
+  id.oninput = () => { manual = true }
+  label.oninput = () => {
+    if (!manual) id.value = label.value.trim().toLowerCase().replace(/\s+/g, '_')
+  }
+  remove.onclick = () => line.remove()
+  $('tr-fields').append(line)
+  return label
+}
+
+function saveCommands(fresh) {
+  const lines = [...$('tr-fields').children]
+  const commands = intentCommands(lines.map(line => ({
+    id:line.children[1].value.trim(), label:line.children[0].value.trim()
+  })))
+  if (fresh) {
+    reset({ kind:'intent', commands, examples:[blank()], test:[] }, 'commands')
+  } else {
+    const ids = new Map(lines.map((line,i) => [line.dataset.original, commands[i].id]))
+    const all = [...task.examples,...task.test]
+    if (all.some(r => r.output != null && !ids.has(r.output)) &&
+        !confirm('Removed commands have examples. Keep their text and clear the labels?')) return
+    for (const r of all) if (r.output != null) r.output = ids.get(r.output)
+    task.commands = commands
+    demo = false
+    $('tr-task-name').textContent = 'Your commands'
+    $('tr-query').value = ''
+    select(split,index)
+  }
+  changed()
+  $('tr-dialog').close()
+  $('tr-text').focus()
+}
+
+function commandResults(file, trained, predictions) {
+  $('tr-advice').textContent = [
+    trained.unsupported ? 'The model chose a command for ' + trained.falseMatches + ' of ' + trained.unsupported + ' unsupported requests.'
+      : 'Add “No match” test requests to check for false matches.',
+    !trained.expected ? 'Add supported requests to measure recall.' :
+      !trained.returned ? 'No matches returned. Precision is undefined.' :
+      trained.precision <= .9 || trained.recall <= .8 ? 'Review the incorrect matches below.' : '',
+    trained.falseMatches ? 'Add similar unsupported examples to training and retest with new requests.' : '',
+    'Confirm actions before running them.'
+  ].filter(Boolean).join(' ')
+  $('tr-review').innerHTML = task.test.map(({input,output},i) => {
+    const actual = predictions['test[' + i + ']']
+    const note = actual === output ? 'Correct · ' + commandName(actual)
+      : 'Expected ' + commandName(output) + ', got ' + commandName(actual)
+    return '<article>' + html(input) + '<div>' + html(note) + '</div></article>'
+  }).join('')
+  $('tr-instructions').textContent = 'Serve ' + file + ' at the root of your site. Keep the original IDs and labels.'
+  setCodeBlock($('tr-code'), `import { intent } from '@rosswaycaster/funcs'
+
+const commands = ${JSON.stringify(task.commands, null, 2)}
+const palette = await intent.create(commands, {
+  cartridge: '/${file}'
+})
+try {
+  const match = await palette.run(${demo ? "'Please silence my mic'" : "'Your request here'"})
+  console.log(match.status, match.id)
+} finally {
+  palette.dispose()
+}`)
+}
+
 function reset(data, filename, isDemo = false) {
+  mode(data.kind === 'intent')
   $('tr-welcome').hidden = true
+  $('tr-expected').textContent = matching ? 'Expected command' : 'Expected fields'
+  $('tr-edit').textContent = matching ? 'Edit commands' : 'Edit fields'
+  $('tr-label-hint').textContent = matching ? 'Choose “No match” for requests the app should decline. Group similar rejections together.'
+    : 'Select text above, then click a field name to label it. Leave missing values blank.'
+  $('tr-tier').closest('label').hidden = matching
+  $('tr-intent-model').hidden = !matching
+  $('tr-guidance').textContent = matching ? 'Start with a few requests per command. Aim for 32 varied examples each and include similar requests your app should decline.'
+    : 'Start with Light for speed and the smallest download. Standard balances size and accuracy. Pro scored highest on our mixed benchmark.'
   $('tr-editor').hidden = $('tr-controls').hidden = false
-  $('tr-task-name').textContent = isDemo ? 'Bird sightings' : 'Your examples'
+  $('tr-task-name').textContent = matching ? (isDemo ? 'Video call controls' : 'Your commands') : isDemo ? 'Bird sightings' : 'Your examples'
   task = data
   name = filename
   demo = isDemo
   dirty = false
-  $('tr-query').value = isDemo ? 'Spotted 7 blue herons at Silver Lake.' : ''
+  $('tr-query').value = isDemo ? (matching ? 'Please silence my mic' : 'Spotted 7 blue herons at Silver Lake.') : ''
   message('')
   select('examples', 0)
 }
 
 // Allow incomplete drafts to round-trip. Full label checks happen before training.
 function readDraft(raw) {
+  if (raw?.kind === 'intent') return prepareIntent(raw,true)
   const record = v => v && typeof v === 'object' && !Array.isArray(v)
   if (!record(raw?.schema) || !Array.isArray(raw.examples)) throw Error('Choose a task JSON with schema and examples.')
   if (raw.architecture != null && raw.architecture !== 'classic') {
@@ -98,6 +238,7 @@ function checkSchema(schema) {
 }
 
 function preview(row) {
+  if (matching) return html(row.input || 'New request') + '<small class="tr-choice">' + html(commandName(row.output)) + '</small>'
   const spans = []
   keys().forEach((key, i) => {
     if (row.output[key] == null) return
@@ -127,7 +268,7 @@ function select(group, n) {
   }
   $('tr-hint').textContent = split === 'test'
     ? 'Add at least one new example to check accuracy. These examples are never used for training.'
-    : 'Use at least four examples. Include different ways people might phrase the same thing.'
+    : matching ? 'Add requests for each command and label unsupported requests “No match”.' : 'Use at least four examples. Include different ways people might phrase the same thing.'
   const list = $('tr-list')
   list.innerHTML = rows().map((row, i) =>
     `<button aria-pressed="${i === index}" data-row="${i}"><span>${i + 1}</span><span>${preview(row)}</span></button>`
@@ -144,6 +285,7 @@ function select(group, n) {
   $('tr-delete').disabled = $('tr-text').disabled = !row
   $('tr-text').value = row?.input ?? ''
   $('tr-text').setSelectionRange(0, 0)
+  if (matching) return chooseCommand(row)
   $('tr-labels').innerHTML = keys().map((key, i) => `
     <div data-color="${i % 5}">
       <button title="Label selected text as ${key}">${key}</button>
@@ -219,19 +361,27 @@ function editFields(fresh) {
   $('tr-field-error').textContent = ''
   $('tr-dialog-title').textContent = fresh ? 'New task' : 'Edit fields'
   $('tr-apply').textContent = fresh ? 'Create task' : 'Save fields'
-  if (fresh) addField()
+  $('tr-dialog-help').textContent = matching ? 'Enter a display label and a unique ID for each command.' : 'Define the values to extract from each example.'
+  $('tr-field-add').textContent = matching ? '+ Add command' : '+ Add field'
+  if (matching) {
+    $('tr-dialog-title').textContent = fresh ? 'New commands' : 'Edit commands'
+    $('tr-apply').textContent = fresh ? 'Create task' : 'Save commands'
+    if (fresh) addCommand()
+    else task.commands.forEach(addCommand)
+  } else if (fresh) addField()
   else for (const key of keys()) addField(key, task.schema[key])
   $('tr-dialog').showModal()
   $('tr-form').onsubmit = event => {
     event.preventDefault()
     try {
+      if (matching) return saveCommands(fresh)
       const mapping = new Map()
       const schema = Object.create(null)
       for (const line of $('tr-fields').children) {
         const [field, type, , options, description] = line.children
         const key = field.value.trim(), old = line.dataset.original
         if (Object.hasOwn(schema, key)) throw Error('Duplicate field name “' + key + '”.')
-        const original = task?.schema[old]
+        const original = task?.schema?.[old]
         const spec = original?.type === type.value ? { ...original } : { type: type.value }
         if (type.value === 'enum') spec.values = options.value.split(',').map(s => s.trim())
         else if (!options.hidden) {
@@ -276,7 +426,7 @@ const stages = {
 }
 
 function busy(active) {
-  $('tr-editor').inert = active
+  $('tr-mode').inert = $('tr-editor').inert = active
   $('tr-tier').disabled = $('tr-start').hidden = active
   $('tr-cancel').hidden = !active
   $('tr-progress').textContent = active ? 'Checking examples…' : 'Save examples to edit them later.'
@@ -304,7 +454,7 @@ function failed(reason) {
 
 function train() {
   message('')
-  if (task.examples.length < 4) return message('Add at least four training examples first.')
+  if (!matching && task.examples.length < 4) return message('Add at least four training examples first.')
   if (!task.test.length) {
     select('test', 0)
     return message('Add at least one separate test example to measure accuracy.')
@@ -330,6 +480,11 @@ function train() {
         case 'output':
           $('tr-run').disabled = false
           $('tr-query').readOnly = false
+          if (matching) {
+            $('tr-found').textContent = data.value ?? 'No match'
+            setCodeBlock($('tr-output'), JSON.stringify({status:data.status, id:data.id, value:data.value}, null, 2))
+            break
+          }
           const missing = keys().filter(key => data.fields[key] == null)
           $('tr-found').textContent = missing.length ? 'No value for ' + missing.join(', ') + '.' : 'All fields returned.'
           setCodeBlock($('tr-output'), JSON.stringify(data.fields, null, 2))
@@ -343,7 +498,7 @@ function train() {
           }
       }
     }
-    job.postMessage({ type: 'train', task, tier: $('tr-tier').value, modelBaseUrl: getSiteModelBaseUrl() })
+    job.postMessage({ type: 'train', task, tier: matching ? 'intent' : $('tr-tier').value, modelBaseUrl: getSiteModelBaseUrl() })
   } catch (error) {
     failed(error.message)
   }
@@ -354,13 +509,19 @@ function run() {
   if (!input.trim()) return $('tr-query').focus()
   $('tr-found').textContent = ''
   $('tr-query').readOnly = true
-  $('tr-output').textContent = 'Extracting…'
+  $('tr-output').textContent = matching ? 'Matching…' : 'Extracting…'
   $('tr-run').disabled = true
   worker.postMessage({ type: 'run', input })
 }
 
 function showResults({ bytes, schema, base, trained, predictions }) {
-  const tier = $('tr-tier').value
+  const tier = matching ? 'intent' : $('tr-tier').value
+  $('tr-mode').hidden = true
+  $('tr-breakdown-title').textContent = matching ? 'Cartridge scores by command' : 'Cartridge scores by field'
+  $('tr-col').textContent = matching ? 'Command' : 'Field'
+  $('tr-mobile').hidden = matching
+  $('tr-query').placeholder = matching ? 'Try a new request…' : 'Paste a new example to extract fields…'
+  $('tr-run').textContent = matching ? 'Match command' : 'Run extraction'
   const label = tier[0].toUpperCase() + tier.slice(1)
   const file = tier + '-' + name + '.func'
   $('tr-editor').hidden = $('tr-controls').hidden = true
@@ -386,9 +547,26 @@ function showResults({ bytes, schema, base, trained, predictions }) {
   }
   $('tr-advice').textContent = advice
   $('tr-breakdown').open = $('tr-misses').open = $('tr-usage').open = false
-  $('tr-by-field').innerHTML = Object.entries(trained.byField).map(([field, score]) =>
+  $('tr-by-field').innerHTML = Object.entries(trained.byCommand ?? trained.byField).map(([field, score]) =>
     `<tr><th scope="row">${html(field)}</th><td>${score.correct}/${score.expected}</td><td>${percent(score.precision)}</td><td>${percent(score.recall)}</td></tr>`
   ).join('')
+  $('tr-download').textContent = 'Download Cartridge · ' + (bytes.length / 1000).toFixed(1) + ' KB'
+  $('tr-download').onclick = () => downloadBytes(bytes, file)
+  if (matching) commandResults(file,trained,predictions)
+  else extractionResults(file,trained,predictions,schema,tier,label,bytes)
+  $('tr-title').focus({ preventScroll: true })
+  if (!$('pane-train').hidden) {
+    const bounds = $('pane-train').getBoundingClientRect()
+    if (bounds.top < 65 || bounds.bottom > innerHeight) $('pane-train').scrollIntoView({ block: 'start' })
+  }
+  $('tr-found').textContent = ''
+  $('tr-query').readOnly = false
+  $('tr-output').textContent = matching ? intentPrompt : 'Run extraction to see the fields here.'
+  $('tr-run').disabled = false
+  if ($('tr-query').value.trim()) run()
+}
+
+function extractionResults(file,trained,predictions,schema,tier,label,bytes) {
   const issues = new Map()
   for (const { row, field, kind } of trained.errors) {
     if (!issues.has(row)) issues.set(row, [])
@@ -406,8 +584,6 @@ function showResults({ bytes, schema, base, trained, predictions }) {
     })
     return '<article>' + html(input) + (notes.join('') || '<div>All fields matched</div>') + '</article>'
   }).join('')
-  $('tr-download').textContent = 'Download Cartridge · ' + (bytes.length / 1000).toFixed(1) + ' KB'
-  $('tr-download').onclick = () => downloadBytes(bytes, file)
   const mobileFile = name + '.mobile.json'
   const cartridgeBase64 = btoa(Array.from(bytes, byte => String.fromCharCode(byte)).join(''))
   const mobileTask = JSON.stringify({ schema, files: { [tier]: file }, cartridgeBase64 })
@@ -435,21 +611,22 @@ try {
 } finally {
   model.dispose()
 }`)
-  $('tr-title').focus({ preventScroll: true })
-  if (!$('pane-train').hidden) {
-    const bounds = $('pane-train').getBoundingClientRect()
-    if (bounds.top < 65 || bounds.bottom > innerHeight) $('pane-train').scrollIntoView({ block: 'start' })
-  }
-  $('tr-found').textContent = ''
-  $('tr-query').readOnly = false
-  $('tr-output').textContent = 'Run extraction to see the fields here.'
-  $('tr-run').disabled = false
-  if ($('tr-query').value.trim()) run()
 }
 
 function initTrainer() {
+  for (const [id,intent] of [['tr-extract',false],['tr-intent',true]]) {
+    $(id).onclick = () => {
+      if (intent === matching || !canReplace()) return
+      dirty = false
+      $('tr-welcome').hidden = false
+      $('tr-editor').hidden = $('tr-controls').hidden = true
+      message('')
+      mode(intent)
+    }
+  }
+  if (location.hash === '#intent') mode(true)
   $('tr-load').onclick = $('tr-example').onclick = () => {
-    if (canReplace()) reset(structuredClone(starter), 'birding', true)
+    if (canReplace()) reset(structuredClone(matching ? intentExample : starter), matching ? 'calls' : 'birding', true)
   }
   for (const id of ['examples', 'test']) $('tr-' + id).onclick = () => select(id, 0)
   $('tr-list').onclick = e => {
@@ -465,7 +642,7 @@ function initTrainer() {
     updatePreview()
   }
   $('tr-add').onclick = () => {
-    rows().push(empty())
+    rows().push(blank())
     changed()
     select(split, rows().length - 1)
     $('tr-text').focus()
@@ -477,7 +654,7 @@ function initTrainer() {
   }
   $('tr-create').onclick = $('tr-new').onclick = () => editFields(true)
   $('tr-edit').onclick = () => editFields(false)
-  $('tr-field-add').onclick = () => addField().focus()
+  $('tr-field-add').onclick = () => (matching ? addCommand() : addField()).focus()
   $('tr-close').onclick = () => $('tr-dialog').close()
   $('tr-open').onclick = $('tr-import').onclick = () => $('tr-file').click()
   $('tr-file').onchange = async () => {
@@ -509,12 +686,13 @@ function initTrainer() {
     setCodeBlock($('tr-output'), '')
     setCodeBlock($('tr-code'), '')
     $('tr-results').hidden = true
+    $('tr-mode').hidden = false
     $('tr-controls').hidden = $('tr-editor').hidden = false
     $('tr-start').focus({ preventScroll: true })
   }
   $('tr-query').oninput = () => {
     $('tr-found').textContent = ''
-    $('tr-output').textContent = 'Run extraction to see the fields here.'
+    $('tr-output').textContent = matching ? intentPrompt : 'Run extraction to see the fields here.'
   }
   $('tr-run').onclick = run
   $('tr-mobile-copy').onclick = () => copyText($('tr-mobile-code').dataset.raw, $('tr-mobile-copy'))

@@ -507,11 +507,15 @@ def run_desktop_landing_interactions(page, base_url: str, screenshot_dir: str | 
     assert page.locator('#score-method a').get_attribute('href') == '/playground#invoice'
     assert page.locator('#how-it-works a[href="/docs/memories"]').inner_text() == 'Memories'
     assert page.locator('#how-it-works a[href="/docs/cartridges#train"]').inner_text() == 'Cartridge'
+    trainer_link = page.locator('#setup-trainer a[href="/trainer"]')
+    assert trainer_link.is_hidden()
     page.locator('[data-setup="cartridge"]').click()
-    assert "cartridge: './sales.func'" in page.locator('#setup-code').inner_text()
-    assert "tier: 'standard'" in page.locator('#setup-code').inner_text()
-    assert "Acme requested 25 seats." in page.locator('#setup-code').inner_text()
+    assert trainer_link.is_visible()
+    setup = page.locator('#setup-code').inner_text()
+    assert 'npx funcs train init hikes.json\nnpx funcs train hikes.json' in setup
+    assert 'npx funcs train init calls.json --intent\nnpx funcs train calls.json' in setup
     page.locator('[data-setup="memory"]').click()
+    assert trainer_link.is_hidden()
     assert "palette.learn(phrase, 'Duplicate Selection')" in page.locator('#setup-code').inner_text()
     page.locator('[data-setup="fallback"]').click()
     assert "match.route === 'escalate'" in page.locator('#setup-code').inner_text()
@@ -972,9 +976,19 @@ def run_desktop_playground_interactions(page, base_url: str, screenshot_dir: str
 
 
 def run_trainer(page, screenshot_dir):
-    page.locator('.pg-menu a[href="/trainer"]').click()
-    page.wait_for_url('**/trainer')
+    page.click('[data-example="notes"]')
+    assert page.get_attribute('#pg-train', 'href') == '/trainer'
+    page.click('[data-example="match"]')
+    assert page.get_attribute('#pg-train', 'href') == '/trainer#intent'
+    assert page.get_attribute('.top-nav a[href^="/trainer"]', 'href') == '/trainer#intent'
+    page.click('#pg-train')
+    page.wait_for_url('**/trainer#intent')
     wait_for_route_ready(page, '/trainer')
+    page.wait_for_selector('#tr-intent[aria-pressed="true"]')
+    assert page.get_attribute('#tr-guide', 'href') == '/docs/cartridges#train-commands'
+    page.click('#tr-extract')
+    assert page.get_attribute('#tr-guide', 'href') == '/docs/cartridges#train-fields'
+    assert page.url.endswith('/trainer')
     page.click('#tr-create')
     assert page.locator('#tr-fields input').first.input_value() == ''
     page.click('#tr-close')
@@ -1062,6 +1076,42 @@ def run_trainer(page, screenshot_dir):
     })
     page.wait_for_function("document.querySelector('#tr-error').textContent.includes('different trainer')")
     assert page.is_visible('#tr-editor')
+    page.click('#tr-intent')
+    page.click('#tr-load')
+    page.wait_for_selector('[aria-label="Expected command"]')
+    page.select_option('[aria-label="Expected command"]', label='No match')
+    page.fill('[aria-label="Rejection group"]', 'Unavailable')
+    with page.expect_download() as saved:
+        page.click('#tr-save')
+    draft = json.loads(saved.value.path().read_text())
+    assert draft['kind'] == 'intent' and draft['examples'][0]['output'] is None
+    assert draft['examples'][0]['group'] == 'Unavailable'
+    page.click('#tr-example')
+    with page.expect_download() as saved:
+        page.click('#tr-save')
+    task = json.loads(saved.value.path().read_text())
+    page.click('#tr-start')
+    page.wait_for_selector('#tr-results')
+    assert '0 of 3 unsupported' in page.inner_text('#tr-advice')
+    assert page.is_hidden('#tr-mobile')
+    page.click('#tr-misses summary')
+    assert page.locator('#tr-review article').count() == len(task['test'])
+    page.fill('#tr-query', 'Let me see the sidebar')
+    page.click('#tr-run')
+    page.wait_for_function("document.querySelector('#tr-output').textContent.includes('chat')")
+    with page.expect_download() as download:
+        page.click('#tr-download')
+    assert download.value.suggested_filename == 'intent-calls.func'
+    cartridge = list(download.value.path().read_bytes())
+    matches = page.evaluate("""async ({commands, cartridge}) => {
+        const {intent} = await import('/dist/index.mjs')
+        const p = await intent.create(commands, {cartridge: new Uint8Array(cartridge)})
+        try { return [(await p.run('Let me see the sidebar')).id, (await p.run('Unmute me')).status] }
+        finally { p.dispose() }
+    }""", {'commands': task['commands'], 'cartridge': cartridge})
+    assert matches == ['chat', 'unknown']
+    assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+    page.click('#tr-back')
     page.click('.top-nav a[href="/playground"]')
     wait_for_route_ready(page, '/playground')
     assert page.is_visible('#pane-extract') and page.is_visible('#pg-show-code')
@@ -1097,11 +1147,16 @@ def run_desktop_docs_interactions(page, base_url: str, screenshot_dir: str | Non
     comparison.locator('summary').click()
     assert comparison.locator('p').is_visible()
     comparison.locator('summary').click()
-    assert 'npx funcs train init hikes.json' in page.inner_text('#training')
+    assert page.locator('#training a[href="/trainer#intent"]').inner_text() == 'Match commands'
+    page.click('#train-commands summary')
+    assert 'npx funcs train init calls.json --intent' in page.inner_text('#train-commands')
+    assert 'commands, options()' in page.inner_text('#cli-match-code')
+    page.click('#train-fields summary')
+    assert 'npx funcs train init hikes.json' in page.inner_text('#train-fields')
     assert 'extract.create' in page.text_content('#cli-use-code')
     assert "cartridge: 'invoice'" in page.locator('#prebuilt-example').text_content()
     assert '@rosswaycaster/funcs/schemas' in page.locator('#prebuilt-example').text_content()
-    assert 'npx funcs-mobile setup standard --task ./hikes.trained' in page.text_content('#training')
+    assert 'npx funcs-mobile setup light --task ./hikes.trained' in page.text_content('#training')
     # Run the displayed modules against the same local runtime and schemas as the Playground.
     def run_example(selector, expected):
         output = page.locator(selector).evaluate('''async block => {

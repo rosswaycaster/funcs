@@ -1,6 +1,8 @@
 # Train and evaluate extraction cartridges
 
-Each task contains 12 hand-written training notes and 18 separate test notes. Use Node.js 24+ and run the commands below from the repository root. The CLI downloads missing model files on first use. For the installed package workflow, see the [developer guide](../../GUIDE.md#train-your-own-extraction-cartridge).
+For command matching, see [the video call, editor and email tasks](intent/README.md).
+
+Each extraction task contains 12 hand-written training notes and 18 separate test notes. Use Node.js 24+ and run the commands below from the repository root. The CLI downloads missing model files on first use. For the installed package workflow, see the [developer guide](../../GUIDE.md#train-your-own-extraction-cartridge).
 
 ```sh
 npm ci

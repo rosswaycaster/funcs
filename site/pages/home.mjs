@@ -361,7 +361,8 @@ const patterns = document.querySelectorAll('[data-setup]')
 function selectPattern(button) {
   for (const item of patterns) item.setAttribute('aria-pressed', String(item === button))
   const key = button.dataset.setup
-  $('setup-filename').textContent = key === 'selfHost' ? 'Terminal' : key + '.js'
+  $('setup-trainer').hidden = key !== 'cartridge'
+  $('setup-filename').textContent = key === 'selfHost' || key === 'cartridge' ? 'Terminal' : key + '.js'
   setCodeBlock($('setup-code'), SETUP_SNIPPETS[key])
 }
 for (const item of patterns) item.addEventListener('click', () => selectPattern(item))

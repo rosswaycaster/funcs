@@ -8,13 +8,20 @@ const commands = [
 const cartridge = new URL('../cartridges/intent-editor.func', import.meta.url)
 const palette = await intent.create(commands, { cartridge, escalateBelow: 0.6 })
 
-await palette.learn('nuke this frame', 'delete_selection')
-const savedMemory = palette.exportMemory() // portable 4-16 KB .mem.func
-palette.dispose()
+let savedMemory
+try {
+  await palette.learn('nuke this frame', 'delete_selection')
+  savedMemory = palette.exportMemory()
+} finally {
+  palette.dispose()
+}
 
-// Reload memory into a fresh instance and verify recall
-const restored = await intent.create(commands, { cartridge })
-await restored.loadMemory(savedMemory)
-const match = await restored.run('nuke this frame')
-console.log('Recalled:', match.status, match.id, match.value, `(${savedMemory.byteLength} B)`)
-restored.dispose()
+// Restore the saved bytes in a new palette and check the match.
+const restored = await intent.create(commands, { cartridge, escalateBelow: 0.6 })
+try {
+  await restored.loadMemory(savedMemory)
+  const match = await restored.run('nuke this frame')
+  console.log('Recalled:', match.status, match.id, match.value, `(${savedMemory.byteLength} B)`)
+} finally {
+  restored.dispose()
+}

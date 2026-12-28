@@ -56,6 +56,10 @@ export async function evaluate(run, schema, rows, onPrediction, progress, known)
 }
 
 export async function trainTier(task, tier, progress = () => {}, onPrediction) {
+  if (task.architecture === 'intent') {
+    const { trainIntent } = await import('./train-intent.mjs')
+    return trainIntent(task, progress, onPrediction)
+  }
   const { schema, train, test } = task
   const assets = await resolveModelAssets(tier, { onProgress: e => progress('loading', e.percent) })
   const engine = await createWasmExtractEngine(assets)

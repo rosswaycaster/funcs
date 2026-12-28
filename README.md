@@ -1,22 +1,20 @@
 # Funcs
 
-Extract structured data from text and match requests to app commands in JavaScript or TypeScript. Funcs runs on your device, without an API key. The browser and Node.js package has no runtime npm dependencies.
+Use `extract()` to find fields in text and `intent()` to match a request to one of your app’s commands. Both run locally in JavaScript or TypeScript, without an API key. Train a **Cartridge** for either task with your own examples.
 
-[Website](https://funcs.com) · [Playground](https://funcs.com/playground) · [Docs](https://funcs.com/docs) · [Trainer](https://funcs.com/trainer) · [Developer guide](https://github.com/rosswaycaster/funcs/blob/main/GUIDE.md)
+[Playground](https://funcs.com/playground) · [Trainer](https://funcs.com/trainer) · [Docs](https://funcs.com/docs) · [Developer guide](https://github.com/rosswaycaster/funcs/blob/main/GUIDE.md)
 
 ## Install
-
-Use Node.js 24+ or a browser bundler that serves WebAssembly assets. Run each example in its own `.js` file in an ES module project.
 
 ```sh
 npm install @rosswaycaster/funcs
 ```
 
-For React Native, Swift or Kotlin, follow the [mobile setup guide](https://funcs.com/docs/mobile). The [JavaScript](https://www.npmjs.com/package/@rosswaycaster/funcs) and [React Native](https://www.npmjs.com/package/@rosswaycaster/funcs-react-native) packages share a version. The model files and native binaries keep their original release tags until they change.
+Use Node.js 24+ or a browser bundler that serves WebAssembly assets. Run each example in its own `.mjs` file. The package has no runtime npm dependencies. For React Native, Swift or Kotlin, see [mobile setup](https://funcs.com/docs/mobile).
 
 ## Extract fields
 
-Start with [`extract()`](https://funcs.com/docs/extract) for recognizable values like email addresses, amounts and dates. It runs synchronously in JavaScript without a model download.
+[`extract()`](https://funcs.com/docs/extract) finds values like email addresses, amounts and dates without downloading a model.
 
 ```js
 import { extract } from '@rosswaycaster/funcs'
@@ -29,68 +27,49 @@ console.log(result.fields)
 // { contact: 'pat@example.com', budget: 250 }
 ```
 
-For fields that depend on context, use `extract.async()` for one message or `extract.create()` to reuse a model. Funcs checks for missing fields by default. Set `recoverMissing: false` to skip this step. Review the fields and spans before use.
+For fields that depend on context, use `extract.async()` for one message or `extract.create()` to reuse a model. Try a prebuilt Cartridge for [invoices](https://funcs.com/playground#invoice), [bookings](https://funcs.com/playground#booking) or [support tickets](https://funcs.com/playground#support).
 
-## Use a prebuilt cartridge
+## Match commands
 
-A cartridge is a small file trained on labeled examples. It helps the model tell an invoice total from a subtotal, for example, without changing the model itself. Funcs downloads and verifies the matching files on first use, then caches them when storage is available.
-
-```js
-import { extract } from '@rosswaycaster/funcs'
-import { invoice } from '@rosswaycaster/funcs/schemas'
-
-const model = await extract.create(invoice, { cartridge: 'invoice' })
-try {
-  const result = await model.run('Invoice INV-2026-104 from Northstar Paper Co. Total $432.00.')
-  console.log(result.fields.invoiceNumber, result.fields.total)
-  // INV-2026-104 432
-} finally {
-  model.dispose()
-}
-```
-
-Try [invoices](https://funcs.com/playground#invoice), [bookings](https://funcs.com/playground#booking) or [support tickets](https://funcs.com/playground#support). Import the matching schema (`invoice`, `booking` or `support`) from `@rosswaycaster/funcs/schemas`. Keep the field order. You can change which fields are required.
-
-Start with Light, the default and smallest model. Add `tier: 'standard'` for a balance of speed and accuracy or `tier: 'pro'` for the highest accuracy on our [mixed synthetic benchmark](https://funcs.com/#benchmarks). Test on your own messages before choosing.
-
-## Match a command
-
-[`intent()`](https://funcs.com/docs/intent) chooses among commands you supply. For repeated requests, create a palette once and dispose of it when you're done.
+[`intent()`](https://funcs.com/docs/intent) suggests a command from a list you supply. Your app decides what to do with the match.
 
 ```js
 import { intent } from '@rosswaycaster/funcs'
 
-const palette = await intent.create(['Duplicate Selection', 'Export PNG'], {
-  escalateBelow: 0.75
-})
-try {
-  const match = await palette.run('export as a PNG')
-  if (match.status === 'resolved') console.log(match.value)
-  else console.log(match.status, match.ranked)
-} finally {
-  palette.dispose()
-}
+const commands = ['Duplicate Selection', 'Group Layers', 'Delete Selection']
+const match = await intent('Group these layers', commands)
+console.log(match.status, match.value)
+// resolved Group Layers
 ```
 
-This example prints `Export PNG`. Your app decides whether to run the command, ask the user or call another service. Funcs never sends a request to an LLM.
+Check the status and confirm the suggestion before acting. For repeated requests, use `intent.create(commands)`. To use a prebuilt Cartridge, pass `{ cartridge: 'editor' }` or `{ cartridge: 'commerce' }` as the second argument.
 
-For the prebuilt command cartridges, pass `{ cartridge: 'editor' }` or `{ cartridge: 'commerce' }` to `intent.create()`.
+## Train a Cartridge
 
-## Train an extraction cartridge
+A Cartridge is a small `.func` file you train with examples and ship with your app. Pick a task in the browser Trainer and choose **Load example** to try it.
 
-For your own fields, label examples in the [browser Trainer](https://funcs.com/trainer) or try the CLI. These commands create a starter task and train it on all three extraction models.
+| Task | What you teach Funcs |
+| --- | --- |
+| [Extract fields](https://funcs.com/trainer) | Which amount is the total on an invoice |
+| [Match commands](https://funcs.com/trainer#intent) | That “silence me” means **Mute Microphone** and “mute the speakers” should return **No match** |
+
+Or start from the command line. Choose either example.
 
 ```sh
+# Extract fields from hiking notes
 npx funcs train init hikes.json
-npx funcs train hikes.json --tier all
-npx funcs verify hikes.trained
+npx funcs train hikes.json
+
+# Match video call commands
+npx funcs train init calls.json --intent
+npx funcs train calls.json
 ```
 
-The CLI writes a separate `.func` file for each tier, a usage module and test results to `hikes.trained/`. Keep each cartridge with its matching Light, Standard or Pro model. [Test it on unfamiliar messages](https://funcs.com/docs/cartridges) before relying on it.
+Each run creates a `.trained/` folder with the Cartridge, a JavaScript module and test results. [Run the examples](https://funcs.com/docs/cartridges#train) and compare results on fresh text before shipping. Custom command Cartridges work in browsers and Node.js. Use [Memories](https://funcs.com/docs/memories) for each user’s corrections.
 
-## Self-hosting and offline deployment
+## Offline use
 
-Funcs downloads the model files on first use. For offline use, keep the runtime, model files and any cartridges on the device. Set paths with [`configure()`](https://funcs.com/docs/configure) and load files early with [`preload()`](https://funcs.com/docs/preload). See [offline setup](https://funcs.com/docs/offline).
+Funcs downloads and verifies model files on first use. For offline use, keep the runtime, models and Cartridges on the device. Set paths with [`configure()`](https://funcs.com/docs/configure) and load files early with [`preload()`](https://funcs.com/docs/preload). See [offline setup](https://funcs.com/docs/offline).
 
 ## Development
 

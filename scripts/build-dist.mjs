@@ -416,6 +416,15 @@ async function buildDist() {
     }
   }
 
+  // Build the Node CLI separately from the browser-safe runtime.
+  const cli = path.join(ROOT, 'bin')
+  fs.mkdirSync(path.join(cli, 'dist'), { recursive: true })
+  for (const name of ['main.mjs', 'train.mjs']) {
+    const source = fs.readFileSync(path.join(cli, 'src', name), 'utf8')
+    const code = terser ? (await terser.minify(source, { module: true, ecma: 2022 })).code : source
+    fs.writeFileSync(path.join(cli, 'dist', name), code)
+  }
+
   let totalRaw = 0
   let totalMin = 0
 

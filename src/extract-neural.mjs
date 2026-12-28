@@ -1514,7 +1514,7 @@ export async function runNeuralExtractionPass(engine, text, schema, opts = {}, l
     const validatorFields = engine.getActiveCartridge?.()?.jsValidators?.fields || null
     // The application can impose tighter bounds than the trained cartridge.
     // All paths must respect both, including recovered literals and table cells.
-    function validate(value, spec, index) {
+    const validate = (value, spec, index) => {
       const stored = validatorFields?.[index]
       if (stored && !validateLeafValue(value, stored).ok) return { ok: false }
       return validateLeafValue(value, spec)

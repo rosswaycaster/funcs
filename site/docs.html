@@ -89,6 +89,8 @@
             <pre class="code-block" id="first-command"><!-- content:first-command --></pre>
           </div>
           <p>Expect <code>resolved Group Layers</code>. Funcs returns a match without executing the command.</p>
+          <h2>Train a Cartridge</h2>
+          <p>Teach Funcs which fields to find or which command to suggest. Label examples in the <a href="/trainer">Trainer</a> and ship the resulting <code>.func</code> file with your app. <a href="/docs/cartridges">See both examples →</a></p>
           <h2>API overview</h2>
           <div id="api-list"><!-- content:api-list --></div>
         </article>
@@ -141,7 +143,7 @@
           <section id="extraction-models" aria-labelledby="model-heading">
             <h2 id="model-heading">When to use a model</h2>
             <p>Use a model when context matters, like telling the total on an invoice from the subtotal and tax.</p>
-            <p>Each example uses Funcs Light with a <a href="/docs/cartridges">Cartridge</a> trained for that task (11.4 MB total). Funcs caches the files when possible.</p>
+            <p>Each example uses Funcs Light with a <a href="/docs/cartridges">Cartridge</a> trained for that task (11.4 MB total). Funcs caches the files when possible. You can also <a href="/docs/cartridges#train-fields">train a Cartridge for your own fields</a>.</p>
             <details>
               <summary><code>extract.async()</code> <span>Read one message</span></summary>
               <p>Pass the text and schema together. This example finds the total on one invoice.</p>
@@ -205,53 +207,72 @@ try {
           <h1>Cartridges</h1>
           <a href="/trainer">Open Trainer <span aria-hidden="true">↗</span></a>
         </div>
-        <p>A <strong>Cartridge</strong> is a small file trained on labeled examples. It helps a model recognize fields like the vendor, tax and total on an invoice. Use one Cartridge across your app and <a href="/docs/memories">Memories</a> for each user’s corrections.</p>
-        <h2>Read an invoice</h2>
-        <p><a href="/docs">Install Funcs</a>, save this as <code>invoice.js</code> and run <code>node invoice.js</code>. Funcs downloads the model and matching Cartridge on first use.</p>
-        <div class="code-card">
-          <div class="code-window-bar"><span>invoice.js</span><button type="button" data-mobile-copy>Copy</button></div>
-          <pre class="code-block" id="prebuilt-example"><!-- content:prebuilt-example --></pre>
-        </div>
-        <p>The output is <code>INV-104 432</code>. <a href="/playground#invoice">Try another invoice in the Playground</a>.</p>
-        <details>
-          <summary>Choose a prebuilt Cartridge and model</summary>
-          <p>For extraction, import <code>invoice</code>, <code>booking</code> or <code>support</code> from <code>@rosswaycaster/funcs/schemas</code> and pass that schema and its name to <a href="/docs/extract"><code>extract.create()</code></a>. Keep the field names, types and order intact.</p>
-          <p>Light (11.3 MB) is the default. Standard (19.4 MB) balances size and accuracy. Pro (38.8 MB) scored highest on our <a href="/#benchmarks">mixed benchmark</a>. Add <code>tier: 'pro'</code> next to <code>cartridge: 'invoice'</code> to switch both files together.</p>
-          <p>For commands, <a href="/docs/intent"><code>intent.create(commands, { cartridge: 'editor' })</code></a> uses the Intent model (17.9 MB). Use <code>commerce</code> for shopping commands.</p>
-        </details>
-        <details>
-          <summary>What does Required change?</summary>
-          <p>In <a href="/playground#booking">Bookings</a>, remove “for Nadia Chen” from the first example and select <strong>Extract</strong>. The result is partial because <code>customer</code> is required. Uncheck <strong>Required</strong> for that field and the same text resolves. The model can still return a customer name when one is present.</p>
-          <p>In JavaScript, set <code>required: true</code> or <code>required: false</code> on the field. A required field inside a list applies to each item found. The list itself can still be absent.</p>
-        </details>
-        <details>
-          <summary>How does this compare with fine-tuning or LoRA?</summary>
-          <p>Like LoRA, a Funcs Cartridge lets you specialize a model while keeping its original weights unchanged. LoRA learns small updates inside the model. Funcs trains a separate classifier that reads the model’s output to predict where each field starts and ends. You can train it locally in your browser or with the CLI.</p>
-        </details>
+        <p>A <strong>Cartridge</strong> teaches <a href="/docs/extract"><code>extract()</code></a> which fields to find or <a href="/docs/intent"><code>intent()</code></a> which command to suggest. Train it with your examples, then ship the small <code>.func</code> file with your app.</p>
         <h2 id="train">Train your own</h2>
-        <p>Choose the Trainer or the CLI for a custom extraction task with up to 20 individual fields. The training tools don’t support nested objects, lists or commands.</p>
-        <details>
-          <summary>Label examples in the browser</summary>
-            <ol>
-              <li>Open the <a href="/trainer">Trainer</a> and choose <strong>Load example</strong> to try bird sightings. For your own task, choose <strong>Create fields</strong> or <strong>Import examples</strong>.</li>
-              <li>Under <strong>Training</strong>, add at least four examples. Select the words in each sentence and click the corresponding field name. Leave missing values blank.</li>
-              <li>Under <strong>Test</strong>, label different examples. Choose Light, Standard or Pro and click <strong>Train Cartridge</strong>. Training runs in your browser.</li>
-              <li>Review the comparison and try a new sentence. Download the Cartridge and copy the JavaScript under <strong>Use this Cartridge in JavaScript</strong>. Return to <strong>Edit examples</strong> and choose <strong>Save examples</strong> to keep an editable copy before leaving.</li>
-            </ol>
+        <p>Choose a task in the Trainer and click <strong>Load example</strong> to try it in your browser.</p>
+        <ul>
+          <li><a href="/trainer">Extract fields</a> — Highlight the bird, count and location in a sighting.</li>
+          <li><a href="/trainer#intent">Match commands</a> — Show Funcs that “silence me” means <strong>Mute Microphone</strong>. Choose <strong>No match</strong> for actions your app can’t take.</li>
+        </ul>
+        <p>Click <strong>Train Cartridge</strong>, try a new sentence, then download the file and copy the JavaScript. To keep an editable copy, go back to <strong>Edit examples</strong> and choose <strong>Save examples</strong>.</p>
+        <h2>Train from the command line</h2>
+        <p>Use Node.js 24+ in your project. Pick a starter below, or skip <code>train init</code> and train the JSON file you saved in the Trainer.</p>
+        <details id="train-fields">
+          <summary>Extract fields from hiking notes</summary>
+          <div class="code-card">
+            <div class="code-window-bar"><span>Terminal</span><button type="button" id="cli-train-copy">Copy</button></div>
+            <pre class="code-block" id="cli-train-code"><!-- content:cli-train-code --></pre>
+          </div>
+          <p>Save this next to <code>hikes.trained/</code> and run <code>node hike.js</code>. Keep the generated module and Cartridge together. The default model is Light.</p>
+          <div class="code-card">
+            <div class="code-window-bar"><span>hike.js</span><button type="button" id="cli-use-copy">Copy</button></div>
+            <pre class="code-block" id="cli-use-code"><!-- content:cli-use-code --></pre>
+          </div>
+          <p>Expect <code>trail</code> to be Willow Pass and <code>miles</code> to be 5. For your own task, edit the <code>schema</code> in <code>hikes.json</code> and label up to 20 individual fields. Leave missing values blank in the Trainer or omit them in JSON.</p>
         </details>
-        <details open>
-          <summary>Train from the command line</summary>
-            <p>Use Node.js 24 or later. Run these commands in your app to create a sample hiking log and train a Cartridge for each model tier.</p>
-            <div class="code-card">
-              <div class="code-window-bar"><span>Terminal</span><button type="button" id="cli-train-copy">Copy</button></div>
-              <pre class="code-block" id="cli-train-code"><!-- content:cli-train-code --></pre>
-            </div>
-            <p>Already saved a task in the browser? Skip <code>train init</code> and replace <code>hikes.json</code> with your file. The CLI writes the Cartridges and test results to a new folder next to your task.</p>
+        <details id="train-commands">
+          <summary>Match video call commands</summary>
+          <div class="code-card">
+            <div class="code-window-bar"><span>Terminal</span><button type="button" data-example-copy>Copy</button></div>
+            <pre class="code-block" id="cli-commands-code">npm install @rosswaycaster/funcs
+npx funcs train init calls.json --intent
+npx funcs train calls.json</pre>
+          </div>
+          <p>Save this next to <code>calls.trained/</code> and run <code>node call.js</code>. Keep the original command IDs and labels. Custom command Cartridges work in browsers and Node.js.</p>
+          <div class="code-card">
+            <div class="code-window-bar"><span>call.js</span><button type="button" data-example-copy>Copy</button></div>
+            <pre class="code-block" id="cli-match-code">import { intent } from '@rosswaycaster/funcs'
+import { commands, options } from './calls.trained/task.mjs'
+
+const match = await intent('Let me see the sidebar', commands, options())
+console.log(match.status, match.id)
+// resolved chat</pre>
+          </div>
+          <p>For your own task, keep <code>"kind": "intent"</code> and list 1–32 distinct commands in <code>commands</code>. Label each request with its command ID, like <code>{"input":"Silence me","output":"mute"}</code>. For an unsupported request use <code>{"input":"Mute the speakers","output":null}</code>.</p>
+          <p>For your own app, aim for about 32 varied examples per command. Include opposite actions, other targets and questions. Use the optional <code>group</code> field to group similar unsupported requests. Confirm the suggested command before acting.</p>
+        </details>
+        <h2>Check your results</h2>
+        <p>Save some messages for <strong>Test</strong> (<code>test</code> in JSON). Keep them out of your training examples. Compare results with and without the Cartridge in the Trainer or in <code>report.json</code>.</p>
+        <ul>
+          <li><strong>Precision</strong> — How many returned fields or command matches were correct?</li>
+          <li><strong>Recall</strong> — How many expected fields or supported commands did Funcs get right?</li>
+        </ul>
+        <p>Review mistakes by field or command. Include messages with nothing to extract and requests that should return no match. Test again on new wording after each change.</p>
+        <h2>Reference</h2>
+        <details id="prebuilt">
+          <summary>Use a prebuilt Cartridge</summary>
+          <p>For commands, pass <code>{ cartridge: 'editor' }</code> or <code>{ cartridge: 'commerce' }</code> to <a href="/docs/intent"><code>intent.create()</code></a>.</p>
+          <p>For fields, import <code>invoice</code>, <code>booking</code> or <code>support</code> from <code>@rosswaycaster/funcs/schemas</code>. Pass the schema and its name to <a href="/docs/extract"><code>extract.create()</code></a>. Keep the field names, types and order intact.</p>
+          <div class="code-card">
+            <div class="code-window-bar"><span>invoice.js</span><button type="button" data-mobile-copy>Copy</button></div>
+            <pre class="code-block" id="prebuilt-example"><!-- content:prebuilt-example --></pre>
+          </div>
+          <p>Run <code>node invoice.js</code> to see <code>INV-104 432</code>. Funcs downloads the matching files on first use. Light (11.3 MB) is the default. Add <code>tier: 'standard'</code> (19.4 MB) or <code>tier: 'pro'</code> (38.8 MB) to switch models. <a href="/playground#invoice">Try another invoice in the Playground</a>.</p>
         </details>
         <details>
-          <summary>Write your own task.json</summary>
+          <summary>Define fields and examples in task.json</summary>
           <div>
-            <p>A task has a <code>schema</code>, labeled <code>examples</code> and an optional <code>test</code> set. With a separate test set, supply at least four training messages and one test message. Save the example below and run <code>npx funcs train task.json</code>.</p>
+            <p>An extraction task has a <code>schema</code>, labeled <code>examples</code> and an optional <code>test</code> set. With a separate test set, supply at least four training messages and one test message. Save the example below and run <code>npx funcs train task.json</code>.</p>
             <p>Use <code>string</code>, <code>number</code>, <code>money</code>, <code>duration</code>, <code>percent</code>, <code>email</code>, <code>url</code>, <code>date</code>, <code>boolean</code> or <code>enum</code>. For an enum, supply <code>values</code>. For a currency or duration, specify the target <code>unit</code> if needed.</p>
             <p>Include every field at least once in training. Use <code>{}</code> as the output for text with no matches. Vary the wording and include corrections and distracting values.</p>
             <p>If you omit <code>test</code>, supply at least five examples. The last 20%, rounded up, become the test set. The example here is deliberately small.</p>
@@ -262,16 +283,14 @@ try {
           </div>
         </details>
         <details>
-          <summary>Run the trained hiking example</summary>
-          <p>Copy the whole <code>hikes.trained/</code> folder into your app. Keep <code>task.mjs</code> alongside <code>standard-hikes.func</code>.</p>
-          <div class="code-card">
-            <div class="code-window-bar"><span>hike.js</span><button type="button" id="cli-use-copy">Copy</button></div>
-            <pre class="code-block" id="cli-use-code"><!-- content:cli-use-code --></pre>
-          </div>
-          <p>Run <code>node hike.js</code> next to <code>hikes.trained/</code>. Expect <code>trail</code> to be Willow Pass and <code>miles</code> to be 5.</p>
+          <summary>What does Required change for a field?</summary>
+          <p>In <a href="/playground#booking">Bookings</a>, remove “for Nadia Chen” from the first example and select <strong>Extract</strong>. The result is partial because <code>customer</code> is required. Uncheck <strong>Required</strong> for that field and the same text resolves. The model can still return a customer name when one is present.</p>
+          <p>In JavaScript, set <code>required: true</code> or <code>required: false</code> on the field. A required field inside a list applies to each item found. The list itself can still be absent.</p>
         </details>
-        <h2>Check your results</h2>
-        <p><strong>Precision</strong> asks how many returned values were correct. <strong>Recall</strong> asks how many expected values were found. A dash means there were no values to score. Open <strong>Cartridge scores by field</strong> in the Trainer to see which fields need work. Test on unfamiliar values, different wording and messages with no matching fields. A high score on a handful of examples can be misleading.</p>
+        <details>
+          <summary>How does this compare with fine-tuning or LoRA?</summary>
+          <p>Like LoRA, a Funcs Cartridge lets you specialize a model while keeping its original weights unchanged. LoRA learns small updates inside the model. Funcs trains a separate classifier to locate fields or match commands. You can train it locally in your browser or with the CLI.</p>
+        </details>
         <details>
           <summary>What do the homepage scores measure?</summary>
           <p>The <a href="/#benchmarks">comparison</a> covers 192 synthetic bookings, invoices and support tickets. Each “+ Cartridge” row uses the matching prebuilt Cartridge. Results on your data may differ.</p>
@@ -280,22 +299,23 @@ try {
         <details>
           <summary>CLI options and output files</summary>
           <ul>
-            <li><code>--tier light|standard|pro|all</code> defaults to Light. Use <code>all</code> to train one file per model.</li>
+            <li><code>train init</code> creates an extraction task. Add <code>--intent</code> for commands.</li>
+            <li><code>--tier light|standard|pro|all</code> selects the extraction model and defaults to Light. Use <code>all</code> to train one file per model.</li>
             <li><code>--out &lt;new-directory&gt;</code> defaults to <code>&lt;task&gt;.trained</code>. Choose an unused path for each run.</li>
             <li><code>--model-dir &lt;directory&gt;</code> reads the matching base files and vocabulary locally for offline training. See <a href="/docs/offline">model downloads</a>.</li>
-            <li><code>--augment</code> swaps values between training examples. Use this only when the values are interchangeable.</li>
-            <li><code>--json</code> prints a machine-readable summary. The output folder contains <code>report.json</code>, <code>models.manifest.json</code> for verification, a <code>.func</code> for each tier, <code>task.mjs</code> and <code>task.d.mts</code>.</li>
+            <li><code>--augment</code> swaps field values between extraction examples. Use this only when the values are interchangeable.</li>
+            <li><code>--json</code> prints a machine-readable summary. The output folder contains <code>report.json</code>, <code>models.manifest.json</code> for verification, a <code>.func</code> file per model, <code>task.mjs</code> and <code>task.d.mts</code>. Run <code>npx funcs verify calls.trained</code> or <code>npx funcs verify hikes.trained</code> to check the files.</li>
             <li>The CLI can also execute trusted <code>.ts</code> or <code>.mjs</code> files with a default export. Use JSON for data from other people.</li>
           </ul>
         </details>
         <details>
-          <summary>Use a trained Cartridge in React Native</summary>
+          <summary>Use a trained extraction Cartridge in React Native</summary>
           <p>After <a href="/docs/mobile">installing the mobile package</a>, setup copies the schema, Cartridge and matching model into <code>funcs/</code>. Training examples stay out of the app.</p>
           <ul>
             <li><strong>Browser Trainer</strong> — Under <strong>Use this Cartridge in a mobile app</strong>, choose <strong>Download mobile task</strong>. Copy the setup command and run it from your app directory.</li>
-            <li><strong>CLI</strong> — For the hiking example, run <code>npx funcs-mobile setup standard --task ./hikes.trained</code>.</li>
+            <li><strong>CLI</strong> — For the hiking example, run <code>npx funcs-mobile setup light --task ./hikes.trained</code>.</li>
           </ul>
-          <p>Run <code>npx funcs-mobile verify</code>. On iOS run <code>pod install</code> in <code>ios/</code>. Rebuild the app, then call <code>await extract.create('hikes.mobile.json', { tier: 'standard' })</code> using the mobile package. Use your task’s filename and tier.</p>
+          <p>Run <code>npx funcs-mobile verify</code>. On iOS run <code>pod install</code> in <code>ios/</code>. Rebuild the app, then call <code>await extract.create('hikes.mobile.json', { tier: 'light' })</code> using the mobile package. Use your task’s filename and tier.</p>
         </details>
         <details>
           <summary>Fix missing fields, invalid labels or a mismatched model</summary>
@@ -459,7 +479,7 @@ try {
             </tr>
             <tr>
               <th scope="row"><code>*.func</code></th>
-              <td>Cartridge. <a href="/trainer">Train an extraction Cartridge</a> in your browser with labeled examples. Keep the model tier and field order the same. Your app decides which fields are required.</td>
+              <td><a href="/docs/cartridges">Cartridge</a> trained for one task. Keep the matching model and the original fields or command IDs and labels.</td>
             </tr>
             <tr>
               <th scope="row"><code>*.mem.func</code></th>
@@ -614,7 +634,7 @@ export async function matchCommand(text) {
         <details>
           <summary>Use another task in React Native</summary>
           <p>For a prebuilt invoice example, run <code>npx funcs-mobile setup light --cartridge invoice</code> before rebuilding and use <code>await extract.create('invoice.mobile.json', { tier: 'light' })</code>. Mobile setup bundles the files before the app runs.</p>
-        <p>Ready to use your own data? <a href="/docs/cartridges">Train a Cartridge</a> and download the mobile task. Keep examples and saved corrections outside the bundled <code>funcs/</code> folder. See the <a href="https://github.com/rosswaycaster/funcs/blob/main/mobile/README.md">mobile guide ↗</a> for command matching and reusable sessions.</p>
+        <p>For custom fields, <a href="/docs/cartridges#train-fields">train an extraction Cartridge</a> and download the mobile task. Mobile supports the prebuilt editor and commerce command Cartridges. Custom command Cartridges currently run in browsers and Node.js. Keep examples and saved corrections outside the bundled <code>funcs/</code> folder. See the <a href="https://github.com/rosswaycaster/funcs/blob/main/mobile/README.md">mobile guide ↗</a> for command matching and reusable sessions.</p>
         </details>
         <p>The React Native package ships through npm. The standalone Swift and Android downloads have their own release numbers.</p>
         </article>

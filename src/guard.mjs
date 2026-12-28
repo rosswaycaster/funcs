@@ -978,3 +978,70 @@ export function applyNeuroSymbolicGuards({ query, options, rawRunFn, cfg = {} })
 
   return makeOutcome('resolved', bestIdx, options[bestIdx], null, [], null)
 }
+
+// A high similarity score can still describe the opposite operation. Check
+// explicit constraints against the winning command, never pick the runner-up.
+export function asksAboutAction(text) {
+  return /^(?:please[, ]+)?(?:how (?:do|can|would|should) (?:i|we)|how to|what|which|who|where|when|why|has|have|do i|do we|explain|show me how|help me (?:understand|learn)|should i|did i|am i|is|are|does|(?:will|would|could|can)\s+(?!you\b|i (?:have|get)\b)\w+|if i)\b/i.test(text.trim())
+}
+
+export function intentConflict(text, label, questions) {
+  const q = splitCorrectionFocus(text).effectiveQuery.toLowerCase().replace(/’/g, "'")
+  const action = q.split(/\bso (?:that )?i (?:don't|can|won't)\b/)[0]
+  const target = label.toLowerCase().replace(/[_-]/g, ' ')
+  const terms = s => new Set(s.match(/[a-z0-9]+/g))
+  const input = terms(q.replace(/\b(?:on|off) (?:this|the) (?:call|meeting)\b/g, '')), output = terms(target)
+  // A command ID alone cannot encode an extra action, schedule or argument.
+  if (!questions && (/\b(?:then|and (?:turn|drop|hit|mark|send|open|close|start|stop|flip|delete|move|mute|export|save|leave))\b/.test(q) ||
+    /\b(?:next (?:week|month|\w+day)|at the end of|permanently|saying|auto-|\d+x\b)|\S+@\S+|(?:^|\s)['"][^'"]+['"]/.test(q) ||
+    ['toggle','pause'].some(w => input.has(w) && !output.has(w)))) return true
+  if (!questions && (asksAboutAction(q) || /\b(?:shortcut|tutorial|instructions|yesterday|tomorrow|before joining|next time|later today)\b/.test(q)) &&
+      !/^(how|what|why|when|where|help|explain)\b/.test(target)) return true
+  if (/^(?:no|stop|wait)[,!]|^no |\b(?:never mind|nevermind|do not|don't|dont|never|not working|isn't working|cancel that|forget (?:it|about)|do nothing|changed my mind|leave .* alone|without)\b/.test(action) ||
+      (/\bcancel\b/.test(q) && !output.has('cancel'))) return true
+  if (/\b(?:or|and then)\b/.test(q) && !output.has('or')) return true
+  if (input.has('undo') && !output.has('undo')) return true
+  if (input.has('unlock') && !output.has('unlock') && !questions) return true
+  if (output.has('delete') && /\b(?:hide|archive|move|keep|save)\b/.test(q) &&
+      !/\b(?:trash|bin|delete|deleted)\b/.test(q)) return true
+  if (output.has('open') && /\b(?:send|write|type|direct message|post|save|delete|erase|hide|dismiss)\b/.test(q)) return true
+  if (output.has('start') && /\b(?:done|finish(?:ed)?|quit|take .* off)\b/.test(q)) return true
+  if ((output.has('unread') || output.has('flag')) && /\b(?:off|remove|clear)\b/.test(q)) return true
+  if (/\b(?:camera|microphone|sharing)\b/.test(target) && /\b(?!it|let|that|what)\w+'s\b/.test(q)) return true
+  if (/\b(?:another|other|previous) (?:open )?(?:document|file|project|window)\b/.test(q) && !output.has('other')) return true
+  // A command on one item must not silently expand to a whole collection.
+  if (!output.has('all') && /\b(?:layers?|selection|selected|email|message|export)\b/.test(target) &&
+      /\b(?:(?:all (?:the )?|every )(?:(?:hidden|visible|my|other|selected) )?(?:objects?|layers?|items?|groups?|messages?|emails?|artboards?)|(?:entire|whole) (?:document|file|project)|unselected)\b/.test(q)) return true
+  if ((output.has('selection') || output.has('email')) && /\b(?:delete|remove|erase)\b/.test(target) &&
+      /\b(?:shadow|border|fill|background|outline|mask|attachment)\b/.test(q)) return true
+  if (output.has('off') && /\b(?:unhide|enable|activate)\b/.test(q) ||
+      output.has('on') && /\b(?:hide|disable|deactivate)\b/.test(q)) return true
+  if (output.has('mute') && /\boff mute\b/.test(q)) return true
+  if (output.has('unmute') && /\b(?:on mute|nobody|silence|quiet|off my mic)\b/.test(q)) return true
+  if (/\b(?:mute|unmute|microphone|camera)\b/.test(target) &&
+      /\b(?:everyone|everybody|them|others|all participants|other participants|their|his|her)\b/.test(q) &&
+      !/\b(?:me|my|myself)\b/.test(q) && !/\b(?:everyone|all|participant)\b/.test(target)) return true
+  const formats = /\b(?:png|svg|jpe?g|pdf|webp|gif|tiff?|bmp|eps|psd|csv|json|xlsx?|docx?|mp[34]|wav|zip|heic)\b/g
+  const files = target.match(formats)
+  if (files && (q.match(formats) || []).some(f => !files.includes(f))) return true
+  if (/\b(?:rotate|turn|spin)\b/.test(target)) {
+    if (output.has('clockwise') && !/\b(?:clockwise|cw|right)\b/.test(q)) return true
+    const angle = q.match(/\b(\d+)\s*(?:°|deg|clockwise|counterclockwise)/)
+    if (angle && /\d/.test(target) && !output.has(angle[1])) return true
+    if (output.has('clockwise') && /\b(?:counter[- ]?clockwise|anti[- ]?clockwise|ccw|left)\b/.test(q)) return true
+  }
+  if (output.has('left') && /\b(?:right|center|centre)\b/.test(q.replace(/right now/g,''))) return true
+  if (output.has('right') && input.has('left')) return true
+  if (output.has('distribute') && /\bhorizontal/.test(target) && !/\b(?:horizontal\w*|across|row|left|right|side)\b/.test(q)) return true
+  if (/\bhorizontal/.test(target) && /\bvertical/.test(q) || /\bvertical/.test(target) && /\bhorizontal/.test(q)) return true
+  if (output.has('reply') && !output.has('all') && /\b(?:everyone|everybody|all recipients|reply all)\b/.test(q)) return true
+  if (output.has('reply') && output.has('all') && /\b(only|just|private|alone)\b/.test(q)) return true
+  if (output.has('group') && input.has('ungroup')) return true
+  if (output.has('ungroup') && /^group\b/.test(q)) return true
+  return [...SEMANTIC_OPPOSITES, ['on','off'], ['start','end'], ['align','distribute'], ['front','back'], ['read','unread']].some(
+    ([a,b]) => {
+      if (a === 'mute' && /\boff mute\b/.test(q)) return false
+      return (input.has(a) && output.has(b) && !output.has(a)) ||
+               (input.has(b) && output.has(a) && !output.has(b))
+    })
+}
