@@ -3,8 +3,8 @@ import { extract, intent, configure } from '/dist/index.mjs'
 import {
   resolve, targets, quantities, normalizeQuantity, split, splitClauses, direction, pipe, compose
 } from '/dist/core.mjs'
-import { API_DOCS, ITEMS, CLI_SNIPPETS, SPECS_DATA } from '/site/data/demos.mjs'
-import { $, escapeHtml, setCodeBlock, copyText, sanitizePublicObject, getSiteModelBaseUrl } from '/site/lib/ui.mjs'
+import { API_DOCS, ITEMS } from '/site/data/demos.mjs'
+import { $, setCodeBlock, copyText, sanitizePublicObject, getSiteModelBaseUrl } from '/site/lib/ui.mjs'
 
 const siteConfig = configure({ modelBaseUrl: getSiteModelBaseUrl(), backend: 'auto' })
 const plans = ITEMS.map(({ id, name, type }) => ({ id, name, type }))
@@ -47,46 +47,35 @@ const toggle = $('docs-toggle')
 const input = $('doc-try-input')
 const result = $('doc-try-result')
 const run = $('doc-try-run')
-let activeDoc
+const activeDoc = API_DOCS.find(doc => doc.id === document.querySelector('.doc-nav-btn[aria-current]').dataset.fn)
+const legacyId = new URLSearchParams(location.search).get('fn')
+const legacy = API_DOCS.find(doc => doc.id === legacyId)
+if (legacy && location.pathname === '/docs') {
+  const url = new URL(location.href)
+  url.searchParams.delete('fn')
+  if (legacy.id !== 'extract') url.pathname = '/docs/' + legacy.id
+  location.replace(url)
+}
 let trySerial = 0
 
-function renderSidebar() {
-  const container = $('docs-sidebar-list')
-  container.replaceChildren()
+function filterSidebar() {
   const query = search.value.trim().toLowerCase()
   let category
-  for (const doc of API_DOCS) {
-    if (![doc.name, doc.category, doc.tagline].some(str => str.toLowerCase().includes(query))) continue
-    if (category !== doc.category) {
-      category = doc.category
-      const heading = document.createElement('div')
-      heading.className = 'docs-cat-label'
-      heading.textContent = category
-      container.append(heading)
+  let matches = 0
+  for (const node of $('docs-sidebar-list').children) {
+    if (!node.dataset.fn) {
+      category = node
+      category.hidden = true
+      continue
     }
-    const link = document.createElement('a')
-    link.className = 'doc-nav-btn'
-    link.href = '?fn=' + doc.id
-    link.dataset.fn = doc.id
-    link.textContent = doc.name
-    if (doc === activeDoc) link.setAttribute('aria-current', 'page')
-    link.addEventListener('click', event => {
-      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
-      event.preventDefault()
-      if (doc !== activeDoc) history.pushState(null, '', link.href)
-      toggle.setAttribute('aria-expanded', 'false')
-      search.value = ''
-      selectDoc(doc)
-      $('doc-title').focus({ preventScroll: true })
-      if ($('docs-content').getBoundingClientRect().top < 80) {
-        $('docs-content').scrollIntoView({ behavior: 'instant' })
-      }
-    })
-    container.append(link)
+    const doc = API_DOCS.find(item => item.id === node.dataset.fn)
+    node.hidden = ![doc.name, doc.category, doc.tagline].some(str => str.toLowerCase().includes(query))
+    if (!node.hidden) {
+      category.hidden = false
+      matches++
+    }
   }
-  if (!container.childElementCount) {
-    container.innerHTML = '<p role="status">No functions found.</p>'
-  }
+  $('docs-empty').hidden = matches > 0
 }
 
 async function runDocSandbox() {
@@ -108,22 +97,7 @@ async function runDocSandbox() {
   }
 }
 
-function selectDoc(doc) {
-  ++trySerial
-  activeDoc = doc
-  renderSidebar()
-  document.title = doc.name + '() · API reference — funcs'
-  $('doc-title').textContent = doc.name
-  $('doc-badge').textContent = doc.badge
-  $('doc-tagline').textContent = doc.tagline
-  $('doc-filename').textContent = doc.name + '.js'
-  setCodeBlock($('doc-example'), doc.example)
-  $('doc-sig').textContent = doc.signature
-  $('doc-options-tbody').innerHTML = doc.options.map(([name, type, description]) =>
-    `<tr><th scope="row"><code>${escapeHtml(name)}</code></th>
-      <td><code>${escapeHtml(type)}</code> ${escapeHtml(description)}</td></tr>`
-  ).join('')
-
+function initSandbox(doc) {
   $('doc-try-box').hidden = doc.tryMode === 'none'
   if (doc.tryMode === 'none') return
   input.value = doc.sampleInput
@@ -135,38 +109,20 @@ function selectDoc(doc) {
   else result.textContent = 'Run to load the model and match a command.'
 }
 
-function readLocation() {
-  const id = new URLSearchParams(location.search).get('fn')
-  const doc = API_DOCS.find(entry => entry.id === id) || API_DOCS[0]
-  if (doc !== activeDoc) selectDoc(doc)
-}
-
 function openMobileGuide() {
   const id = location.hash.slice(1)
-  if (['swift', 'kotlin', 'react-native'].includes(id)) $(id).open = true
+  if (['swift', 'kotlin', 'react-native'].includes(id) && $(id)) $(id).open = true
 }
 window.addEventListener('hashchange', openMobileGuide)
 openMobileGuide()
 
-function initCliAndSpecs() {
-  for (const button of document.querySelectorAll('[data-mobile-copy]')) {
+function initCopyButtons() {
+  for (const button of document.querySelectorAll('[data-mobile-copy], [id^="cli-"][id$="-copy"]')) {
     const block = button.closest('.code-card').querySelector('pre')
     const code = block.textContent
-    setCodeBlock(block, code)
+    if (button.hasAttribute('data-mobile-copy')) setCodeBlock(block, code)
     button.addEventListener('click', () => copyText(code, button))
   }
-  for (const [id, source] of Object.entries({
-    pull: CLI_SNIPPETS.pullAndVerify, config: CLI_SNIPPETS.configureAndPreload,
-    train: CLI_SNIPPETS.train, task: CLI_SNIPPETS.task, use: CLI_SNIPPETS.use
-  })) {
-    setCodeBlock($('cli-' + id + '-code'), source)
-    $('cli-' + id + '-copy').addEventListener('click', e => copyText(source, e.currentTarget))
-  }
-  $('specs-footprint-tbody').innerHTML = SPECS_DATA.footprint.map(([label, value]) =>
-    `<tr><th scope="row">${escapeHtml(label)}</th><td>${escapeHtml(value)}</td></tr>`
-  ).join('')
-  $('specs-good-fit').innerHTML = SPECS_DATA.goodFit.map(item => `<li>${escapeHtml(item)}</li>`).join('')
-  $('specs-escalate').innerHTML = SPECS_DATA.escalateToLlm.map(item => `<li>${escapeHtml(item)}</li>`).join('')
 }
 
 toggle.addEventListener('click', () => {
@@ -174,9 +130,9 @@ toggle.addEventListener('click', () => {
   toggle.setAttribute('aria-expanded', String(!open))
   if (!open) search.focus({ preventScroll: true })
 })
-search.addEventListener('input', renderSidebar)
+search.addEventListener('input', filterSidebar)
 search.addEventListener('keydown', event => {
-  if (event.key === 'Enter') document.querySelector('.doc-nav-btn')?.click()
+  if (event.key === 'Enter') document.querySelector('.doc-nav-btn:not([hidden])')?.click()
 })
 $('doc-copy').addEventListener('click', e => copyText(activeDoc.example, e.currentTarget))
 input.addEventListener('keydown', event => {
@@ -194,6 +150,5 @@ $('doc-try-box').addEventListener('input', () => {
   run.disabled = false
   result.textContent = 'Run to match this request.'
 })
-window.addEventListener('popstate', readLocation)
-readLocation()
-initCliAndSpecs()
+initSandbox(activeDoc)
+initCopyButtons()

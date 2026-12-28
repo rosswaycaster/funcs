@@ -3,24 +3,28 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Docs &amp; Specs — funcs</title>
-  <meta name="description" content="API reference and working examples for Funcs. Explore extract, intent, configuration, model downloads, and the command line.">
-  <meta property="og:type" content="website">
-  <meta property="og:site_name" content="funcs">
-  <meta property="og:title" content="Docs &amp; Specs — funcs">
-  <meta property="og:description" content="API reference and working examples for Funcs. Explore extract, intent, configuration, model downloads, and the command line.">
-  <meta property="og:url" content="https://funcs.com/docs">
+  <title>{{title}}</title>
+  <meta name="description" content="{{description}}">
+  <link rel="canonical" href="{{url}}">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Funcs">
+  <meta property="og:title" content="{{title}}">
+  <meta property="og:description" content="{{description}}">
+  <meta property="og:url" content="{{url}}">
   <meta property="og:image" content="https://funcs.com/site/brand/og-image.png">
+  <meta property="og:image:alt" content="Funcs — Intelligence you can import.">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Docs &amp; Specs — funcs">
-  <meta name="twitter:description" content="API reference and working examples for Funcs. Explore extract, intent, configuration, model downloads, and the command line.">
+  <meta name="twitter:title" content="{{title}}">
+  <meta name="twitter:description" content="{{description}}">
   <meta name="twitter:image" content="https://funcs.com/site/brand/og-image.png">
+  <meta name="twitter:image:alt" content="Funcs — Intelligence you can import.">
   <link rel="icon" type="image/svg+xml" href="/site/brand/icon/favicon.svg">
   <link rel="preload" href="/site/brand/fonts/GoogleSansFlex-Latin.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="/site/styles.css">
   <link rel="stylesheet" href="/site/docs.css">
+  <noscript><style>#docs-toggle, .docs-search, .code-window-bar button { display: none } #docs-toggle[aria-expanded="false"] + #docs-index { display: block }</style></noscript>
 </head>
 <body>
   <a class="skip" href="#top">Skip to content</a>
@@ -47,7 +51,7 @@
   <main id="top" class="docs-page-main">
     <div class="container">
       <div class="docs-heading" id="api">
-        <h1 class="page-title">API reference</h1>
+        <h1 class="page-title">{{heading}}</h1>
         <nav aria-label="On this page">
           <a href="#training">Cartridges <span aria-hidden="true">↓</span></a>
           <a href="#cli">Offline setup <span aria-hidden="true">↓</span></a>
@@ -74,26 +78,27 @@
               </svg>
               <input id="docs-search" type="search" placeholder="Find a function" aria-label="Filter functions" autocomplete="off" spellcheck="false">
             </label>
-            <nav id="docs-sidebar-list" aria-label="Functions"></nav>
+            <nav id="docs-sidebar-list" aria-label="Functions"><!-- content:docs-sidebar-list --></nav>
+            <p id="docs-empty" role="status" hidden>No functions found.</p>
           </div>
         </aside>
 
         <article class="docs-content" id="docs-content">
           <div class="doc-header">
-            <h2 id="doc-title" tabindex="-1">extract</h2>
-            <span id="doc-badge"></span>
+            <h2 id="doc-title" tabindex="-1"><!-- content:doc-title --></h2>
+            <span id="doc-badge"><!-- content:doc-badge --></span>
           </div>
-          <p id="doc-tagline"></p>
+          <p id="doc-tagline"><!-- content:doc-tagline --></p>
 
           <div class="doc-example-wrap">
             <div class="code-card">
               <div class="code-window-bar">
-                <span class="doc-file"><img src="/site/brand/mark/funcs-mark.svg" alt="" width="18" height="18"><span id="doc-filename">extract.js</span></span>
+                <span class="doc-file"><img src="/site/brand/mark/funcs-mark.svg" alt="" width="18" height="18"><span id="doc-filename"><!-- content:doc-filename --></span></span>
                 <button type="button" id="doc-copy" aria-label="Copy example">Copy</button>
               </div>
-              <pre class="code-block" id="doc-example"></pre>
+              <pre class="code-block" id="doc-example"><!-- content:doc-example --></pre>
             </div>
-            <form class="doc-try" id="doc-try-box">
+            <form hidden class="doc-try" id="doc-try-box">
               <div class="doc-try-heading">
                 <label for="doc-try-input">Try it</label>
                 <span id="doc-try-mode-pill"></span>
@@ -113,15 +118,16 @@
           </div>
 
           <h3>TypeScript</h3>
-          <pre id="doc-sig"></pre>
+          <pre id="doc-sig"><!-- content:doc-sig --></pre>
           <h3>Parameters and options</h3>
           <table class="doc-table" aria-label="Parameters and options">
-            <tbody id="doc-options-tbody"></tbody>
+            <tbody id="doc-options-tbody"><!-- content:doc-options-tbody --></tbody>
           </table>
         </article>
       </div>
     </div>
 
+    <!-- guides:start -->
     <section class="doc-section" id="training">
       <div class="container">
         <div class="docs-heading">
@@ -173,7 +179,7 @@ try {
             <p>Use Node.js 24 or later. Run these commands in your app to create a sample hiking log and train a cartridge for each model tier.</p>
             <div class="code-card">
               <div class="code-window-bar"><span>Terminal</span><button type="button" id="cli-train-copy">Copy</button></div>
-              <pre class="code-block" id="cli-train-code"></pre>
+              <pre class="code-block" id="cli-train-code"><!-- content:cli-train-code --></pre>
             </div>
             <p>Already saved a task in the browser? Skip <code>train init</code> and replace <code>hikes.json</code> with your file. The CLI writes the cartridges and test results to a new folder next to your task.</p>
           </div>
@@ -188,7 +194,7 @@ try {
           </div>
           <div class="code-card">
             <div class="code-window-bar"><span>task.json</span><button type="button" id="cli-task-copy">Copy</button></div>
-            <pre class="code-block" id="cli-task-code"></pre>
+            <pre class="code-block" id="cli-task-code"><!-- content:cli-task-code --></pre>
           </div>
         </div>
         <h3>Read the results</h3>
@@ -214,7 +220,7 @@ try {
           <p>Keep the generated module beside its cartridges. Copy the output folder into your app. This example uses <code>standard-hikes.func</code> from the CLI walkthrough. The browser Trainer gives you code with the schema embedded.</p>
           <div class="code-card">
             <div class="code-window-bar"><span>extract.js</span><button type="button" id="cli-use-copy">Copy</button></div>
-            <pre class="code-block" id="cli-use-code"></pre>
+            <pre class="code-block" id="cli-use-code"><!-- content:cli-use-code --></pre>
           </div>
         </details>
         <details>
@@ -253,7 +259,7 @@ try {
                 <span>Terminal</span>
                 <button type="button" id="cli-pull-copy" aria-label="Copy CLI commands">Copy</button>
               </div>
-              <pre class="code-block" id="cli-pull-code"></pre>
+              <pre class="code-block" id="cli-pull-code"><!-- content:cli-pull-code --></pre>
             </div>
           </div>
           <div>
@@ -264,7 +270,7 @@ try {
                 <span>setup.js</span>
                 <button type="button" id="cli-config-copy" aria-label="Copy configuration">Copy</button>
               </div>
-              <pre class="code-block" id="cli-config-code"></pre>
+              <pre class="code-block" id="cli-config-code"><!-- content:cli-config-code --></pre>
             </div>
           </div>
         </div>
@@ -416,21 +422,22 @@ override fun onDestroy() {
         </div>
         <p>Sizes use uncompressed decimal MB and include all files needed for each model. Cartridges and saved corrections vary by task.</p>
         <table class="doc-table" aria-label="Package size, runtimes and performance">
-          <tbody id="specs-footprint-tbody"></tbody>
+          <tbody id="specs-footprint-tbody"><!-- content:specs-footprint-tbody --></tbody>
         </table>
         <div class="doc-columns">
           <div>
             <h3>Where Funcs works well</h3>
-            <ul id="specs-good-fit"></ul>
+            <ul id="specs-good-fit"><!-- content:specs-good-fit --></ul>
           </div>
           <div>
             <h3>When to escalate</h3>
-            <ul id="specs-escalate"></ul>
+            <ul id="specs-escalate"><!-- content:specs-escalate --></ul>
             <p>Check <code>status</code> before acting. Use <code>escalateBelow</code> to flag low-confidence matches. Your app can ask for clarification or call another model. Funcs never sends that request for you.</p>
           </div>
         </div>
       </div>
     </section>
+    <!-- guides:end -->
   </main>
 
   <footer class="site-footer">

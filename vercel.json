@@ -2,10 +2,18 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "npm run build && node scripts/stage-site.mjs",
   "outputDirectory": ".site-build",
+  "trailingSlash": false,
+  "redirects": [
+    { "source": "/site/index.html", "destination": "/", "permanent": true },
+    { "source": "/site/:page(playground|trainer|docs).html", "destination": "/:page", "permanent": true },
+    { "source": "/site/api/:fn.html", "destination": "/docs/:fn", "permanent": true },
+    { "source": "/docs/extract", "destination": "/docs", "permanent": true }
+  ],
   "rewrites": [
     { "source": "/", "destination": "/site/index.html" },
     { "source": "/playground", "destination": "/site/playground.html" },
     { "source": "/trainer", "destination": "/site/trainer.html" },
+    { "source": "/docs/:fn", "destination": "/site/api/:fn.html" },
     { "source": "/docs", "destination": "/site/docs.html" }
   ],
   "headers": [

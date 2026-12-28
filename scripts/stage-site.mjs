@@ -1,5 +1,6 @@
 // Production serves only these pages, their browser dependencies and the
 // verified demo cartridges. Base models load from the configured mirrors.
+import { pages, crawlFiles, renderPage } from './site-pages.mjs'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -12,7 +13,6 @@ const modules = [
   'train', 'train-adapter', 'train-task',
 ]
 const files = [
-  'site/index.html', 'site/playground.html', 'site/trainer.html', 'site/docs.html',
   'site/styles.css', 'site/home.css', 'site/playground.css', 'site/trainer.css', 'site/docs.css',
   'site/pages/home.mjs', 'site/pages/playground.mjs', 'site/pages/playground-fields.mjs',
   'site/pages/trainer.mjs', 'site/pages/trainer-worker.mjs', 'site/pages/docs.mjs',
@@ -28,7 +28,12 @@ const files = [
 
 export function stageSite(output) {
   const manifest = JSON.parse(fs.readFileSync(path.join(root, 'models.manifest.json'), 'utf8'))
-  const allowed = new Set(files)
+  const generated = new Map(crawlFiles)
+  for (const [route, dest] of pages) {
+    const file = route.startsWith('/docs/') ? 'site/docs.html' : dest
+    generated.set(dest, renderPage(route, fs.readFileSync(path.join(root, file), 'utf8')))
+  }
+  const allowed = new Set([...files, ...generated.keys()])
   for (const { file, sha256 } of Object.values(manifest.cartridges)) {
     if (!/^[a-z0-9-]+\.func$/.test(file)) throw Error('Unexpected cartridge name: ' + file)
     const relative = 'cartridges/' + file
@@ -49,11 +54,15 @@ export function stageSite(output) {
     }
   }
   for (const relative of allowed) {
-    const source = path.join(root, relative)
-    if (fs.realpathSync(source) !== source) throw Error('Unexpected symlink: ' + relative)
     const dest = path.join(output, relative)
     fs.mkdirSync(path.dirname(dest), { recursive: true })
-    fs.copyFileSync(source, dest)
+    if (generated.has(relative)) {
+      fs.writeFileSync(dest, generated.get(relative))
+    } else {
+      const source = path.join(root, relative)
+      if (fs.realpathSync(source) !== source) throw Error('Unexpected symlink: ' + relative)
+      fs.copyFileSync(source, dest)
+    }
   }
 }
 

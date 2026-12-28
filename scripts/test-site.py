@@ -9,6 +9,7 @@ import subprocess
 import urllib.error
 import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 MAC_CHROME = Path('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
@@ -369,6 +370,33 @@ def audit_links_and_fragments(browser, base_url: str):
                     )
 
         assert not errors, f'Errors during link/fragment audit: {errors}'
+    finally:
+        ctx.close()
+
+
+def check_static_pages(browser, base_url):
+    ctx = browser.new_context(java_script_enabled=False, viewport={'width': 320, 'height': 700})
+    try:
+        page = ctx.new_page()
+        robots = ctx.request.get(base_url + 'robots.txt')
+        assert 'Sitemap: https://funcs.com/sitemap.xml' in robots.text()
+        sitemap = ctx.request.get(base_url + 'sitemap.xml')
+        assert 'application/xml' in sitemap.headers['content-type']
+        urls = ET.fromstring(sitemap.body()).findall('.//{http://www.sitemaps.org/schemas/sitemap/0.9}loc')
+        assert len(urls) == DOC_COUNT + 3
+        for entry in urls:
+            canonical = entry.text
+            route = urllib.parse.urlparse(canonical).path
+            response = page.goto(base_url.rstrip('/') + route)
+            assert response.status == 200, route
+            assert page.locator('link[rel="canonical"]').get_attribute('href') == canonical
+            assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), route
+            if route.startswith('/docs'):
+                assert page.locator('#docs-sidebar-list a:visible').count() == DOC_COUNT
+                assert page.locator('#doc-title').inner_text() == (route.split('/')[-1] if route != '/docs' else 'extract')
+                assert 'import' in page.locator('#doc-example').inner_text()
+                assert page.locator('#doc-options-tbody tr').count() > 0
+        print(f'site-test {len(urls)} static pages and sitemap OK without JavaScript')
     finally:
         ctx.close()
 
@@ -1013,7 +1041,7 @@ def run_desktop_docs_interactions(page, base_url: str, screenshot_dir: str | Non
 
     # Search filter & clear
     page.locator('#docs-search').fill('extract')
-    filtered_btns = page.locator('#docs-sidebar-list .doc-nav-btn').count()
+    filtered_btns = page.locator('#docs-sidebar-list .doc-nav-btn:visible').count()
     assert 1 <= filtered_btns < total_btns, f'Unexpected search result count for extract: {filtered_btns}'
     page.locator('#docs-search').fill('')
     assert page.locator('#docs-sidebar-list .doc-nav-btn').count() == total_btns
@@ -1044,6 +1072,14 @@ def run_desktop_docs_interactions(page, base_url: str, screenshot_dir: str | Non
         "document.getElementById('doc-try-result').textContent.includes('resolved')",
         timeout=30000,
     )
+
+    assert page.url.endswith('/docs/intent')
+    assert page.locator('link[rel="canonical"]').get_attribute('href') == 'https://funcs.com/docs/intent'
+    page.goto(base_url.rstrip('/') + '/docs?fn=configure')
+    page.wait_for_url('**/docs/configure')
+    assert page.locator('#doc-title').inner_text() == 'configure'
+    page.locator('a[href="/docs#cli"]').first.click()
+    page.wait_for_url('**/docs#cli')
 
     # Verify #cli and #specs content (including 2-mirror HF + GitHub Releases preservation)
     cli_text = page.locator('#cli').inner_text()
@@ -1115,6 +1151,7 @@ def main():
         with sync_playwright() as pw:
             browser = pw.chromium.launch(executable_path=CHROME, headless=True)
             try:
+                check_static_pages(browser, url)
                 # 2. Multi-viewport baseline verification across all pages
                 for width, height in VIEWPORTS:
                     for route in ROUTES:

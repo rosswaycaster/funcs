@@ -3,24 +3,53 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>funcs — Intelligence you can import.</title>
-  <meta name="description" content="Extract fields and match commands locally with Funcs in JavaScript or TypeScript. Runs in browsers, Node.js and mobile apps.">
+  <title>Funcs – Local AI for JavaScript and TypeScript</title>
+  <meta name="description" content="Extract structured data from text and match requests to app commands in the browser, Node.js or mobile apps. Run locally without an API key.">
+  <link rel="canonical" href="https://funcs.com/">
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="funcs">
-  <meta property="og:title" content="funcs — Intelligence you can import.">
-  <meta property="og:description" content="Extract fields and match commands locally with Funcs in JavaScript or TypeScript. Runs in browsers, Node.js and mobile apps.">
+  <meta property="og:site_name" content="Funcs">
+  <meta property="og:title" content="Funcs – Local AI for JavaScript and TypeScript">
+  <meta property="og:description" content="Extract structured data from text and match requests to app commands in the browser, Node.js or mobile apps. Run locally without an API key.">
   <meta property="og:url" content="https://funcs.com/">
   <meta property="og:image" content="https://funcs.com/site/brand/og-image.png">
+  <meta property="og:image:alt" content="Funcs — Intelligence you can import.">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="funcs — Intelligence you can import.">
-  <meta name="twitter:description" content="Extract fields and match commands locally with Funcs in JavaScript or TypeScript. Runs in browsers, Node.js and mobile apps.">
+  <meta name="twitter:title" content="Funcs – Local AI for JavaScript and TypeScript">
+  <meta name="twitter:description" content="Extract structured data from text and match requests to app commands in the browser, Node.js or mobile apps. Run locally without an API key.">
   <meta name="twitter:image" content="https://funcs.com/site/brand/og-image.png">
+  <meta name="twitter:image:alt" content="Funcs — Intelligence you can import.">
   <link rel="icon" type="image/svg+xml" href="/site/brand/icon/favicon.svg">
   <link rel="preload" href="/site/brand/fonts/GoogleSansFlex-Latin.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="/site/styles.css">
   <link rel="stylesheet" href="/site/home.css">
+  <noscript><style>.demo, #setup-tabs, #setup-copy, #bench-run, .install { display: none } .hero-grid { grid-template-columns: 1fr }</style></noscript>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "url": "https://funcs.com/",
+      "name": "Funcs"
+    },
+    {
+      "@type": "SoftwareSourceCode",
+      "name": "Funcs",
+      "url": "https://funcs.com/",
+      "description": "Extract structured data from text and match requests to app commands in the browser, Node.js or mobile apps. Run locally without an API key.",
+      "programmingLanguage": [
+        "JavaScript",
+        "TypeScript"
+      ],
+      "codeRepository": "https://github.com/rosswaycaster/funcs",
+      "license": "https://github.com/rosswaycaster/funcs/blob/main/LICENSE",
+      "sameAs": "https://www.npmjs.com/package/@rosswaycaster/funcs"
+    }
+  ]
+}
+  </script>
 </head>
 <body>
   <a class="skip" href="#top">Skip to content</a>
@@ -50,6 +79,7 @@
         <div class="intro">
           <h1>Intelligence<br> you can <em>import.</em></h1>
           <p>Extract fields from text and match requests to app commands in JavaScript or TypeScript. Run locally, offline, and without an API key.</p>
+          <noscript><code>npm install @rosswaycaster/funcs</code></noscript>
           <div class="hero-actions">
             <button class="install" id="install-copy-btn" type="button" aria-label="Copy npm install @rosswaycaster/funcs">
               <code>npm install @rosswaycaster/funcs</code>
@@ -229,7 +259,7 @@
     <section id="how-it-works" class="container setup">
       <div>
         <h2>How it works</h2>
-        <p>Define the fields you need or the commands your app supports. Your code decides what to do with the result.</p>
+        <p>Define the <a href="/docs">fields to extract</a> or the <a href="/docs/intent">commands to match</a>. Your code decides what to do with the result.</p>
         <div class="patterns" id="setup-tabs" role="group" aria-label="Example">
           <button type="button" data-setup="extract" aria-pressed="true">Extract fields</button>
           <button type="button" data-setup="intent" aria-pressed="false">Match a command</button>
@@ -240,10 +270,10 @@
       </div>
       <div class="code-card">
         <div class="code-window-bar">
-          <span id="setup-filename"></span>
+          <span id="setup-filename">extract.js</span>
           <button type="button" id="setup-copy">Copy</button>
         </div>
-        <pre class="code-block" id="setup-code" tabindex="0"></pre>
+        <pre class="code-block" id="setup-code" tabindex="0"><!-- setup:extract --></pre>
       </div>
     </section>
 

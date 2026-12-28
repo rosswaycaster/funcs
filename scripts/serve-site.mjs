@@ -1,6 +1,7 @@
 // Local HTTP server for funcs.com (/).
 // Binds strictly to 127.0.0.1 and serves only allowlisted workspace prefixes.
 
+import { pages, renderPage, crawlFiles } from './site-pages.mjs'
 import { createServer } from 'node:http'
 import { readFileSync, existsSync, statSync, watch } from 'node:fs'
 import { extname, resolve, sep } from 'node:path'
@@ -22,6 +23,7 @@ const SITE_FUNCS_DIR = resolve(ROOT, 'site', 'funcs')
 const CARTRIDGES_DIR = resolve(ROOT, 'cartridges')
 
 const MIME_TYPES = {
+  '.xml': 'application/xml; charset=utf-8',
   '.html': 'text/html; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -38,16 +40,6 @@ const MIME_TYPES = {
   '.txt': 'text/plain; charset=utf-8',
   '.d.ts': 'text/plain; charset=utf-8',
   '.ts': 'text/plain; charset=utf-8'
-}
-
-const CLEAN_HTML_ROUTES = {
-  '/': 'index.html',
-  '/playground': 'playground.html',
-  '/playground/': 'playground.html',
-  '/trainer': 'trainer.html',
-  '/trainer/': 'trainer.html',
-  '/docs': 'docs.html',
-  '/docs/': 'docs.html'
 }
 
 function contentTypeFor(filePath) {
@@ -106,11 +98,6 @@ function resolveAllowlistedFile(urlPathname) {
     return { status: 400 }
   }
   if (decoded.includes('\0')) return { status: 403 }
-
-  if (Object.hasOwn(CLEAN_HTML_ROUTES, decoded)) {
-    const htmlPath = resolve(ROOT, 'site', CLEAN_HTML_ROUTES[decoded])
-    return existsSync(htmlPath) ? { status: 200, path: htmlPath } : { status: 404 }
-  }
 
   if (decoded === '/models.manifest.json') {
     const manifestPath = resolve(ROOT, 'models.manifest.json')
@@ -190,6 +177,16 @@ const server = createServer((req, res) => {
   }
   if (parsed.pathname === '/favicon.ico') {
     return send(204, '', 'image/x-icon')
+  }
+
+  const route = parsed.pathname.replace(/\/$/, '') || '/'
+  const file = route.slice(1)
+  if (crawlFiles.has(file)) return send(200, crawlFiles.get(file), contentTypeFor(file))
+  const page = pages.has(route) ? route : [...pages].find(([, dest]) => dest === file)?.[0]
+  if (page) {
+    const source = page.startsWith('/docs/') ? 'site/docs.html' : pages.get(page)
+    const html = renderPage(page, readFileSync(resolve(ROOT, source), 'utf8'))
+    return send(200, dev ? injectReload(html) : html, contentTypeFor(source))
   }
 
   const resolved = resolveAllowlistedFile(parsed.pathname)

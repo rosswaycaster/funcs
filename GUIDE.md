@@ -111,7 +111,7 @@ For repeated queries, create a palette with `await intent.create(commands, optio
 
 Call `configure()` before loading a model to set its location, cache, default extraction tier or backend. Use `preload('light')` to fetch the Light weights and vocabulary ahead of time. Other targets are `standard`, `pro`, `intent` and `all`. See [offline setup](#self-hosting-and-offline-deployment).
 
-The optional `@rosswaycaster/funcs/core` entry point provides nine synchronous helpers for matching items, parsing quantities and splitting instructions. See [the core reference](https://funcs.com/docs?fn=resolve).
+The optional `@rosswaycaster/funcs/core` entry point provides nine synchronous helpers for matching items, parsing quantities and splitting instructions. See [the core reference](https://funcs.com/docs/resolve).
 
 ## Train your own extraction cartridge
 

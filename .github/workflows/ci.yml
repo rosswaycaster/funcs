@@ -28,6 +28,9 @@ jobs:
       - name: Build dist/
         run: npm run build
 
+      - name: Check public pages and sitemap
+        run: node scripts/test-search.mjs
+
       - name: TypeScript check and export parity
         run: npm run test:types
 
