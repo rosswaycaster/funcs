@@ -528,6 +528,7 @@ dd:last-child { color: var(--ink-subtle); white-space: nowrap; }
   h1 { font-size: min(11.4vw, 68px); }
   .intro p { max-width: 520px; margin-block: 20px 24px; }
   .patterns { grid-template-columns: 1fr 1fr; column-gap: 20px; max-width: none; }
+  .patterns button[aria-pressed="true"]::after { content: '↓'; }
   .features { padding-block: 46px; }
   .features h2 { font-size: 21px; }
 }
