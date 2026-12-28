@@ -1,5 +1,6 @@
 // Check the production output directly, without a DOM or client-side navigation.
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -15,6 +16,10 @@ const read = file => readFileSync(join(output, file), 'utf8')
 const origin = 'https://funcs.com'
 try {
   stageSite(output)
+  const image = readFileSync(join(output, 'site/brand/og-image.png'))
+  const version = createHash('sha256').update(image).digest('hex').slice(0, 12)
+  const imageUrl = origin + '/site/brand/og-image.png?v=' + version
+  const packageName = JSON.parse(readFileSync(new URL('../package.json', import.meta.url))).name
   // Compare the reference with the built package, independently of the navigation.
   for (const [category, api] of [['Primary API', primary], ['Core utilities', core]]) {
     const documented = API_DOCS.filter(doc => doc.category === category).map(doc => doc.id)
@@ -42,6 +47,11 @@ try {
     assert.ok(html.includes('property="og:url" content="' + origin + route + '"'), route)
     assert.ok(html.includes('property="og:title" content="' + title + '"'), route)
     assert.ok(html.includes('name="twitter:description" content="' + description + '"'), route)
+    for (const tag of ['property="og:image', 'name="twitter:image']) {
+      assert.ok(html.includes(tag + '" content="' + imageUrl + '"'), route + ': stale social image URL')
+      const alt = html.split(tag + ':alt" content="')[1]?.split('"')[0]
+      assert.ok(alt?.includes('npm install ' + packageName), route + ': wrong package in social image description')
+    }
     const data = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]+?)<\/script>/)[1])
     assert.equal(data['@graph']?.[0]?.url ?? data.url, origin + route)
     if (route.startsWith('/docs')) {
