@@ -465,11 +465,15 @@ def run_desktop_landing_interactions(page, base_url: str, screenshot_dir: str | 
     columns = table.locator('thead th').all_text_contents()[1:]
     assert columns == ['Size', 'Median time', 'Precision', 'Recall']
     assert 'F1' not in page.locator('#benchmarks').inner_text()
-    assert page.locator('.architecture dt').all_text_contents() == ['Model', 'Cartridge', 'Memory']
+    guide_links = page.locator('.architecture dt a')
+    assert guide_links.all_text_contents() == ['Models', 'Cartridges', 'Memories']
+    assert guide_links.evaluate_all('links => links.map(link => link.pathname)') == [
+        '/docs/offline', '/docs/cartridges', '/docs/memories'
+    ]
     assert page.locator('#score-context').inner_text().startswith(
         'Tested on 192 synthetic bookings, invoices and support tickets.'
     )
-    assert page.locator('#score-context a[href="/docs/cartridges"]').inner_text() == 'cartridge'
+    assert page.locator('#score-context a[href="/docs/cartridges"]').inner_text() == 'Cartridge'
     assert ' '.join(page.locator('#score-definitions').inner_text().split()) == (
         'Precision is the share of returned values that were correct. '
         'Recall is the share of expected values the model found.'
@@ -478,11 +482,11 @@ def run_desktop_landing_interactions(page, base_url: str, screenshot_dir: str | 
     assert page.locator('#benchmarks [data-sample], #score-recovery').count() == 0
     scores = [
         ('Funcs Light', '11.3 MB', '90 ms', 552, 744),
-        ('Funcs Light + cartridge', '11.4 MB', '74 ms', 1117, 1194),
+        ('Funcs Light + Cartridge', '11.4 MB', '74 ms', 1117, 1194),
         ('Funcs Standard', '19.4 MB', '232 ms', 665, 976),
-        ('Funcs Standard + cartridge', '19.5 MB', '168 ms', 1141, 1201),
+        ('Funcs Standard + Cartridge', '19.5 MB', '168 ms', 1141, 1201),
         ('Funcs Pro', '38.8 MB', '745 ms', 661, 887),
-        ('Funcs Pro + cartridge', '39.0 MB', '513 ms', 1174, 1217),
+        ('Funcs Pro + Cartridge', '39.0 MB', '513 ms', 1174, 1217),
         ('GLiNER2 Base', '834 MB', '110 ms', 1131, 1366),
         ('Qwen3 4B', '2.26 GB', '2,845 ms', 1167, 1349),
     ]
@@ -497,8 +501,8 @@ def run_desktop_landing_interactions(page, base_url: str, screenshot_dir: str | 
         ]
     assert page.locator('#benchmarks details').count() == 0
     assert page.locator('#score-method a').get_attribute('href') == '/playground#invoice'
-    assert page.locator('#how-it-works a[href="/docs/memory"]').inner_text() == 'Memory'
-    assert page.locator('#how-it-works a[href="/docs/cartridges"]').inner_text() == 'cartridge'
+    assert page.locator('#how-it-works a[href="/docs/memories"]').inner_text() == 'Memories'
+    assert page.locator('#how-it-works a[href="/docs/cartridges"]').inner_text() == 'Cartridge'
     page.locator('[data-setup="cartridge"]').click()
     assert "cartridge: 'invoice'" in page.locator('#setup-code').inner_text()
     page.locator('[data-setup="memory"]').click()
@@ -679,7 +683,7 @@ def run_desktop_playground_interactions(page, base_url: str, screenshot_dir: str
 
     # Choosing a booking automatically runs its cartridge.
     page.locator('[data-example="booking"]').click()
-    assert page.locator('#model-name').inner_text() == 'Funcs Light + booking cartridge'
+    assert page.locator('#model-name').inner_text() == 'Funcs Light + booking Cartridge'
     page.wait_for_function("document.querySelector('#ext-banner').textContent.endsWith(' ms')")
     assert re.fullmatch(r'[0-9.]+ ms', page.inner_text('#ext-banner'))
     assert 'Setup took' in page.get_attribute('#ext-banner', 'title')
@@ -727,7 +731,7 @@ def run_desktop_playground_interactions(page, base_url: str, screenshot_dir: str
             timeout=30000,
         )
         check_source()
-        assert page.locator('#model-name').inner_text() == f'Funcs Light + {domain_key} cartridge'
+        assert page.locator('#model-name').inner_text() == f'Funcs Light + {domain_key} Cartridge'
         assert 'trained on examples' in page.locator('#model-detail').inner_text()
         check_schema_columns()
         assert page.locator('#schema-options[open]').count() == 1
@@ -1088,7 +1092,7 @@ def run_desktop_docs_interactions(page, base_url: str, screenshot_dir: str | Non
         assert output == expected, (selector, output)
 
     run_example('#prebuilt-example', ['INV-104 432'])
-    page.click('#docs-sidebar-list a[href="/docs/memory"]')
+    page.click('#docs-sidebar-list a[href="/docs/memories"]')
     assert page.locator('#memory [data-example-copy]').count() == 2
     run_example('#memory-intent', ['unknown', 'resolved Duplicate Selection'])
     run_example('#memory-extract', ['null', 'Bring a dolly'])
@@ -1149,6 +1153,9 @@ def run_desktop_docs_interactions(page, base_url: str, screenshot_dir: str | Non
     cli_text = page.locator('#cli').inner_text()
     page.click('#docs-sidebar-list a[href="/docs/specs"]')
     assert page.locator('#specs-footprint-tbody tr').count() >= 4
+    assert page.locator('#specs-footprint-tbody a[href="/docs/offline"]').all_text_contents() == [
+        'Extraction models', 'Intent model'
+    ]
     specs_text = page.locator('#specs').inner_text()
     combined = f'{cli_text}\n{specs_text}'
     assert 'npx @rosswaycaster/funcs pull' in cli_text, 'Missing npx @rosswaycaster/funcs pull in #cli'
@@ -1240,7 +1247,7 @@ def main():
                             if route == '/':
                                 assert page.locator('.scores tbody tr:visible').count() == 8
                                 assert page.locator('.scores .with-cartridge th').all_text_contents() == [
-                                    'Funcs Light + cartridge', 'Funcs Standard + cartridge', 'Funcs Pro + cartridge'
+                                    'Funcs Light + Cartridge', 'Funcs Standard + Cartridge', 'Funcs Pro + Cartridge'
                                 ]
                             if route == '/docs':
                                 assert page.locator('#docs-index input').count() == 0

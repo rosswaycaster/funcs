@@ -193,7 +193,7 @@
           </div>
           <div>
             <h3 id="comparison-title">How do local models compare?</h3>
-            <p id="score-context">Tested on 192 synthetic bookings, invoices and support tickets. A <a href="/docs/cartridges">cartridge</a> is a small file trained on labeled examples. It helps the model find specific fields, like the vendor and total on an invoice.</p>
+            <p id="score-context">Tested on 192 synthetic bookings, invoices and support tickets. A <a href="/docs/cartridges">Cartridge</a> is a small file trained on labeled examples. It helps the model find specific fields, like the vendor and total on an invoice.</p>
             <table class="scores" aria-labelledby="comparison-title" aria-describedby="score-context score-definitions">
               <thead>
                 <tr>
@@ -208,7 +208,7 @@
                   <td data-label="Precision">74.2%</td><td data-label="Recall">43.6%</td>
                 </tr>
                 <tr class="with-cartridge">
-                  <th scope="row"><span class="sr-only">Funcs Light </span>+ cartridge</th>
+                  <th scope="row"><span class="sr-only">Funcs Light </span>+ Cartridge</th>
                   <td data-label="Size">11.4 MB</td><td data-label="Median time">74 ms</td>
                   <td data-label="Precision">93.6%</td><td data-label="Recall">88.2%</td>
                 </tr>
@@ -218,7 +218,7 @@
                   <td data-label="Precision">68.1%</td><td data-label="Recall">52.5%</td>
                 </tr>
                 <tr class="with-cartridge">
-                  <th scope="row"><span class="sr-only">Funcs Standard </span>+ cartridge</th>
+                  <th scope="row"><span class="sr-only">Funcs Standard </span>+ Cartridge</th>
                   <td data-label="Size">19.5 MB</td><td data-label="Median time">168 ms</td>
                   <td data-label="Precision">95.0%</td><td data-label="Recall">90.1%</td>
                 </tr>
@@ -228,7 +228,7 @@
                   <td data-label="Precision">74.5%</td><td data-label="Recall">52.2%</td>
                 </tr>
                 <tr class="with-cartridge">
-                  <th scope="row"><span class="sr-only">Funcs Pro </span>+ cartridge</th>
+                  <th scope="row"><span class="sr-only">Funcs Pro </span>+ Cartridge</th>
                   <td data-label="Size">39.0 MB</td><td data-label="Median time">513 ms</td>
                   <td data-label="Precision">96.5%</td><td data-label="Recall">92.7%</td>
                 </tr>
@@ -259,12 +259,12 @@
     <section id="how-it-works" class="container setup">
       <div>
         <h2>How it works</h2>
-        <p>Define the <a href="/docs/extract">fields to extract</a> or the <a href="/docs/intent">commands to match</a>. Use a <a href="/docs/cartridges">cartridge</a> to specialize the model for a task like reading invoices. With <a href="/docs/memory">Memory</a>, each user can teach new phrases and correct fields at runtime without retraining the model.</p>
+        <p>Define the <a href="/docs/extract">fields to extract</a> or the <a href="/docs/intent">commands to match</a>. Use a <a href="/docs/cartridges">Cartridge</a> to specialize the model for a task like reading invoices. <a href="/docs/memories">Memories</a> let Funcs learn each user’s phrases and field corrections at runtime without retraining the model.</p>
         <div class="patterns" id="setup-tabs" role="group" aria-label="Example">
           <button type="button" data-setup="extract" aria-pressed="true">Extract fields</button>
           <button type="button" data-setup="intent" aria-pressed="false">Match a command</button>
-          <button type="button" data-setup="cartridge" aria-pressed="false">Use an invoice cartridge</button>
-          <button type="button" data-setup="memory" aria-pressed="false">Teach a phrase with Memory</button>
+          <button type="button" data-setup="cartridge" aria-pressed="false">Use a Cartridge for invoices</button>
+          <button type="button" data-setup="memory" aria-pressed="false">Teach a phrase with Memories</button>
           <button type="button" data-setup="fallback" aria-pressed="false">Add an LLM fallback</button>
           <button type="button" data-setup="selfHost" aria-pressed="false">Self-host models</button>
         </div>
@@ -286,9 +286,9 @@
           <a href="/docs/offline">Self-hosting and offline use <span aria-hidden="true">→</span></a>
         </div>
         <dl>
-          <div><dt>Model</dt><dd>Understands text</dd><dd>11.3–38.8 MB</dd></div>
-          <div><dt><a href="/docs/cartridges">Cartridge</a></dt><dd>Specializes the model for a task</dd><dd>48–179 KB</dd></div>
-          <div><dt><a href="/docs/memory">Memory</a></dt><dd>Stores your corrections</dd><dd>~4–17 KB</dd></div>
+          <div><dt><a href="/docs/offline">Models</a></dt><dd>Understand text</dd><dd>11.3–38.8 MB</dd></div>
+          <div><dt><a href="/docs/cartridges">Cartridges</a></dt><dd>Specialize models for a task</dd><dd>48–179 KB</dd></div>
+          <div><dt><a href="/docs/memories">Memories</a></dt><dd>Store your corrections</dd><dd>~4–17 KB</dd></div>
         </dl>
       </div>
     </section>

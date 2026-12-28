@@ -132,7 +132,7 @@
           <section id="extraction-models" aria-labelledby="model-heading">
             <h2 id="model-heading">When to use a model</h2>
             <p>Use a model when context matters, like telling the total on an invoice from the subtotal and tax.</p>
-            <p>Each example uses Funcs Light with a <a href="/docs/cartridges">cartridge</a> trained for that task (11.4 MB total). Funcs caches the files when possible.</p>
+            <p>Each example uses Funcs Light with a <a href="/docs/cartridges">Cartridge</a> trained for that task (11.4 MB total). Funcs caches the files when possible.</p>
             <details>
               <summary><code>extract.async()</code> <span>Read one message</span></summary>
               <p>Pass the text and schema together. This example finds the total on one invoice.</p>
@@ -196,18 +196,18 @@ try {
           <h1>Cartridges</h1>
           <a href="/trainer">Open Trainer <span aria-hidden="true">↗</span></a>
         </div>
-        <p>A <strong>cartridge</strong> is a small file that helps a model find the fields you care about. You train it by labeling examples. The same model can use one cartridge for invoices and another for bookings.</p>
-        <h2>Try a prebuilt cartridge</h2>
+        <p>A <strong>Cartridge</strong> is a small file that helps a model find the fields you care about. You train it by labeling examples. The same model can use one Cartridge for invoices and another for bookings.</p>
+        <h2>Try a prebuilt Cartridge</h2>
         <p>Use <code>invoice</code>, <code>booking</code> or <code>support</code> with the matching schema. Funcs downloads and verifies the files on first use and caches them when storage is available.</p>
         <div class="code-card">
           <div class="code-window-bar"><span>invoice.mjs</span><button type="button" data-mobile-copy>Copy</button></div>
           <pre class="code-block" id="prebuilt-example"><!-- content:prebuilt-example --></pre>
         </div>
-        <p>Start with <strong>Light</strong> (11.3 MB) for the smallest download and fastest runs on our mixed benchmark. <strong>Standard</strong> (19.4 MB) balances size and accuracy. <strong>Pro</strong> (38.8 MB) scored highest on that benchmark. With one prebuilt cartridge the totals are 11.4 MB, 19.5 MB and 39.0 MB. Set <code>tier: 'pro'</code> alongside <code>cartridge: 'invoice'</code> to switch both together.</p>
-        <p>For commands use <code>intent.create(commands, { cartridge: 'editor' })</code> or choose <code>commerce</code>. The intent model takes 17.9 MB, or 18.0 MB with either cartridge.</p>
+        <p>Start with <strong>Light</strong> (11.3 MB) for the smallest download and fastest runs on our mixed benchmark. <strong>Standard</strong> (19.4 MB) balances size and accuracy. <strong>Pro</strong> (38.8 MB) scored highest on that benchmark. With one prebuilt Cartridge the totals are 11.4 MB, 19.5 MB and 39.0 MB. Set <code>tier: 'pro'</code> alongside <code>cartridge: 'invoice'</code> to switch both together.</p>
+        <p>For commands use <code>intent.create(commands, { cartridge: 'editor' })</code> or choose <code>commerce</code>. The intent model takes 17.9 MB, or 18.0 MB with either Cartridge.</p>
         <h2>Train your own</h2>
-        <p>For example, an invoice might say “Subtotal $100, tax $8, total $108.” You label <strong>$108</strong> as <code>total</code>. After seeing examples with different amounts and wording, the cartridge helps the model pick out the total on a new invoice.</p>
-        <p>Use the same model tier and field definitions you trained with. You can change which fields are <code>required</code> without retraining. <a href="/playground#invoice">Try the invoice cartridge</a> to see how the fields map to the text.</p>
+        <p>For example, an invoice might say “Subtotal $100, tax $8, total $108.” You label <strong>$108</strong> as <code>total</code>. After seeing examples with different amounts and wording, the Cartridge helps the model pick out the total on a new invoice.</p>
+        <p>Use the same model tier and field definitions you trained with. You can change which fields are <code>required</code> without retraining. <a href="/playground#invoice">Try the invoice Cartridge</a> to see how the fields map to the text.</p>
         <details>
           <summary>What does Required change?</summary>
           <p>In <a href="/playground#booking">Bookings</a>, remove “for Nadia Chen” from the first example and select <strong>Extract</strong>. The result is partial because <code>customer</code> is required. Uncheck <strong>Required</strong> for that field and the same text resolves. The model can still return a customer name when one is present.</p>
@@ -215,7 +215,7 @@ try {
         </details>
         <details>
           <summary>How does this compare with fine-tuning or LoRA?</summary>
-          <p>Like LoRA, a Funcs cartridge lets you specialize a model while keeping its original weights unchanged. LoRA learns small updates inside the model. Funcs trains a separate classifier that reads the model’s output to predict where each field starts and ends. You can train it locally in your browser or with the CLI.</p>
+          <p>Like LoRA, a Funcs Cartridge lets you specialize a model while keeping its original weights unchanged. LoRA learns small updates inside the model. Funcs trains a separate classifier that reads the model’s output to predict where each field starts and ends. You can train it locally in your browser or with the CLI.</p>
         </details>
         <div class="doc-columns">
           <div>
@@ -223,24 +223,24 @@ try {
             <ol>
               <li>Open the <a href="/trainer">Trainer</a> and choose <strong>Load example</strong> to try bird sightings. For your own task, choose <strong>Create fields</strong> or <strong>Import examples</strong>.</li>
               <li>Under <strong>Training</strong>, add at least four examples. Select the words in each sentence and click the corresponding field name. Leave missing values blank.</li>
-              <li>Under <strong>Test</strong>, label different examples. Choose Light, Standard or Pro and click <strong>Train cartridge</strong>. The browser downloads model files as needed. Your text stays in the tab.</li>
-              <li>Review the comparison and try a new sentence. Download the cartridge and copy the JavaScript under <strong>Use this cartridge in JavaScript</strong>. Return to <strong>Edit examples</strong> and choose <strong>Save examples</strong> to keep an editable copy before leaving.</li>
+              <li>Under <strong>Test</strong>, label different examples. Choose Light, Standard or Pro and click <strong>Train Cartridge</strong>. The browser downloads model files as needed. Your text stays in the tab.</li>
+              <li>Review the comparison and try a new sentence. Download the Cartridge and copy the JavaScript under <strong>Use this Cartridge in JavaScript</strong>. Return to <strong>Edit examples</strong> and choose <strong>Save examples</strong> to keep an editable copy before leaving.</li>
             </ol>
           </div>
           <div>
             <h2>From the command line</h2>
-            <p>Use Node.js 24 or later. Run these commands in your app to create a sample hiking log and train a cartridge for each model tier.</p>
+            <p>Use Node.js 24 or later. Run these commands in your app to create a sample hiking log and train a Cartridge for each model tier.</p>
             <div class="code-card">
               <div class="code-window-bar"><span>Terminal</span><button type="button" id="cli-train-copy">Copy</button></div>
               <pre class="code-block" id="cli-train-code"><!-- content:cli-train-code --></pre>
             </div>
-            <p>Already saved a task in the browser? Skip <code>train init</code> and replace <code>hikes.json</code> with your file. The CLI writes the cartridges and test results to a new folder next to your task.</p>
+            <p>Already saved a task in the browser? Skip <code>train init</code> and replace <code>hikes.json</code> with your file. The CLI writes the Cartridges and test results to a new folder next to your task.</p>
           </div>
         </div>
         <h2>Prepare a task</h2>
         <div class="doc-columns">
           <div>
-            <p>A task has a <code>schema</code>, labeled <code>examples</code> and an optional <code>test</code> set. With a separate test set, supply at least four training messages and one test message. Both tools train up to 20 individual fields. The prebuilt Playground cartridges also handle nested objects and lists. You can’t train those structures or intent commands in this Trainer.</p>
+            <p>A task has a <code>schema</code>, labeled <code>examples</code> and an optional <code>test</code> set. With a separate test set, supply at least four training messages and one test message. Both tools train up to 20 individual fields. The prebuilt Playground Cartridges also handle nested objects and lists. You can’t train those structures or intent commands in this Trainer.</p>
             <p>Use <code>string</code>, <code>number</code>, <code>money</code>, <code>duration</code>, <code>percent</code>, <code>email</code>, <code>url</code>, <code>date</code>, <code>boolean</code> or <code>enum</code>. For an enum, supply <code>values</code>. For a currency or duration, specify the target <code>unit</code> if needed.</p>
             <p>Include every field at least once in training. Use <code>{}</code> as the output for text with no matches. Vary the wording and include corrections and distracting values.</p>
             <p>If you omit <code>test</code>, supply at least five examples. The last 20%, rounded up, become the test set. The example here is deliberately small.</p>
@@ -254,7 +254,7 @@ try {
         <p><strong>Precision</strong> asks how many returned values were correct. <strong>Recall</strong> asks how many expected values were found. A dash means there were no values to score. Open <strong>Cartridge scores by field</strong> in the Trainer to see which fields need work. Test on unfamiliar values, different wording and messages with no matching fields. A high score on a handful of examples can be misleading.</p>
         <details>
           <summary>What do the homepage scores measure?</summary>
-          <p>The <a href="/#benchmarks">comparison</a> uses 192 synthetic messages from development. To reproduce the Funcs results, install <code>@rosswaycaster/funcs@0.1.3</code> and use the same model tier and schema. Each “+ cartridge” row uses a prebuilt cartridge for the task. Test your own cartridge on messages you held back from training.</p>
+          <p>The <a href="/#benchmarks">comparison</a> uses 192 synthetic messages from development. To reproduce the Funcs results, install <code>@rosswaycaster/funcs@0.1.3</code> and use the same model tier and schema. Each “+ Cartridge” row uses a prebuilt Cartridge for the task. Test your own Cartridge on messages you held back from training.</p>
           <p>Funcs ran in Node.js, GLiNER2 in Python and Qwen3 with MLX. Timings vary by runtime and device. The separate browser speed test runs JavaScript rules without loading a model.</p>
         </details>
         <details>
@@ -270,17 +270,17 @@ try {
         </details>
         <details>
           <summary>Use the generated files in JavaScript</summary>
-          <p>Keep the generated module beside its cartridges. Copy the output folder into your app. This example uses <code>standard-hikes.func</code> from the CLI walkthrough. The browser Trainer gives you code with the schema embedded.</p>
+          <p>Keep the generated module beside its Cartridges. Copy the output folder into your app. This example uses <code>standard-hikes.func</code> from the CLI walkthrough. The browser Trainer gives you code with the schema embedded.</p>
           <div class="code-card">
             <div class="code-window-bar"><span>extract.js</span><button type="button" id="cli-use-copy">Copy</button></div>
             <pre class="code-block" id="cli-use-code"><!-- content:cli-use-code --></pre>
           </div>
         </details>
         <details>
-          <summary>Use a trained cartridge in React Native</summary>
-          <p>After <a href="/docs/mobile">installing the mobile package</a>, setup copies the schema, cartridge and matching model into <code>funcs/</code>. Training examples stay out of the app.</p>
+          <summary>Use a trained Cartridge in React Native</summary>
+          <p>After <a href="/docs/mobile">installing the mobile package</a>, setup copies the schema, Cartridge and matching model into <code>funcs/</code>. Training examples stay out of the app.</p>
           <ul>
-            <li><strong>Browser Trainer</strong> — Under <strong>Use this cartridge in a mobile app</strong>, choose <strong>Download mobile task</strong>. Copy the setup command and run it from your app directory.</li>
+            <li><strong>Browser Trainer</strong> — Under <strong>Use this Cartridge in a mobile app</strong>, choose <strong>Download mobile task</strong>. Copy the setup command and run it from your app directory.</li>
             <li><strong>CLI</strong> — For the hiking example, run <code>npx funcs-mobile setup standard --task ./hikes.trained</code>.</li>
           </ul>
           <p>Run <code>npx funcs-mobile verify</code>. On iOS run <code>pod install</code> in <code>ios/</code>. Rebuild the app, then call <code>await extract.create('hikes.mobile.json', { tier: 'standard' })</code> using the mobile package. Use your task’s filename and tier.</p>
@@ -297,14 +297,14 @@ try {
         </article>
         <!-- endpage -->
 
-        <!-- page:memory -->
+        <!-- page:memories -->
         <article class="doc-section" id="memory">
           <div class="docs-heading">
-            <h1>Memory</h1>
+            <h1>Memories</h1>
             <a href="/playground#match">Try it in the Playground →</a>
           </div>
-          <p>Memory lets Funcs learn from a correction without retraining the model. For example, you can teach an editor that “one more like this” means “Duplicate Selection.”</p>
-          <p>Use a <a href="/docs/cartridges">cartridge</a> to teach a task shared by everyone. Use Memory for each user’s phrases and field corrections.</p>
+          <p>Memories let Funcs learn from corrections without retraining the model. For example, you can teach an editor that “one more like this” means “Duplicate Selection.”</p>
+          <p>Use a <a href="/docs/cartridges">Cartridge</a> to teach a task shared by everyone. Use Memories for each user’s phrases and field corrections.</p>
 
           <h2>Teach a command</h2>
           <p>After <a href="/docs">installing Funcs</a>, run each example in its own <code>.mjs</code> file with Node.js 24+. The first example uses <a href="/docs/intent"><code>intent.create()</code></a> to keep the same commands and corrections across calls.</p>
@@ -364,7 +364,7 @@ try {
         <div class="doc-columns">
           <div>
             <h2>Download model files</h2>
-            <p>Skip this step for automatic downloads. To host your own files, run these commands with Node.js 24 or later. Add <code>--cartridges</code> to include the prebuilt cartridges for those models.</p>
+            <p>Skip this step for automatic downloads. To host your own files, run these commands with Node.js 24 or later. Add <code>--cartridges</code> to include the prebuilt Cartridges for those models.</p>
             <div class="code-card">
               <div class="code-window-bar">
                 <span>Terminal</span>
@@ -394,10 +394,10 @@ try {
             <tr><th scope="row"><code>train</code></th><td>See the <a href="/docs/cartridges">training guide</a> for the task format, commands and evaluation.</td></tr>
           </tbody>
         </table>
-        <h2>Which cartridge goes with which model?</h2>
-        <p>The original cartridges <code>booking.func</code>, <code>invoice.func</code> and <code>support.func</code> fit Light. The <code>editor.func</code> and <code>commerce.func</code> files fit the intent model.</p>
+        <h2>Which Cartridge goes with which model?</h2>
+        <p>The original Cartridges <code>booking.func</code>, <code>invoice.func</code> and <code>support.func</code> fit Light. The <code>editor.func</code> and <code>commerce.func</code> files fit the intent model.</p>
         <p>The newer filenames start with the model. Choose <code>light-invoice.func</code>, <code>standard-invoice.func</code> or <code>pro-invoice.func</code> and copy the schema from <strong>View JavaScript</strong> in the <a href="/playground#invoice">invoice example</a>. Keep the original field order. With a short name, Funcs selects the file for your tier. If you pass a path or URL, choose the file yourself. Booking and support follow the same pattern. Use <code>intent-editor.func</code> or <code>intent-commerce.func</code> for intent.</p>
-        <p>With Funcs v0.1.1 or later installed, <code>npx funcs pull all --out ./public/funcs --cartridges</code> downloads all tiers and keeps the five original filenames. For offline use, cache the runtime, WebAssembly, model, vocabulary and cartridge in your app.</p>
+        <p>With Funcs v0.1.1 or later installed, <code>npx funcs pull all --out ./public/funcs --cartridges</code> downloads all tiers and keeps the five original filenames. For offline use, cache the runtime, WebAssembly, model, vocabulary and Cartridge in your app.</p>
         <h2>File formats</h2>
         <table class="doc-table" aria-label="Model file formats">
           <tbody>
@@ -407,16 +407,16 @@ try {
             </tr>
             <tr>
               <th scope="row"><code>*.func</code></th>
-              <td>Cartridge. <a href="/trainer">Train an extraction cartridge</a> in your browser with labeled examples. Keep the model tier and field order the same. Your app decides which fields are required.</td>
+              <td>Cartridge. <a href="/trainer">Train an extraction Cartridge</a> in your browser with labeled examples. Keep the model tier and field order the same. Your app decides which fields are required.</td>
             </tr>
             <tr>
               <th scope="row"><code>*.mem.func</code></th>
-              <td>Saved corrections. See how to <a href="/docs/memory">save, restore and clear Memory</a>.</td>
+              <td>Saved corrections. See how to <a href="/docs/memories">save, restore and clear Memories</a>.</td>
             </tr>
           </tbody>
         </table>
         <h2>Default model sources</h2>
-        <p>By default, browsers fetch model files from Hugging Face. Node.js and the CLI can fall back to GitHub Releases. The CLI uses the v0.1.1 mirrors for cartridges with a model prefix, such as <code>light-invoice.func</code> and <code>intent-editor.func</code>.</p>
+        <p>By default, browsers fetch model files from Hugging Face. Node.js and the CLI can fall back to GitHub Releases. The CLI uses the v0.1.1 mirrors for Cartridges with a model prefix, such as <code>light-invoice.func</code> and <code>intent-editor.func</code>.</p>
         <table class="doc-table" aria-label="Model sources">
           <tbody>
             <tr>
@@ -521,7 +521,7 @@ override fun onDestroy() {
           </div>
         </details>
         <p>For a prebuilt invoice example, run <code>npx funcs-mobile setup light --cartridge invoice</code> before rebuilding and use <code>await extract.create('invoice.mobile.json', { tier: 'light' })</code>. Mobile setup bundles the files before the app runs.</p>
-        <p>Ready to use your own data? <a href="/docs/cartridges">Train a cartridge</a> and download the mobile task. Keep examples and saved corrections outside the bundled <code>funcs/</code> folder. See the <a href="https://github.com/rosswaycaster/funcs/blob/main/mobile/README.md">mobile guide ↗</a> for command matching and reusable sessions.</p>
+        <p>Ready to use your own data? <a href="/docs/cartridges">Train a Cartridge</a> and download the mobile task. Keep examples and saved corrections outside the bundled <code>funcs/</code> folder. See the <a href="https://github.com/rosswaycaster/funcs/blob/main/mobile/README.md">mobile guide ↗</a> for command matching and reusable sessions.</p>
         </article>
         <!-- endpage -->
 

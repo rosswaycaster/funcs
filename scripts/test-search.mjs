@@ -20,7 +20,7 @@ try {
   const titles = new Set()
   const descriptions = new Set()
   const redirects = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url))).redirects
-  const guideIds = { cartridges: 'training', memory: 'memory', offline: 'cli', mobile: 'mobile', specs: 'specs' }
+  const guideIds = { cartridges: 'training', memories: 'memory', offline: 'cli', mobile: 'mobile', specs: 'specs' }
   for (const [route, file] of pages) {
     const html = read(file)
     const title = html.match(/<title>(.+?)<\/title>/)?.[1]

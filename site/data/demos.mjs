@@ -278,7 +278,7 @@ try {
 npx @rosswaycaster/funcs pull light intent --out ./public/funcs --cartridges
 npx @rosswaycaster/funcs verify ./public/funcs
 
-# Inspect a cartridge
+# Inspect a Cartridge
 npx @rosswaycaster/funcs inspect ./public/funcs/booking.func`
 }
 
@@ -346,15 +346,15 @@ console.log({ status, fields })`,
     options: [
       ['text', 'string', 'The message to read. Pass one message at a time.'],
       ['schema', 'ExtractSchema', 'Name each field and set its type to email, url, date, money, duration, percent, number, enum or string. Use a label or pattern for strings. Set required: true to flag a missing value.'],
-      ['options', 'ExtractOptions', 'Leave this out for rule-based extraction. To use a model or cartridge, choose extract.async() or extract.create() below.']
+      ['options', 'ExtractOptions', 'Leave this out for rule-based extraction. To use a model or Cartridge, choose extract.async() or extract.create() below.']
     ],
     modelOptions: [
       ['tier', "'light' | 'standard' | 'pro'", 'Light (11.3 MB) is the default. Standard (19.4 MB) balances size and accuracy. Pro (38.8 MB) scored highest on our mixed benchmark.'],
-      ['cartridge', 'BinarySource', 'Use booking, invoice or support with the matching schema from @rosswaycaster/funcs/schemas. Funcs selects the cartridge for your tier. You can also pass a URL, file path, Uint8Array or ArrayBuffer.'],
+      ['cartridge', 'BinarySource', 'Use booking, invoice or support with the matching schema from @rosswaycaster/funcs/schemas. Funcs selects the Cartridge for your tier. You can also pass a URL, file path, Uint8Array or ArrayBuffer.'],
       ['memory', 'BinarySource', 'Use extract.create() to restore corrections from a .mem.func file.'],
       ['recoverMissing', 'boolean', 'Funcs checks for missing fields by default. Set false to skip recovery. Custom thresholds, a disabled presence gate or learned corrections also skip it.'],
       ['escalateBelow', 'number', 'Flag low-confidence results for your app to handle.'],
-      ['backend', "'auto' | 'webgpu' | 'wasm'", 'With auto, cartridges use WebAssembly. Without a cartridge, auto can select WebGPU.']
+      ['backend', "'auto' | 'webgpu' | 'wasm'", 'With auto, Cartridges use WebAssembly. Without a Cartridge, auto can select WebGPU.']
     ],
     tryMode: 'sync',
     sampleInput: 'nadia@example.com, $250 by 2027-07-12'
@@ -403,7 +403,7 @@ const cfg = configure({
   backend: 'auto'
 })`,
     options: [
-      ['modelBaseUrl', 'string | null', 'Serve models and named cartridges from your own URL.'],
+      ['modelBaseUrl', 'string | null', 'Serve models and named Cartridges from your own URL.'],
       ['modelDir', 'string | null', 'Local directory path for air-gapped Node >= 24 environments.'],
       ['cacheDir', 'string | null', 'Override Node disk cache path (defaults to ~/.cache/funcs/v0.1 or FUNCS_CACHE_DIR).'],
       ['mirrors', 'string[]', 'Browsers use Hugging Face by default. Node.js can fall back to GitHub Releases.'],
@@ -622,11 +622,11 @@ export const SPECS_DATA = {
   footprint: [
     ['npm package', 'About 131 KB packed · No runtime dependencies · MIT'],
     ['Runtimes', 'Chrome, Safari and Firefox with WebGPU or WebAssembly · Node.js 24 and later'],
-    ['Extraction models', 'Light 11.3 MB · Standard 19.4 MB · Pro 38.8 MB · MIT'],
-    ['With one prebuilt extraction cartridge', 'Light 11.4 MB · Standard 19.5 MB · Pro 39.0 MB'],
-    ['Intent model', '17.9 MB · 18.0 MB with editor or commerce · Apache-2.0'],
-    ['Cartridges', 'Prebuilt files range from 48 to 179 KB. Files you train can differ in size.'],
-    ['Saved corrections', 'About 4 KB with int8 or 17 KB with float32 for the booking example. Size also depends on field names and count.'],
+    ['Extraction models', 'Light 11.3 MB · Standard 19.4 MB · Pro 38.8 MB · MIT', '/docs/offline'],
+    ['With one prebuilt extraction Cartridge', 'Light 11.4 MB · Standard 19.5 MB · Pro 39.0 MB', '/docs/cartridges'],
+    ['Intent model', '17.9 MB · 18.0 MB with editor or commerce · Apache-2.0', '/docs/offline'],
+    ['Cartridges', 'Prebuilt files range from 48 to 179 KB. Files you train can differ in size.', '/docs/cartridges'],
+    ['Memories', 'Saved corrections use about 4 KB with int8 or 17 KB with float32 for the booking example. Size also depends on field names and count.', '/docs/memories'],
     ['Latency', 'Depends on the device, model, text and schema. See the homepage for measured examples.']
   ],
   goodFit: [

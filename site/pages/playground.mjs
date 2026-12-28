@@ -307,11 +307,11 @@ function showExtractMethod() {
   $('ext-cost').textContent = extDomain ? 'Run after editing' : 'Updates as you type'
   $('ext-run').hidden = !extDomain
   $('ext-teach-drawer').hidden = !extDomain
-  $('model-name').textContent = extDomain ? `Funcs Light + ${extDomain.id} cartridge` : 'No model needed'
+  $('model-name').textContent = extDomain ? `Funcs Light + ${extDomain.id} Cartridge` : 'No model needed'
   $('model-size').hidden = !extDomain
   $('model-size').textContent = extDomain ? modelSize('light', extDomain.id) : ''
   $('model-detail').textContent = extDomain
-    ? `This cartridge is a small file trained on examples to help the model ${modelHints[extDomain.id]}.`
+    ? `This Cartridge is a small file trained on examples to help the model ${modelHints[extDomain.id]}.`
     : 'JavaScript rules match patterns like email addresses, dates and amounts.'
   showSchema()
 }
@@ -380,7 +380,7 @@ function initExtractPane() {
     learnedSizes.delete(domain.id)
     if (domain !== extDomain) return
     $('ext-mem-badge').textContent = 'No corrections'
-    $('ext-learn-status').textContent = 'Memory cleared.'
+    $('ext-learn-status').textContent = 'Memories cleared.'
     await runExtract()
   })
 
@@ -709,7 +709,7 @@ function initIntentPane() {
     if (cmdkInstance) cmdkInstance.resetMemory()
     else loadingIntent?.then(inst => inst.resetMemory()).catch(() => {})
     updateLearnStorageBadge()
-    $('learn-status').textContent = 'Memory cleared.'
+    $('learn-status').textContent = 'Memories cleared.'
   })
 }
 

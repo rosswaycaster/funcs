@@ -25,11 +25,11 @@ const overview = {
 }
 const guides = {
   cartridges: {
-    name: 'Cartridges', title: 'Use and train cartridges',
-    description: 'Try a prebuilt Funcs cartridge or train one on your own examples with the browser Trainer or CLI. Learn how to test it on new messages.'
+    name: 'Cartridges', title: 'Use and train Cartridges',
+    description: 'Try a prebuilt Funcs Cartridge or train one on your own examples with the browser Trainer or CLI. Learn how to test it on new messages.'
   },
-  memory: {
-    name: 'Memory', title: 'Memory – Teach commands and save field corrections',
+  memories: {
+    name: 'Memories', title: 'Memories – Teach commands and save field corrections',
     description: 'Teach Funcs a new phrase or correct a field without retraining. Run JavaScript examples to save, restore and clear corrections on your device.'
   },
   offline: {
@@ -42,7 +42,7 @@ const guides = {
   },
   specs: {
     name: 'Specs', title: 'Model sizes and runtime specifications',
-    description: 'Compare Funcs model and cartridge sizes, check runtime requirements and decide when to use local extraction or ask for clarification.'
+    description: 'Compare Funcs model and Cartridge sizes, check runtime requirements and decide when to use local extraction or ask for clarification.'
   }
 }
 const apiRoutes = API_DOCS.map(doc => ['/docs/' + doc.id, doc])
@@ -121,7 +121,7 @@ function renderDocs(html, route) {
     }
   }
   if (doc === guides.cartridges) content['prebuilt-example'] = highlightCode(SETUP_SNIPPETS.cartridge)
-  if (doc === guides.memory) content['memory-intent'] = highlightCode(SETUP_SNIPPETS.memory)
+  if (doc === guides.memories) content['memory-intent'] = highlightCode(SETUP_SNIPPETS.memory)
   if (doc === guides.cartridges || doc === guides.offline) {
     for (const [name, source] of Object.entries({
       pull: CLI_SNIPPETS.pullAndVerify, config: CLI_SNIPPETS.configureAndPreload,
@@ -129,8 +129,11 @@ function renderDocs(html, route) {
     })) content['cli-' + name + '-code'] = highlightCode(source)
   }
   if (doc === guides.specs) {
-    content['specs-footprint-tbody'] = SPECS_DATA.footprint.map(([label, value]) =>
-      '<tr><th scope="row">' + escapeHtml(label) + '</th><td>' + escapeHtml(value) + '</td></tr>').join('')
+    content['specs-footprint-tbody'] = SPECS_DATA.footprint.map(([label, value, href]) => {
+      const name = escapeHtml(label)
+      const heading = href ? '<a href="' + escapeHtml(href) + '">' + name + '</a>' : name
+      return '<tr><th scope="row">' + heading + '</th><td>' + escapeHtml(value) + '</td></tr>'
+    }).join('')
     const list = items => items.map(item => '<li>' + escapeHtml(item) + '</li>').join('')
     content['specs-good-fit'] = list(SPECS_DATA.goodFit)
     content['specs-escalate'] = list(SPECS_DATA.escalateToLlm)

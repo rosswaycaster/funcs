@@ -270,9 +270,9 @@ function editFields(fresh) {
 const stages = {
   loading: 'Loading model files',
   encoding: 'Reading examples',
-  fitting: 'Training cartridge',
-  base: 'Testing without a cartridge',
-  trained: 'Testing cartridge'
+  fitting: 'Training Cartridge',
+  base: 'Testing without a Cartridge',
+  trained: 'Testing Cartridge'
 }
 
 function busy(active) {
@@ -365,10 +365,10 @@ function showResults({ bytes, schema, base, trained, predictions }) {
   const file = tier + '-' + name + '.func'
   $('tr-editor').hidden = $('tr-controls').hidden = true
   $('tr-results').hidden = false
-  $('tr-title').textContent = label + ' cartridge ready'
+  $('tr-title').textContent = label + ' Cartridge ready'
   const model = MANIFEST.models[tier]
   const total = model.rawBytes + MANIFEST.vocabs[model.vocab].rawBytes + bytes.length
-  $('tr-summary').textContent = (total / 1e6).toFixed(1) + ' MB with the cartridge. Trained on ' + task.examples.length + ' examples. Tested on ' + task.test.length +
+  $('tr-summary').textContent = (total / 1e6).toFixed(1) + ' MB with the Cartridge. Trained on ' + task.examples.length + ' examples. Tested on ' + task.test.length +
     ' separate ' + (task.test.length === 1 ? 'example.' : 'examples.') +
     (task.test.length < 10 ? ' This is a small sample.' : '')
   const percent = value => value == null ? '—' : (value * 100).toFixed(1) + '%'
@@ -380,9 +380,9 @@ function showResults({ bytes, schema, base, trained, predictions }) {
   if (!trained.expected) {
     advice = 'No expected fields in this test set. Add some labeled test examples to measure recall.'
   } else if (!trained.returned) {
-    advice = 'The cartridge returned no fields, so precision is undefined. Check your labels or try a different model.'
+    advice = 'The Cartridge returned no fields, so precision is undefined. Check your labels or try a different model.'
   } else if (lower.length) {
-    advice = 'The cartridge lowered ' + lower.join(' and ') + ' on these examples. Review the misses before using it.'
+    advice = 'The Cartridge lowered ' + lower.join(' and ') + ' on these examples. Review the misses before using it.'
   }
   $('tr-advice').textContent = advice
   $('tr-breakdown').open = $('tr-misses').open = $('tr-usage').open = false
@@ -406,14 +406,14 @@ function showResults({ bytes, schema, base, trained, predictions }) {
     })
     return '<article>' + html(input) + (notes.join('') || '<div>All fields matched</div>') + '</article>'
   }).join('')
-  $('tr-download').textContent = 'Download cartridge · ' + (bytes.length / 1000).toFixed(1) + ' KB'
+  $('tr-download').textContent = 'Download Cartridge · ' + (bytes.length / 1000).toFixed(1) + ' KB'
   $('tr-download').onclick = () => downloadBytes(bytes, file)
   const mobileFile = name + '.mobile.json'
   const cartridgeBase64 = btoa(Array.from(bytes, byte => String.fromCharCode(byte)).join(''))
   const mobileTask = JSON.stringify({ schema, files: { [tier]: file }, cartridgeBase64 })
   $('tr-mobile').open = false
   $('tr-mobile-help').textContent = mobileFile + ' includes the ' + label +
-    ' cartridge and its field definitions. This is the only file you need to download for mobile.'
+    ' Cartridge and its field definitions. This is the only file you need to download for mobile.'
   $('tr-mobile-download').onclick = () => downloadBytes(new TextEncoder().encode(mobileTask), mobileFile)
   setCodeBlock($('tr-mobile-command'), 'npx funcs-mobile setup --task ~/Downloads/' + mobileFile)
   setCodeBlock($('tr-mobile-code'), `import { extract } from '@rosswaycaster/funcs-react-native'
