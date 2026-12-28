@@ -143,6 +143,14 @@
 [data-color="7"] { --tint: #e6c398; }
 [data-color="8"] { --tint: #d6ed90; }
 [data-color="9"] { --tint: #b7bffd; }
+[data-color="10"] { --tint: #efa6ed; }
+[data-color="11"] { --tint: #ffc562; }
+[data-color="12"] { --tint: #8abef1; }
+[data-color="13"] { --tint: #ff9b90; }
+[data-color="14"] { --tint: #90df9c; }
+[data-color="15"] { --tint: #ca9ef0; }
+[data-color="16"] { --tint: #bfcbd6; }
+[data-color="17"] { --tint: #79d9ca; }
 #ext-spans mark {
   color: transparent;
   font: inherit;

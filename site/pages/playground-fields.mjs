@@ -20,7 +20,7 @@ function colorFields(ranges, schema) {
 function setColor(el, index) {
   el.dataset.color = index
   // An expanded list can contain many more values than the fixed palette.
-  if (index >= 10) {
+  if (index >= 18) {
     const hue = (index * 137.508) % 360
     el.style.setProperty('--tint', `hsl(${hue} 70% ${index % 2 ? 81 : 71}%)`)
   }

@@ -410,7 +410,7 @@ def run_desktop_landing_interactions(page, base_url: str, screenshot_dir: str | 
     assert columns == ['Size', 'Median time', 'Precision', 'Recall']
     assert 'F1' not in page.locator('#benchmarks').inner_text()
     assert '192 synthetic' in page.locator('#score-context').inner_text()
-    assert page.locator('#score-definitions').inner_text() == (
+    assert ' '.join(page.locator('#score-definitions').inner_text().split()) == (
         'Precision is the share of returned values that were correct. '
         'Recall is the share of expected values the model found.'
     )
