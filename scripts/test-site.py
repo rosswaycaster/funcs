@@ -451,15 +451,19 @@ def run_desktop_landing_interactions(page, base_url: str, screenshot_dir: str | 
     assert page.locator('a[href="#benchmarks"]').text_content() == 'Benchmarks ↓'
     page.locator('a[href="#benchmarks"]').click()
     speed_test = page.locator('#benchmark-title + p').inner_text()
-    assert 'JavaScript rules' in speed_test and 'without a model' in speed_test
-    # Chromium may refetch the tab icon after navigating to #benchmarks.
-    favicon = page.locator('link[rel="icon"]').evaluate('link => link.href')
+    assert 'Funcs Light' in speed_test and '10 sample invoices' in speed_test
+    assert page.locator('#bench-hint').inner_text() == '11.4 MB on first use'
+    assert not page.locator('#bench-stats').is_visible()
     before_run = len(requested_urls)
     page.locator('#bench-run').click()
-    timing = page.locator('#bench-result').inner_text()
-    assert re.fullmatch(r'100 calls in (<1|[0-9]+\.[0-9]) ms', timing)
-    run_requests = [url for url in requested_urls[before_run:] if url != favicon]
-    assert not run_requests, f'Speed test made network requests: {run_requests}'
+    page.locator('#bench-stats').wait_for(state='visible')
+    for metric in ['bench-setup', 'bench-median']:
+        assert re.fullmatch(r'\d+\.\d{1,2} (ms|s)', page.locator('#' + metric).inner_text())
+    assert page.locator('#bench-count').inner_text() == '10'
+    assert page.locator('#bench-run').inner_text() == 'Run again'
+    run_requests = requested_urls[before_run:]
+    assert any('/funcs/light.base.func' in url for url in run_requests)
+    assert any('/cartridges/light-invoice.func' in url for url in run_requests)
     assert 'partial' not in page.locator('#benchmarks').inner_text()
     table = page.locator('#benchmarks table')
     columns = table.locator('thead th').all_text_contents()[1:]
@@ -502,9 +506,11 @@ def run_desktop_landing_interactions(page, base_url: str, screenshot_dir: str | 
     assert page.locator('#benchmarks details').count() == 0
     assert page.locator('#score-method a').get_attribute('href') == '/playground#invoice'
     assert page.locator('#how-it-works a[href="/docs/memories"]').inner_text() == 'Memories'
-    assert page.locator('#how-it-works a[href="/docs/cartridges"]').inner_text() == 'Cartridge'
+    assert page.locator('#how-it-works a[href="/docs/cartridges#train"]').inner_text() == 'Cartridge'
     page.locator('[data-setup="cartridge"]').click()
-    assert "cartridge: 'invoice'" in page.locator('#setup-code').inner_text()
+    assert "cartridge: './sales.func'" in page.locator('#setup-code').inner_text()
+    assert "tier: 'standard'" in page.locator('#setup-code').inner_text()
+    assert "Acme requested 25 seats." in page.locator('#setup-code').inner_text()
     page.locator('[data-setup="memory"]').click()
     assert "palette.learn(phrase, 'Duplicate Selection')" in page.locator('#setup-code').inner_text()
     page.locator('[data-setup="fallback"]').click()
@@ -1128,7 +1134,7 @@ def run_desktop_docs_interactions(page, base_url: str, screenshot_dir: str | Non
     assert json.loads(page.text_content('#ext-json'))['fields']['specialInstructions'] == 'Bring a dolly'
     page.go_back()
     page.click('#docs-sidebar-list a[href="/docs/mobile"]')
-    assert page.locator('#mobile [data-mobile-copy]').count() == 6
+    assert page.locator('#mobile [data-mobile-copy]').count() == 7
     assert page.locator('#react-native pre').first.text_content().splitlines() == [
         'npm install @rosswaycaster/funcs-react-native',
         'npx funcs-mobile setup --demo',
@@ -1174,6 +1180,10 @@ def run_desktop_docs_interactions(page, base_url: str, screenshot_dir: str | Non
 
     assert page.url.endswith('/docs/intent')
     assert page.locator('link[rel="canonical"]').get_attribute('href') == 'https://funcs.com/docs/intent'
+    page.click('.doc-result a[href="/docs/mobile#mobile-commands"]')
+    page.wait_for_url('**/docs/mobile#mobile-commands')
+    assert page.locator('#mobile-commands[open] #mobile-intent').is_visible()
+    assert '@rosswaycaster/funcs-react-native' in page.inner_text('#mobile-intent')
     page.click('#docs-sidebar-list a[href="/docs/configure"]')
     page.wait_for_url('**/docs/configure')
     assert page.locator('#doc-title').inner_text() == 'configure'

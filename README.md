@@ -6,7 +6,7 @@ Extract structured data from text and match requests to app commands in JavaScri
 
 ## Install
 
-Use Node.js 24+ or a browser bundler that serves WebAssembly assets. Save each JavaScript example in its own `.mjs` file to run it with Node.js.
+Use Node.js 24+ or a browser bundler that serves WebAssembly assets. Run each example in its own `.js` file in an ES module project.
 
 ```sh
 npm install @rosswaycaster/funcs

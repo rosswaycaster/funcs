@@ -258,6 +258,23 @@ const match = await intent('Group these layers', commands)
 console.log(match.status, match.value)`,
 
   cartridge: `import { extract } from '@rosswaycaster/funcs'
+
+// Match the fields used to train sales.func.
+const schema = {
+  company: { type: 'string' },
+  seats: { type: 'number' }
+}
+
+const text = 'Acme requested 25 seats.'
+const { fields } = await extract.async(text, schema, {
+  tier: 'standard',
+  cartridge: './sales.func'
+})
+
+console.log(fields)
+// { company: 'Acme', seats: 25 }`,
+
+  prebuiltInvoice: `import { extract } from '@rosswaycaster/funcs'
 import { invoice } from '@rosswaycaster/funcs/schemas'
 
 const model = await extract.create(invoice, {
@@ -386,7 +403,7 @@ console.log({ status, fields })`,
     name: 'intent',
     category: 'Primary API',
     badge: 'Async',
-    tagline: 'Match a request to a command. Only act when match.status is "resolved".',
+    tagline: 'Match a request to one of your app’s commands. Your app decides whether to run it.',
     signature: `intent(text: string, commands: CommandInput[], config?: IntentOptions): Promise<IntentResult>
 intent.create(commands: CommandInput[], config?: IntentOptions): Promise<IntentPaletteInstance>`,
     example: `import { intent } from '@rosswaycaster/funcs'
@@ -643,7 +660,9 @@ console.log(firstStep('hide Basic and move Pro').first)`,
 export const SPECS_DATA = {
   footprint: [
     ['npm package', 'About 131 KB packed · No runtime dependencies · MIT'],
-    ['Runtimes', 'Chrome, Safari and Firefox with WebGPU or WebAssembly · Node.js 24 and later'],
+    ['Browsers', 'Chrome, Safari and Firefox · WebAssembly for models, optional WebGPU for extraction'],
+    ['Node.js', '24 or later'],
+    ['Mobile', 'React Native 0.82+ on iOS and Android · Swift on iOS 15.1+ · Kotlin on Android API 24+', '/docs/mobile'],
     ['Extraction models', 'Light 11.3 MB · Standard 19.4 MB · Pro 38.8 MB · MIT', '/docs/offline'],
     ['Intent model', '17.9 MB · Apache-2.0', '/docs/offline'],
     ['Cartridges', '48–179 KB per prebuilt Cartridge', '/docs/cartridges'],

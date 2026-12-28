@@ -37,8 +37,8 @@ const guides = {
     description: 'Download and verify Funcs models, serve them from your own app and configure local paths and caching for offline use.'
   },
   mobile: {
-    name: 'Mobile', title: 'On-device extraction for React Native, Swift and Kotlin',
-    description: 'Set up Funcs for iOS and Android, bundle model files with your app and extract fields on the device using React Native, Swift or Kotlin.'
+    name: 'Mobile', title: 'On-device extraction and command matching for iOS and Android',
+    description: 'Set up Funcs in React Native, Swift or Kotlin. Bundle models for offline use, extract fields, match commands and save corrections on the device.'
   },
   specs: {
     name: 'Specs', title: 'Model sizes and runtime specifications',
@@ -91,6 +91,7 @@ function renderDocs(html, route) {
   const content = { 'docs-sidebar-list': sidebar.join('\n') }
   if (doc === overview) {
     content['first-example'] = highlightCode(SETUP_SNIPPETS.extract)
+    content['first-command'] = highlightCode(SETUP_SNIPPETS.intent)
     const groups = Object.groupBy(API_DOCS, item => item.category)
     content['api-list'] = Object.entries(groups).map(([group, items]) => {
       const rows = items.map(item =>
@@ -119,8 +120,12 @@ function renderDocs(html, route) {
       content['doc-result'] = '<p class="doc-result">Read the values in <code>fields</code>. If a required field is missing, check <code>status</code> and <code>issues</code>. Use <code>spans</code> to locate each value in the original text.</p>'
       content['model-options'] = optionRows(doc.modelOptions)
     }
+    if (doc.id === 'intent') {
+      content['doc-result'] = '<p class="doc-result">Before acting, check for <code>status: "resolved"</code> and <code>route: "act"</code>. For <code>unavailable</code>, explain why the command is disabled. For <code>unknown</code> or <code>escalate</code>, ask for clarification or use your app’s fallback.</p>' +
+        '<p class="doc-result">For repeated requests, <a href="/docs/memories">teach a phrase</a> with <code>intent.create()</code>. For iOS or Android, see <a href="/docs/mobile#mobile-commands">mobile command matching</a>.</p>'
+    }
   }
-  if (doc === guides.cartridges) content['prebuilt-example'] = highlightCode(SETUP_SNIPPETS.cartridge)
+  if (doc === guides.cartridges) content['prebuilt-example'] = highlightCode(SETUP_SNIPPETS.prebuiltInvoice)
   if (doc === guides.memories) content['memory-intent'] = highlightCode(SETUP_SNIPPETS.memory)
   if (doc === guides.offline) {
     content['offline-node'] = highlightCode(CLI_SNIPPETS.node)

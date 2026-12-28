@@ -2,7 +2,7 @@
 
 [Quick start](README.md) · [Docs](https://funcs.com/docs) · [Playground](https://funcs.com/playground) · [Trainer](https://funcs.com/trainer)
 
-Install Funcs in a JavaScript or TypeScript project. Use Node.js 24+ for the CLI and Node examples. For the browser, use an ESM bundler that serves the package’s WebAssembly assets.
+Install Funcs in a JavaScript or TypeScript project. Use Node.js 24+ for the CLI and Node examples. The JavaScript examples use ES modules. For the browser, use an ESM bundler that serves the package’s WebAssembly assets.
 
 ```sh
 npm install @rosswaycaster/funcs
@@ -33,7 +33,7 @@ Start with Light for speed and the smallest download. Standard balances accuracy
 
 ### Extract fields
 
-Use `extract()` for structured values such as email addresses, amounts and dates. It runs synchronously in JavaScript without downloading a model. Save this as `note.mjs` and run `node note.mjs`.
+Use `extract()` for structured values such as email addresses, amounts and dates. It runs synchronously in JavaScript without downloading a model. Save this as `note.js` and run `node note.js`.
 
 ```js
 import { extract } from '@rosswaycaster/funcs'
@@ -136,7 +136,7 @@ npx funcs verify hikes.trained
 
 The starter works as written. The default tier is Light. Use `--tier standard` or `--tier pro` for a single larger model. With `--tier all`, the CLI creates `light-hikes.func`, `standard-hikes.func` and `pro-hikes.func` in `hikes.trained/`. Each run needs a new output directory. Use `--out hikes-v2` for a second run.
 
-Keep the generated `task.mjs` and `task.d.mts` beside the cartridges. Save this as `run.mjs` next to the `hikes.trained/` folder and run `node run.mjs`.
+Keep the generated `task.mjs` and `task.d.mts` beside the cartridges. Save this as `run.js` next to the `hikes.trained/` folder and run `node run.js`.
 
 ```js
 import { extract } from '@rosswaycaster/funcs'

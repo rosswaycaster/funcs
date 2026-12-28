@@ -386,15 +386,22 @@ h2 + p { color: var(--ink-muted); margin-top: 14px; font-size: 18px; max-width: 
 }
 .bench-grid h3 { margin: 0; font-size: 24px; letter-spacing: -.035em; line-height: 1.2; text-wrap: balance; }
 .bench-grid h3 + p { color: var(--ink-muted); margin-top: 10px; text-wrap: pretty; }
-#bench-run { margin: 22px 12px 0 0; }
-#bench-result {
-  display: inline-block;
-  margin-top: 14px;
-  font: 600 15px/1.45 var(--mono);
-  color: var(--funcs-brick-red-shadow);
+#benchmark-title { text-wrap: balance; }
+#bench-run { margin-top: 22px; }
+#bench-run:disabled { cursor: progress; opacity: .78; }
+.bench-hint, #bench-progress:not(:empty) { margin-top: 10px; color: var(--ink-subtle); font-size: 14px; }
+#bench-stats { max-width: 360px; margin-top: 22px; border-top: 1px solid var(--border); }
+#bench-stats div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 15px;
 }
-#bench-result:empty { display: none; }
-.bench-hint { margin-top: 12px; color: var(--ink-subtle); font-size: 14px; }
+#bench-stats dd { font: 500 15px/1.4 var(--mono); color: var(--ink); }
+#bench-stats #bench-median { color: var(--funcs-brick-red-shadow); font-weight: 650; }
 #score-context a, .score-guide a { color: var(--funcs-brick-red-shadow); text-decoration: underline; text-underline-offset: 3px; }
 .scores {
   width: 100%;
@@ -550,7 +557,6 @@ dd:last-child { color: var(--ink-subtle); white-space: nowrap; }
   #hero-json { font-size: 13px; }
   .patterns button { font-size: 15px; }
   .setup .code-card { min-height: 0; }
-  #bench-result { display: block; }
   dd { font-size: 13px; }
   dl div { grid-template-columns: 1fr auto; gap: 2px; }
   dd:last-child { grid-column: 2; grid-row: 1 / 3; }

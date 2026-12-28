@@ -7,12 +7,20 @@ import { stageSite } from './stage-site.mjs'
 import { API_DOCS } from '../site/data/demos.mjs'
 import { escapeHtml, highlightCode } from '../site/lib/ui.mjs'
 import { pages } from './site-pages.mjs'
+import * as primary from '../dist/index.mjs'
+import * as core from '../dist/core.mjs'
 
 const output = mkdtempSync(join(tmpdir(), 'funcs-search-'))
 const read = file => readFileSync(join(output, file), 'utf8')
 const origin = 'https://funcs.com'
 try {
   stageSite(output)
+  // Compare the reference with the built package, independently of the navigation.
+  for (const [category, api] of [['Primary API', primary], ['Core utilities', core]]) {
+    const documented = API_DOCS.filter(doc => doc.category === category).map(doc => doc.id)
+    const exported = Object.keys(api).filter(name => typeof api[name] === 'function')
+    assert.deepEqual(documented.sort(), exported.sort(), category + ' reference is out of sync')
+  }
   const urls = [...read('sitemap.xml').matchAll(/<loc>(.*?)<\/loc>/g)].map(match => match[1])
   assert.match(read('robots.txt'), /^Sitemap: https:\/\/funcs\.com\/sitemap\.xml$/m)
   assert.deepEqual(urls, [...pages.keys()].map(route => origin + route))
@@ -51,6 +59,8 @@ try {
       if (route === '/docs') {
         assert.equal(data['@type'], 'CollectionPage')
         assert.ok(html.includes('npm install @rosswaycaster/funcs'))
+        assert.match(html, /id="overview"[\s\S]*href="\/docs\/mobile"/)
+        assert.ok(html.includes('id="first-command"'))
         const list = html.match(/<div id="api-list">([\s\S]*?)<\/div>/)[1]
         for (const fn of API_DOCS) assert.ok(list.includes('href="/docs/' + fn.id + '"'))
         continue
@@ -60,6 +70,13 @@ try {
       if (guideIds[slug]) {
         assert.ok(html.includes('id="' + guideIds[slug] + '"'), route)
         assert.ok(!html.includes('id="doc-try-box"'), route)
+        if (slug === 'specs') {
+          const table = html.match(/<tbody id="specs-footprint-tbody">([\s\S]*?)<\/tbody>/)[1]
+          const mobile = table.match(/<a href="\/docs\/mobile">Mobile<\/a><\/th><td>(.*?)<\/td>/)?.[1]
+          for (const platform of ['React Native', 'Swift', 'iOS', 'Kotlin', 'Android']) {
+            assert.ok(mobile?.includes(platform), 'Missing runtime in Specs: ' + platform)
+          }
+        }
         continue
       }
       const doc = API_DOCS.find(item => item.id === slug)

@@ -173,8 +173,8 @@
         </article>
         <article>
           <img src="/site/art/package.svg" alt="" width="34" height="34">
-          <h2>Skip per-call fees</h2>
-          <p>Local inference uses your device’s hardware and costs no API credits. Suggest commands as users type or autofill forms from pasted text.</p>
+          <h2>Skip LLM API fees</h2>
+          <p>Suggest commands as users type or autofill forms from pasted text. Funcs handles both locally, so you don’t pay per request.</p>
         </article>
         <article>
           <img src="/site/art/source.svg" alt="" width="34" height="34">
@@ -185,14 +185,21 @@
       <section class="container" id="benchmarks" aria-labelledby="benchmark-title">
         <div class="bench-grid">
           <div>
-            <h2 id="benchmark-title">How fast is extract()?</h2>
-            <p>This speed test uses JavaScript rules to find dates, amounts and email addresses. It runs entirely in your browser without a model.</p>
-            <button id="bench-run" class="btn-primary" type="button">Run 100 extractions</button>
-            <output id="bench-result" for="bench-run" aria-live="polite"></output>
-            <p class="bench-hint">Four sample notes, 25 runs each.</p>
+            <h2 id="benchmark-title">How fast is Funcs on your device?</h2>
+            <p>Run Funcs Light with the invoice Cartridge to see how quickly your browser can extract fields from 10 sample invoices.</p>
+            <button id="bench-run" class="btn-primary" type="button" aria-describedby="bench-hint">Run benchmark <span aria-hidden="true">→</span></button>
+            <p class="bench-hint" id="bench-hint">11.4 MB on first use</p>
+            <div id="bench-result" role="status" aria-atomic="true">
+              <p id="bench-progress"></p>
+              <dl id="bench-stats" hidden>
+                <div><dt>Model setup</dt><dd id="bench-setup"></dd></div>
+                <div><dt>Median extraction</dt><dd id="bench-median"></dd></div>
+                <div><dt>Documents processed</dt><dd id="bench-count"></dd></div>
+              </dl>
+            </div>
           </div>
           <div>
-            <h3 id="comparison-title">How do local models compare?</h3>
+            <h3 id="comparison-title">How well do models extract fields?</h3>
             <p id="score-context">Tested on 192 synthetic bookings, invoices and support tickets. A <a href="/docs/cartridges">Cartridge</a> is a small file trained on labeled examples. It helps the model find specific fields, like the vendor and total on an invoice.</p>
             <table class="scores" aria-labelledby="comparison-title" aria-describedby="score-context score-definitions">
               <thead>
@@ -259,11 +266,11 @@
     <section id="how-it-works" class="container setup">
       <div>
         <h2>How it works</h2>
-        <p>Define the <a href="/docs/extract">fields to extract</a> or the <a href="/docs/intent">commands to match</a>. Use a <a href="/docs/cartridges">Cartridge</a> to specialize the model for a task like reading invoices. <a href="/docs/memories">Memories</a> let Funcs learn each user’s phrases and field corrections at runtime without retraining the model.</p>
+        <p>Define the <a href="/docs/extract">fields to extract</a> or the <a href="/docs/intent">commands to match</a>. Train a <a href="/docs/cartridges#train">Cartridge</a> on your own examples so Funcs can recognize your fields. <a href="/docs/memories">Memories</a> let Funcs learn each user’s phrases and field corrections at runtime without retraining the model.</p>
         <div class="patterns" id="setup-tabs" role="group" aria-label="Example">
           <button type="button" data-setup="extract" aria-pressed="true">Extract fields</button>
           <button type="button" data-setup="intent" aria-pressed="false">Match a command</button>
-          <button type="button" data-setup="cartridge" aria-pressed="false">Use a Cartridge for invoices</button>
+          <button type="button" data-setup="cartridge" aria-pressed="false">Use your own Cartridge</button>
           <button type="button" data-setup="memory" aria-pressed="false">Teach a phrase with Memories</button>
           <button type="button" data-setup="fallback" aria-pressed="false">Add an LLM fallback</button>
           <button type="button" data-setup="selfHost" aria-pressed="false">Self-host models</button>

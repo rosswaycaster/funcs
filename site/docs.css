@@ -197,7 +197,7 @@
 
 #training ol { margin: 0; padding-left: 20px; color: var(--ink-muted); }
 #training li::marker { color: var(--funcs-brick-red-shadow); font-weight: 600; }
-:is(#training, #memory, #cli, #mobile, #specs) p a, #memory li a { color: var(--funcs-brick-red-shadow); text-decoration: underline; text-underline-offset: 3px; }
+:is(#training, #memory, #cli, #mobile, #specs) p a, #memory li a, .doc-result a { color: var(--funcs-brick-red-shadow); text-decoration: underline; text-underline-offset: 3px; }
 :is(#memory, #cli) .code-card + p, #training .code-card + p { margin-top: 16px; }
 :is(#training, #memory, #cli) details { border-top: 1px solid var(--border); padding-block: 16px; }
 :is(#training, #memory, #cli) summary { cursor: pointer; font-weight: 590; }

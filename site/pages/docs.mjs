@@ -86,7 +86,8 @@ function initSandbox(doc) {
 
 function openMobileGuide() {
   const id = location.hash.slice(1)
-  if (['swift', 'kotlin', 'react-native'].includes(id) && $(id)) $(id).open = true
+  const section = $(id)
+  if (section?.matches('#mobile details')) section.open = true
 }
 window.addEventListener('hashchange', openMobileGuide)
 openMobileGuide()

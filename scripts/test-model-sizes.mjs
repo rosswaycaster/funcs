@@ -16,6 +16,7 @@ for (const tier of ['light', 'standard', 'pro', 'intent']) {
   const totals = new Set(Object.values(cartridges).filter(c => c.base === tier).map(c => format(bytes + c.rawBytes)))
   assert.equal(totals.size, 1, 'Show separate cartridge sizes for ' + tier)
   const [withCartridge] = totals
+  if (tier === 'light') assert.ok(home.includes('id="bench-hint">' + withCartridge + ' on first use'))
   const base = format(bytes)
   for (const file of docs) {
     const text = read(file)

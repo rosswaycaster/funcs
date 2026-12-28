@@ -1,7 +1,7 @@
 import { configure, extract, intent } from '/dist/index.mjs'
 import {
   SYNC_EXTRACT_SCHEMA, extractCall, extractExample, intentCall, intentExample,
-  PALETTE_COMMANDS, SETUP_SNIPPETS
+  CARTRIDGE_DOMAINS, PALETTE_COMMANDS, SETUP_SNIPPETS
 } from '/site/data/demos.mjs'
 import {
   $, collectSpans, copyText, escapeHtml, getSiteModelBaseUrl, highlightCode, setCodeBlock
@@ -297,17 +297,64 @@ $('hero-next').addEventListener('click', () => {
   resetExample()
 })
 
-// Use the original demo notes, never a visitor's edits. Time just the batch.
-$('bench-run').addEventListener('click', () => {
-  const notes = examples.extract
-  const start = performance.now()
-  for (let i = 0; i < 100; i++) {
-    extract(notes[i % notes.length], schema)
+// Fixed samples keep the speed test independent of edits in the hero.
+const invoices = [
+  'Invoice INV-104 from Harbor Paper. Subtotal $400.00, tax $32.00, total $432.00. Due July 15, 2027.',
+  'Copper Mill sent invoice F137 for USD 209.41. Paid in full on 2027-01-12.',
+  'Invoice #3802 from Elm Street Print, net 30. 12 posters at $15 each. Total due $180.',
+  'Bill INV-311 from Vale Studio. Design services $800, hosting $40. Total $840. Due on receipt.',
+  'Invoice 7028 from Cedar Office Supply. Currency: USD. Subtotal $500. Tax $25. Total $525. Unpaid.',
+  'Invoice #K-291 from Paper Finch. Please pay $90 by 2027-03-05. Reference PO-8804.',
+  'North Pier Rentals • Invoice NR-904 • Equipment hire £250 plus VAT £50 • Total £300.',
+  'Invoice INV-532 from Birch Lighting. 4 desk lamps at $45 each. Total $180. Paid by card.',
+  'Bill #A-210 from Summit Freight for express shipping. Total EUR 210.00. Due in 14 days.',
+  'Invoice INV-810 from Lakeview Press. Subtotal $1,250, tax $100, total $1,350. Terms: Net 30.'
+]
+
+function duration(ms) {
+  return ms >= 1000 ? (ms / 1000).toFixed(2) + ' s' : ms.toFixed(1) + ' ms'
+}
+
+const benchRun = $('bench-run')
+benchRun.addEventListener('click', async () => {
+  const domain = CARTRIDGE_DOMAINS.find(item => item.id === 'invoice')
+  const progress = $('bench-progress')
+  benchRun.disabled = true
+  benchRun.textContent = 'Running…'
+  $('bench-stats').hidden = true
+  $('bench-hint').hidden = true
+  progress.textContent = 'Loading Funcs Light and the invoice Cartridge…'
+  let model
+  try {
+    const start = performance.now()
+    model = await extract.create(domain.schema, { tier: 'light', cartridge: domain.url })
+    const setup = performance.now() - start
+    const times = []
+    for (const text of invoices) {
+      progress.textContent = `Processing invoice ${times.length + 1} of ${invoices.length}…`
+      // Let the browser paint between calls, outside the measured interval.
+      await new Promise(resolve => setTimeout(resolve, 0))
+      const before = performance.now()
+      await model.run(text)
+      times.push(performance.now() - before)
+    }
+    times.sort((a, b) => a - b)
+    const mid = times.length / 2
+    const median = (times[Math.floor((times.length - 1) / 2)] + times[Math.floor(mid)]) / 2
+    $('bench-setup').textContent = duration(setup)
+    $('bench-median').textContent = duration(median)
+    $('bench-count').textContent = times.length
+    progress.textContent = ''
+    $('bench-stats').hidden = false
+    benchRun.textContent = 'Run again'
+  } catch {
+    progress.textContent = model ? 'Extraction stopped. Try running the benchmark again.'
+      : 'Couldn’t load the model or Cartridge. Check your connection and try again.'
+    benchRun.textContent = 'Retry'
+  } finally {
+    model?.dispose()
+    benchRun.disabled = false
   }
-  const elapsed = performance.now() - start
-  const time = elapsed < 1 ? '<1' : elapsed.toFixed(1)
-  $('bench-result').textContent = `100 calls in ${time} ms`
-  $('bench-run').textContent = 'Run again'
 })
 
 const patterns = document.querySelectorAll('[data-setup]')
